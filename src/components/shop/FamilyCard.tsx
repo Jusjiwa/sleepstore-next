@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { FamilyView } from "@/lib/catalog";
 import { PriceLine } from "./Price";
+import { Heading } from "@/components/Heading";
 
 export function Swatches({ colors, max = 7, size = "h-5 w-5" }: { colors: { hex: string; color: string }[]; max?: number; size?: string }) {
   const shown = colors.filter((c) => c.hex).slice(0, max);
@@ -39,7 +40,7 @@ export function FamilyCard({ view, priority = false }: { view: FamilyView; prior
       </div>
       <div className="mt-3 grid gap-1.5">
         <Swatches colors={colors} />
-        <h3 className="font-display text-xl leading-snug">{view.family.title}</h3>
+        <Heading as="h3" className="font-display text-xl leading-snug">{view.family.title}</Heading>
         <PriceLine cents={view.priceFromCents} from={view.swatches.some((s) => s.product.variations.length > 1) || view.swatches.length > 1} />
       </div>
     </Link>

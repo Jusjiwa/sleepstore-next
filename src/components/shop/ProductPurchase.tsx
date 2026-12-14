@@ -77,7 +77,7 @@ export function ProductPurchase({ product, colorSlot }: { product: PurchaseProdu
         variationId: variation?.id ?? 0,
         qty,
         name: product.displayName,
-        variant: [product.color, variantText(attrs)].filter(Boolean).join(", "),
+        variant: variantText(attrs),
         image: variation?.image ?? product.image,
         priceCents: price,
         href: `/product/${product.slug}`,

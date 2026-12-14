@@ -5,6 +5,7 @@ import { familyViews } from "@/lib/catalog";
 import { Breadcrumb } from "./Breadcrumb";
 import { FamilyCard } from "./FamilyCard";
 import { StoreBlock } from "./StoreBlock";
+import { Heading } from "@/components/Heading";
 
 export async function CategoryView({ category, type }: { category: Category; type?: TypeDef }) {
   const views = await familyViews((f) => f.category === category.slug && (!type || f.type === type.slug));
@@ -13,7 +14,7 @@ export async function CategoryView({ category, type }: { category: Category; typ
     <>
       <div className="shell pt-5 lg:pt-8">
         <Breadcrumb items={type ? [{ href: `/${category.slug}`, label: category.title }, { label: type.title }] : [{ label: category.title }]} />
-        <h1 className="mt-5 font-display text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-6xl">{title}</h1>
+        <Heading as="h1" className="mt-5 font-display text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-6xl">{title}</Heading>
         <p className="mt-3 max-w-2xl text-lg text-muted lg:text-xl">{type?.intro ?? category.intro}</p>
         {category.types && (
           <nav aria-label={`Soorten ${category.title.toLowerCase()}`} className="scrollbar-none -mx-4 mt-6 overflow-x-auto px-4">

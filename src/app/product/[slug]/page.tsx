@@ -10,6 +10,7 @@ import { Gallery } from "@/components/shop/Gallery";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
 import { StoreBlock } from "@/components/shop/StoreBlock";
 import { CardIcon, CheckIcon, PinIcon, WhatsAppIcon, WHATSAPP_GREEN } from "@/components/Icons";
+import { Heading } from "@/components/Heading";
 
 export async function generateStaticParams() {
   return (await allProductSlugs()).map((slug) => ({ slug }));
@@ -60,7 +61,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
         <div className="grid content-start gap-6">
           <div>
             <p className="text-muted">{type?.title ?? category.title}</p>
-            <h1 className="mt-1 font-display text-[2.25rem] leading-[1.08] lg:text-5xl">{family.title}</h1>
+            <Heading as="h1" className="mt-1 font-display text-[2.25rem] leading-[1.08] lg:text-5xl">{family.title}</Heading>
             <p className="mt-3 text-lg text-muted">{family.tagline}</p>
           </div>
           <ProductPurchase
@@ -109,7 +110,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       </div>
       {related.length > 0 && (
         <section aria-labelledby="meer" className="shell pt-16 lg:pt-24">
-          <h2 id="meer" className="font-display text-3xl lg:text-4xl">Meer {category.title.toLowerCase()}</h2>
+          <Heading as="h2" id="meer" className="font-display text-3xl lg:text-4xl">Meer {category.title.toLowerCase()}</Heading>
           <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
             {related.map((v) => (
               <li key={v.family.slug}><FamilyCard view={v} /></li>

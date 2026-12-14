@@ -8,6 +8,7 @@ import { categoryImages } from "@/lib/catalog/category-image";
 import { FamilyCard } from "@/components/shop/FamilyCard";
 import { StoreBlock } from "@/components/shop/StoreBlock";
 import { ChevronRightIcon } from "@/components/Icons";
+import { Heading } from "@/components/Heading";
 
 const FEATURED = ["jersey-hoeslaken", "deluxe-percale-dekbedset", "washed-katoen-dekbedovertrek", "bamboekatoen-lakenset"];
 
@@ -20,7 +21,7 @@ export default async function Home() {
     <>
       <section className="shell grid items-center gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-12">
         <div className="order-2 lg:order-1">
-          <h1 className="font-display text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-6xl">Beddengoed voor de tropen, in Paramaribo</h1>
+          <Heading as="h1" className="font-display text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-6xl">Beddengoed voor de tropen, in Paramaribo</Heading>
           <p className="mt-5 max-w-lg text-lg text-muted lg:text-xl">
             Koel katoen, lichte dekbedden en hoeslakens die blijven zitten. Bestel online en haal gratis op in Hermitage Mall, of laat het zaterdag bezorgen.
           </p>
@@ -37,7 +38,7 @@ export default async function Home() {
       </section>
 
       <section aria-labelledby="categorieen" className="shell pb-14 lg:pb-20">
-        <h2 id="categorieen" className="font-display text-3xl lg:text-4xl">Waar ben je naar op zoek?</h2>
+        <Heading as="h2" id="categorieen" className="font-display text-3xl lg:text-4xl">Waar ben je naar op zoek?</Heading>
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {CATEGORIES.map((c) => (
             <li key={c.slug}>
@@ -62,7 +63,7 @@ export default async function Home() {
       </section>
 
       <section aria-labelledby="populair" className="shell pb-6">
-        <h2 id="populair" className="font-display text-3xl lg:text-4xl">Veel gekocht</h2>
+        <Heading as="h2" id="populair" className="font-display text-3xl lg:text-4xl">Veel gekocht</Heading>
         <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
           {featured.map((v) => (
             <li key={v.family.slug}><FamilyCard view={v} /></li>
@@ -71,7 +72,7 @@ export default async function Home() {
       </section>
 
       <section className="shell py-14 lg:py-20" aria-labelledby="bestellen">
-        <h2 id="bestellen" className="font-display text-3xl lg:text-4xl">Zo bestel je</h2>
+        <Heading as="h2" id="bestellen" className="font-display text-3xl lg:text-4xl">Zo bestel je</Heading>
         <ol className="mt-6 grid gap-4 sm:grid-cols-3">
           {[
             ["Kies je product", "Kies kleur en maat en zet het in je winkelmand."],
