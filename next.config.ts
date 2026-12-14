@@ -1,0 +1,58 @@
+import type { NextConfig } from "next";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    // Lokale foto's dragen ?v=<hash van de inhoud> (config/images.ts); zonder dit patroon weigert Next een adres met een query.
+    localPatterns: [{ pathname: "/**" }],
+    // Productfoto's komen uit de WordPress mediabibliotheek van de winkel.
+    remotePatterns: [
+      { protocol: "https", hostname: "sleepstore.sr", pathname: "/wp-content/uploads/**" },
+      { protocol: "https", hostname: "*.sleepstore.sr", pathname: "/wp-content/uploads/**" },
+    ],
+    // Lange cache voor geoptimaliseerde productfoto's: ze veranderen alleen bij een nieuwe deploy.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
+  experimental: {
+    // Advertentieverkeer bestaat vooral uit nieuwe bezoekers op trage verbindingen:
+    // CSS inline scheelt een render-blocking request.
+    inlineCss: true,
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // De checkout is functioneel en hoort niet in zoekresultaten.
+      { source: "/account/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/afrekenen", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // De betaalpagina bevat een ordersleutel in de URL: nooit indexeren, nooit als referrer meesturen.
+      {
+        source: "/bestelling/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

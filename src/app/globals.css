@@ -1,0 +1,713 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-tenor), "Century Gothic", "Trebuchet MS", ui-sans-serif, sans-serif;
+
+  /*
+   * Kleurrollen. Elke kleur heeft één taak; gebruik ze niet door elkaar.
+   *   Neutraal  ink, muted, line, edge, field, paper, sand   tekst, randen en vlakken
+   *             Randen van licht naar donker: line (scheidslijn, kaart), edge (keuzetegel en dropdown in rust),
+   *             field (invoerveld, en de hoverstap van edge en line). Inkt is geen randkleur voor opties.
+   *   Geel      action, action-hover                   actie: elke primaire knop, plus het hoeklint (altijd vlak)
+   *   Blauw     selected, selected-tint                keuze en info: gekozen vakje, USP-blok, actieve dot
+   *   Groen     ok                                     bevestiging: op voorraad, inbegrepen
+   *   Rood      accent                                 fout of uitverkocht
+   * Secundaire knoppen zijn altijd een pill met een inktkleurige rand, zonder vulling.
+   */
+
+  /* Neutraal */
+  --color-ink: #1f1c18;
+  --color-muted: #5e584f;
+  --color-line: #e6dfd4;
+  /* Rand van keuzetegels, dropdowns en aantalkiezers in rust: zacht, want de inhoud maakt al duidelijk dat je kunt kiezen */
+  --color-edge: #c4bbad;
+  /* Rand van lege invoervelden (minimaal 3:1 contrast op wit) en de hoverstap van zachtere randen */
+  --color-field: #8a8377;
+  --color-paper: #ffffff;
+  --color-sand: #f8f4ee;
+  --color-sand-deep: #efe8dc;
+
+  /* Geel: actie. Het geel uit het logo, vlak en altijd met inktkleurige tekst erop. */
+  --color-action: #ffd200;
+  --color-action-hover: #f2c400;
+
+  /* Blauw: keuze en info */
+  --color-selected: #4a86c5;
+  --color-selected-tint: #ebf4fd;
+
+  /* Groen: bevestiging. Rood: fout. */
+  --color-ok: #1e7a3c;
+  --color-accent: #a80f2d;
+  /* Oranje: alleen de pre-order balk wanneer ruim de helft gereserveerd is */
+  --color-warn: #d9730d;
+
+  --container-shell: 1280px;
+
+  /* Diepte: altijd met offset en zachte blur, getint vanuit de inktkleur */
+  --shadow-float: 0 10px 30px rgb(31 28 24 / 0.14);
+  --shadow-bar: 0 -6px 24px rgb(31 28 24 / 0.08);
+
+  /* Eén bewegingskarakter voor de hele site: snel wegstarten, zacht landen */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Bladen die van onderaf inschuiven (mobiele popup): de iOS-achtige curve */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    caret-color: var(--color-ink);
+    accent-color: var(--color-selected);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+  /* Koppen (components/Heading.tsx): op een telefoon nooit meer dan twee regels. --fit-em is de breedte in em van
+     de breedste regel bij twee regels (lib/heading-fit.ts); de letter wordt niet groter dan de gewone maat (1em).
+     De 4% marge vangt meetverschillen op. Vanaf 768 px geldt de gewone maat en mag een kop meer regels nemen. */
+  .fit-text {
+    display: block;
+  }
+  @media (max-width: 47.9375rem) {
+    .fit {
+      container-type: inline-size;
+    }
+    .fit-text {
+      font-size: min(1em, calc(100cqi / (var(--fit-em) * 1.04)));
+    }
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: from-font;
+  }
+  /* Browseronderdelen die we niet zelf tekenen horen ook bij het ontwerp */
+  ::selection {
+    background: #dccfb8;
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button,
+  summary,
+  label[for],
+  [role="button"] {
+    cursor: pointer;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  dialog {
+    color: inherit;
+  }
+}
+
+@utility shell {
+  width: 100%;
+  max-width: var(--container-shell);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Keuzetegel rond een (visueel verborgen) radio: geselecteerd zonder dat de afmeting verspringt */
+@utility tile {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.75rem;
+  background: var(--color-paper);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+  /* Alleen met een muis: op een telefoon blijft hover anders hangen na een tik */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--color-field);
+    }
+  }
+  &:has(:checked),
+  &[aria-pressed="true"] {
+    border-color: var(--color-selected);
+    box-shadow: inset 0 0 0 1px var(--color-selected);
+    background: var(--color-selected-tint);
+  }
+  /* Vinkje op de hoek, zodat de keuze ook zonder kleur te herkennen is */
+  &:has(:checked)::after,
+  &[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    top: -0.675rem;
+    right: -0.675rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-paper);
+    background: var(--color-selected)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 0.95rem no-repeat;
+    animation: check-in 0.18s var(--ease-out-expo);
+  }
+  &:has(:focus-visible),
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  &:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+    border-color: var(--color-edge);
+  }
+}
+
+/* Velden tonen focus in de rand zelf. Een dropdown of invoerveld krijgt ook na een muisklik focus-visible;
+   de losse inktring (bedoeld voor toetsenbordnavigatie) bleef daardoor als dubbele zwarte rand staan.
+   Bewust buiten een layer: zo wint deze regel van de border-utility op het veld zelf. */
+:where(input:not([type="radio"], [type="checkbox"]), select, textarea):focus-visible {
+  outline: 2px solid transparent; /* onzichtbaar, maar blijft werken in de contrastmodus van Windows */
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px rgb(31 28 24 / 0.12);
+}
+:where(input:not([type="radio"], [type="checkbox"]), textarea):focus-visible:not([aria-invalid="true"]) {
+  border-color: var(--color-muted);
+}
+/* Een dropdown houdt focus nadat je een maat koos: daar volstaat één stap donkerder dan de rustrand */
+select:focus-visible {
+  border-color: var(--color-field);
+}
+
+/* Primaire actie: vlak geel, zonder rand of schaduw. Dezelfde toestanden op elke plek. */
+@utility btn-cta {
+  border-radius: 9999px;
+  background: var(--color-action);
+  color: var(--color-ink);
+  /* Rustige, verfijnde knoptekst: niet te groot, halfvet, een fractie letterafstand */
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  transition:
+    background-color 0.15s,
+    transform 0.16s var(--ease-out-expo);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--color-action-hover);
+    }
+  }
+  /* Indrukken voelbaar maken: de knop geeft direct mee */
+  &:active {
+    transform: scale(0.97);
+  }
+  &:disabled {
+    background: var(--color-line);
+    color: var(--color-muted);
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+/* Secundaire knop: pill met inktrand, zonder vulling. Dezelfde toestanden op elke plek. */
+@utility btn-outline {
+  border: 1px solid var(--color-ink);
+  border-radius: 9999px;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.16s var(--ease-out-expo);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Dunne, getinte scrollbalk voor de winkelmandpopup op desktop */
+@utility scrollbar-soft {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-field) transparent;
+}
+
+/* Chevron in accordions */
+.chev {
+  transition: transform 0.2s var(--ease-out-expo);
+}
+details[open] > summary .chev {
+  transform: rotate(180deg);
+}
+/* Inhoud schuift open in plaats van te verspringen. Browsers zonder ondersteuning klappen gewoon direct open. */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 0.25s var(--ease-out-expo),
+      content-visibility 0.25s allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Ruimte onder de voettekst voor de vaste bestelbalk, alleen zolang die balk er is. */
+body:has([data-buybar]) .site-footer {
+  padding-bottom: 7rem;
+}
+
+/* Uitklappaneel onder een knop (menu "Kussens", recensies). Komt uit de knop: licht verschoven en geschaald
+   vanaf de bovenrand, kort en met dezelfde curve als de rest van de site. Sluiten gaat even snel. Een overgang
+   (geen keyframes), zodat snel open en dicht tikken soepel blijft. */
+.pop-panel {
+  transform-origin: top center;
+  transition:
+    opacity 0.16s var(--ease-out-expo),
+    transform 0.16s var(--ease-out-expo),
+    display 0.16s allow-discrete;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.pop-panel[hidden] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+/* Winkelmandpopup: gecentreerd op desktop, volledig scherm op mobiel */
+dialog.popup {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  padding: 0;
+  background: var(--color-paper);
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  dialog.popup {
+    margin: auto;
+    max-width: 44rem;
+    /* fit-content en niet auto: met auto rekt een dialog zich uit tot de maximale hoogte */
+    height: fit-content;
+    max-height: min(92dvh, 56rem);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-float);
+  }
+}
+/* Smalle variant voor een kort formulier (aanmeldpopup van Lead Mode) */
+@media (min-width: 640px) {
+  dialog.popup.popup-narrow {
+    max-width: 34rem;
+  }
+}
+/* Kort informatieblad (maathulp): op mobiel een blad onderaan in plaats van het volledige scherm */
+@media (max-width: 639.98px) {
+  dialog.popup.popup-sheet {
+    margin: auto 0 0;
+    height: fit-content;
+    max-height: 90dvh;
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+}
+/* Openen: op mobiel schuift het blad omhoog, op desktop schaalt de popup licht in */
+/* De richting staat op de popup zelf, niet alleen op de open toestand. Bij het sluiten blijft de popup nog 0,18 s in
+   beeld om uit te faden (display loopt mee in de overgang hieronder), maar [open] is dan al weg: stond de richting
+   alleen daar, dan sprong de inhoud in die 0,18 s van onder elkaar naar naast elkaar en rekte de popup uit. */
+dialog.popup {
+  flex-direction: column;
+}
+dialog.popup[open] {
+  display: flex;
+  animation: sheet-in 0.34s var(--ease-sheet);
+}
+@media (min-width: 640px) {
+  dialog.popup[open] {
+    animation: popup-in 0.28s var(--ease-out-expo);
+  }
+}
+dialog.popup::backdrop {
+  background: rgb(31 28 24 / 0.45);
+}
+dialog.popup[open]::backdrop {
+  animation: fade-in 0.25s var(--ease-out-expo);
+}
+/* Sluiten: korter dan openen, want het systeem reageert op de bezoeker. Alleen waar de browser het venster
+   tijdens de overgang bovenop kan houden (overlay); elders sluit de popup direct, zoals voorheen. */
+@supports (overlay: auto) {
+  dialog.popup,
+  dialog.popup::backdrop {
+    transition:
+      opacity 0.18s var(--ease-out-expo),
+      transform 0.18s var(--ease-out-expo),
+      overlay 0.18s allow-discrete,
+      display 0.18s allow-discrete;
+  }
+  dialog.popup:not([open]) {
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none; /* tijdens het uitfaden mag de popup geen tikken meer opvangen */
+  }
+  dialog.popup:not([open])::backdrop {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes popup-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+/* Toast: komt op, blijft staan en verdwijnt weer binnen dezelfde 5 seconden als de timer in ActivityToast */
+@keyframes toast-life {
+  0% {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  8%,
+  94% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes toast-life-calm {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+}
+/* Sticky bestelbalk schuift in vanaf de onderrand */
+@keyframes bar-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* Vinkje van een gekozen tegel en van de bevestiging */
+/* Kop die terugkomt bij omhoog scrollen (StickyHeader.tsx): schuift van boven in beeld. */
+@keyframes header-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+/* Voortgangslijn van "kijk binnenin": vult zich van links naar rechts (alleen transform, dus geen layoutwerk) */
+@keyframes hotspot-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Vrijstaand, gekanteld product in "kijk binnenin": zweeft licht op en neer, de schaduw eronder ademt mee */
+@keyframes float-y {
+  to {
+    transform: translateY(-12px);
+  }
+}
+@keyframes float-shadow {
+  to {
+    transform: scaleX(0.88);
+    opacity: 0.6;
+  }
+}
+/* USP-balk op een telefoon en de voordeelkaartjes op de homepage (tot 1024 px): elk punt is een derde van de tijd
+   zichtbaar; in en uit duurt elk een halve seconde. */
+@keyframes usp-rotate {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  4%,
+  30% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  33.33%,
+  100% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+@keyframes check-in {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Goedgekeurd invoerveld: groen vinkje op de hoek, zelfde vorm en plek als het vinkje van een gekozen tegel. */
+.field-box:has([data-valid="true"])::after {
+  content: "";
+  position: absolute;
+  top: -0.675rem;
+  right: -0.675rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-paper);
+  background: var(--color-ok)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 0.95rem no-repeat;
+  pointer-events: none;
+  animation: check-in 0.18s var(--ease-out-expo);
+}
+
+/* De rand en de focusrand kleuren mee met de staat van het veld, op hetzelfde moment als het vinkje: anders staat er
+   een zwarte focusrand naast een groen vinkje en zie je twee dingen na elkaar gebeuren. */
+.field-box [data-valid="true"],
+.field-box [aria-invalid="true"] {
+  transition-duration: 0s;
+}
+/* Een veld toont focus in zijn rand en een zachte ring (zie hierboven). Bij een goedgekeurd veld blijven die groen
+   in plaats van donker, bij een fout veld rood. */
+.field-box [data-valid="true"]:focus-visible {
+  border-color: var(--color-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 20%, transparent);
+}
+.field-box [aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* Balk met percentage onder de bestelknop (Meter in purchase/parts.tsx). Reeks na het in beeld komen:
+   0 s "Voorraad controleren" -> 1,4 s die tekst vaagt weg -> 1,5 s resultaat verschijnt en de balk schuift in 1,2 s
+   naar zijn plek, terwijl de oranje en daarna de rode laag invagen. Alleen transform en opacity. */
+.meter[data-phase="wait"] .meter-result,
+.meter[data-phase="done"] .meter-check {
+  opacity: 0;
+}
+.meter[data-phase="wait"] .meter-fill {
+  transform: translateX(-101%);
+}
+.meter[data-phase="done"] .meter-check {
+  visibility: hidden;
+}
+.meter:not([data-phase="done"]) .meter-spin {
+  /* Snel en gelijkmatig: een vlotte spinner voelt als korter wachten */
+  animation: meter-spin 0.6s linear infinite;
+}
+.meter[data-phase="run"] .meter-check {
+  animation: meter-check-out 0.15s var(--ease-out-expo) 1.4s both;
+}
+.meter[data-phase="run"] .meter-result {
+  animation: meter-result-in 0.3s var(--ease-out-expo) 1.5s both;
+}
+.meter[data-phase="run"] .meter-fill {
+  animation: meter-fill-in 1.2s cubic-bezier(0.23, 1, 0.32, 1) 1.5s both;
+}
+.meter[data-phase="run"] .meter-tint {
+  animation: meter-tint-in 0.35s ease 1.7s both;
+}
+.meter[data-phase="run"] .meter-tint-late {
+  animation-delay: 2.05s;
+}
+@keyframes meter-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes meter-check-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes meter-result-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes meter-fill-in {
+  from {
+    transform: translateX(-101%);
+  }
+}
+@keyframes meter-tint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Minder beweging: geen verplaatsing, wel een korte overgang zodat duidelijk blijft dat er iets verschijnt */
+@media (prefers-reduced-motion: reduce) {
+  /* Balk met percentage: geen wachten, geen schuiven; het resultaat staat er meteen */
+  .meter .meter-check {
+    display: none;
+  }
+  .meter .meter-result,
+  .meter .meter-fill,
+  .meter .meter-tint {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  dialog.popup[open] {
+    animation: fade-in 0.15s linear;
+  }
+  dialog.popup,
+  dialog.popup::backdrop {
+    transition-duration: 0.01s;
+  }
+  dialog.popup:not([open]) {
+    transform: none;
+  }
+  .chev,
+  details::details-content {
+    transition: none;
+  }
+  /* Uitklappaneel: alleen in- en uitfaden, zonder verschuiving */
+  .pop-panel {
+    transition:
+      opacity 0.12s linear,
+      display 0.12s allow-discrete;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .pop-panel[hidden] {
+    transform: none;
+  }
+  /* Kleur mag blijven overgaan; de beweging vervalt */
+  .btn-cta,
+  .btn-outline {
+    transition-property: background-color, color;
+  }
+  .btn-cta:active,
+  .btn-outline:active {
+    transform: none;
+  }
+  .tile::after {
+    animation: none;
+  }
+}
+
+/* Hoofdmenu: vult het hele scherm en schuift van onder naar boven (eigenaar, 14 december 2026).
+   Native <dialog>: focus, Escape en het blokkeren van de pagina eronder doet de browser. */
+dialog.menu {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  padding: 0;
+  background: var(--color-paper);
+  overflow: hidden;
+  flex-direction: column;
+}
+dialog.menu[open] {
+  display: flex;
+  animation: menu-up 0.5s var(--ease-sheet);
+}
+dialog.menu::backdrop {
+  background: rgb(31 28 24 / 0.45);
+}
+@supports (overlay: auto) {
+  dialog.menu {
+    transition:
+      transform 0.3s var(--ease-out-expo),
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+  dialog.menu:not([open]) {
+    transform: translateY(100%);
+  }
+}
+@keyframes menu-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* De grote categorieën komen kort na het blad binnen, één voor één */
+dialog.menu[open] .menu-item {
+  animation: rise-in 0.5s var(--ease-out-expo) both;
+  animation-delay: calc(0.12s + var(--i, 0) * 0.04s);
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.menu[open],
+  dialog.menu[open] .menu-item {
+    animation: none;
+  }
+  dialog.menu {
+    transition: none;
+  }
+}
+
+/* Productkaart: de foto zoomt licht in zijn kader bij aanwijzen (alleen met een muis) */
+@media (hover: hover) and (pointer: fine) {
+  .card-zoom img {
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .group:hover .card-zoom img {
+    transform: scale(1.03);
+  }
+}

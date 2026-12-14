@@ -1,0 +1,60 @@
+// Pure winkelmandlogica (getest in tests/cart.test.ts). De browseropslag staat in cart-store.ts.
+// Een regel draagt naam, foto en prijs voor de weergave; bij het afrekenen bouwt de server de mand opnieuw op uit
+// WooCommerce, dus een aangepaste prijs in de browser heeft geen effect.
+
+export const MAX_QTY_PER_LINE = 20;
+export const MAX_LINES = 30;
+
+export interface CartLine {
+  productId: number;
+  /** 0 bij een product zonder varianten. */
+  variationId: number;
+  qty: number;
+  name: string;
+  /** "160/180 × 200 cm, Wit" */
+  variant: string;
+  image: string | null;
+  priceCents: number;
+  href: string;
+}
+
+export const lineKey = (l: Pick<CartLine, "productId" | "variationId">) => `${l.productId}:${l.variationId}`;
+const clamp = (qty: number) => Math.max(0, Math.min(MAX_QTY_PER_LINE, Math.trunc(qty)));
+
+export function addLines(lines: CartLine[], add: CartLine[]): CartLine[] {
+  const next = lines.map((l) => ({ ...l }));
+  for (const a of add) {
+    const existing = next.find((l) => lineKey(l) === lineKey(a));
+    if (existing) existing.qty = clamp(existing.qty + a.qty);
+    else if (next.length < MAX_LINES) next.push({ ...a, qty: clamp(a.qty) });
+  }
+  return next.filter((l) => l.qty > 0);
+}
+
+export function setLineQty(lines: CartLine[], key: string, qty: number): CartLine[] {
+  return lines.map((l) => (lineKey(l) === key ? { ...l, qty: clamp(qty) } : l)).filter((l) => l.qty > 0);
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+const isStr = (v: unknown, max = 200): v is string => typeof v === "string" && v.length <= max;
+
+/** Leest opgeslagen data defensief terug. */
+export function parseStoredCart(raw: string | null): CartLine[] {
+  try {
+    const data: unknown = JSON.parse(raw ?? "[]");
+    if (!Array.isArray(data)) return [];
+    const out: CartLine[] = [];
+    for (const d of data.slice(0, MAX_LINES) as Record<string, unknown>[]) {
+      if (!d || !isNum(d.productId) || !isNum(d.variationId) || !isNum(d.qty) || !isNum(d.priceCents)) continue;
+      if (!isStr(d.name) || !isStr(d.variant) || !isStr(d.href) || !(d.image === null || isStr(d.image, 500))) continue;
+      const line = { productId: d.productId, variationId: d.variationId, qty: clamp(d.qty), name: d.name, variant: d.variant, image: d.image, priceCents: d.priceCents, href: d.href };
+      if (line.qty > 0 && !out.some((l) => lineKey(l) === lineKey(line))) out.push(line);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export const countItems = (lines: CartLine[]) => lines.reduce((n, l) => n + l.qty, 0);
+export const subtotalCents = (lines: CartLine[]) => lines.reduce((n, l) => n + l.qty * l.priceCents, 0);

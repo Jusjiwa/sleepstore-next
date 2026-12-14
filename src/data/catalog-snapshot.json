@@ -1,0 +1,2696 @@
+{
+ "source": "WooCommerce sleepstore.sr via de SleepStore EMA koppeling",
+ "fetchedAt": "2026-12-14",
+ "products": [
+  {
+   "id": 4418,
+   "slug": "hoeslaken-jersey-blauw",
+   "name": "Hoeslaken Jersey Blauw",
+   "type": "variable",
+   "priceCents": 1900,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-blauw-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801538-1.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801538-2.png",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 13,
+   "variations": [
+    {
+     "id": 4420,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4423,
+   "slug": "hoeslaken-jersey-roze",
+   "name": "Hoeslaken Jersey Katoen Roze",
+   "type": "variable",
+   "priceCents": 1900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-roze-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801545-5.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801545-3.png",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 67,
+   "variations": [
+    {
+     "id": 4425,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 10435,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 4427,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 3000,
+     "regularPriceCents": 3000,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4428,
+   "slug": "hoeslaken-jersey-rood",
+   "name": "Hoeslaken Jersey Katoen Rood",
+   "type": "variable",
+   "priceCents": 2500,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-rood-ront.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801262-2-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801262-3-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 53,
+   "variations": [
+    {
+     "id": 4431,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4433,
+   "slug": "hoeslaken-jersey-paars",
+   "name": "Hoeslaken Jersey Katoen Paars",
+   "type": "variable",
+   "priceCents": 1300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-paars-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801460-2-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8717703801460-3-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 82,
+   "variations": [
+    {
+     "id": 4434,
+     "attributes": {
+      "Maat": "80/100 x 200 cm"
+     },
+     "priceCents": 1300,
+     "regularPriceCents": 1300,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4435,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4436,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 4437,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 3000,
+     "regularPriceCents": 3000,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4438,
+   "slug": "hoeslaken-jersey-groen",
+   "name": "Hoeslaken Jersey Katoen Groen",
+   "type": "variable",
+   "priceCents": 1300,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-groen-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720105600463-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720105600463-1-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 97,
+   "variations": [
+    {
+     "id": 4439,
+     "attributes": {
+      "Maat": "80/100 x 200 cm"
+     },
+     "priceCents": 1300,
+     "regularPriceCents": 1300,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4441,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4443,
+   "slug": "hoeslaken-jersey-bruin",
+   "name": "Hoeslaken Jersey Katoen Bruin",
+   "type": "variable",
+   "priceCents": 1300,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-bruin-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720105600425-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720105600425-1-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 120,
+   "variations": [
+    {
+     "id": 4444,
+     "attributes": {
+      "Maat": "80/100 x 200 cm"
+     },
+     "priceCents": 1300,
+     "regularPriceCents": 1300,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4445,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4446,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4447,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 3000,
+     "regularPriceCents": 3000,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4893,
+   "slug": "dekbedovertrek-nero-turquoise",
+   "name": "Dekbedovertrek Nero",
+   "type": "variable",
+   "priceCents": 2000,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058464-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058464.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058464-2.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058464-1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058464-3.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "",
+   "totalSales": 26,
+   "variations": [
+    {
+     "id": 4894,
+     "attributes": {
+      "Maat": "140 x 220 cm (+ 1 kussensloop)"
+     },
+     "priceCents": 2000,
+     "regularPriceCents": 4300,
+     "stockStatus": "outofstock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058457-4-scaled.jpg"
+    },
+    {
+     "id": 4895,
+     "attributes": {
+      "Maat": "200 x 220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5700,
+     "regularPriceCents": 5700,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 4896,
+     "attributes": {
+      "Maat": "240 x 220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 6600,
+     "regularPriceCents": 6600,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 5223,
+   "slug": "hoeslaken-satijn-bruin",
+   "name": "Hoeslaken Satijn Bruin",
+   "type": "variable",
+   "priceCents": 4300,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053292-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053292-1-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053292-2-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053292-4-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053292-5-1-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je bed een verfijnde uitstraling met dit katoensatijnen hoeslaken. De stof voelt zijdezacht en glad aan, en zorgt direct voor een luxe uitstraling in je slaapkamer. Dankzij het rondom aangebrachte elastiek blijft het hoeslaken perfect op z’n plek. Materialen Materiaal: 100% katoensatijn Draaddichtheid: T210 Afwerking: Reactief gewassen – kleurecht Certificering: Oeko-Tex Standard 100 Eigenschappen Zacht, glad en huidvriendelijk Ademend en vochtabsorberend – ideaal voor warme nachten Hypoallergeen en vrij van schadelijke stoffen Kreuk- en strijkvrij – altijd een glad opgemaakt be",
+   "totalSales": 16,
+   "variations": [
+    {
+     "id": 5230,
+     "attributes": {
+      "Maat": "160 x 200 cm"
+     },
+     "priceCents": 4300,
+     "regularPriceCents": 4300,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 5232,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 5200,
+     "regularPriceCents": 5200,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 5249,
+   "slug": "hoeslaken-satijn-roze",
+   "name": "Hoeslaken Satijn Roze",
+   "type": "variable",
+   "priceCents": 2900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053537-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053537-1-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053537-2-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/08/8720578053537-4-1-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je bed een verfijnde uitstraling met dit katoensatijnen hoeslaken. De stof voelt zijdezacht en glad aan, en zorgt direct voor een luxe uitstraling in je slaapkamer. Dankzij het rondom aangebrachte elastiek blijft het hoeslaken perfect op z’n plek. Materialen Materiaal: 100% katoensatijn Draaddichtheid: T210 Afwerking: Reactief gewassen – kleurecht Certificering: Oeko-Tex Standard 100 Eigenschappen Zacht, glad en huidvriendelijk Ademend en vochtabsorberend – ideaal voor warme nachten Hypoallergeen en vrij van schadelijke stoffen Kreuk- en strijkvrij – altijd een glad opgemaakt be",
+   "totalSales": 17,
+   "variations": [
+    {
+     "id": 5253,
+     "attributes": {
+      "Maat": "90 x 220 cm"
+     },
+     "priceCents": 2900,
+     "regularPriceCents": 2900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 5261,
+     "attributes": {
+      "Maat": "200 x 220 cm"
+     },
+     "priceCents": 5700,
+     "regularPriceCents": 5700,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 5872,
+   "slug": "dekbed-bamboe-touch",
+   "name": "Bamboe Touch Dekbed",
+   "type": "variable",
+   "priceCents": 4700,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Bali-dekbed.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Bali-dekbed.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578062485-3-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578062485-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578062485-5-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578062485-6-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578062485-7-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geniet van comfortabel slaapcomfort tijdens koelere tropische nachten met het Bamboo Touch Dekbed. De zachte tijk en luchtige holle vezelvulling helpen warmte en vocht te reguleren. Dankzij warmteklasse 2 is dit dekbed vooral geschikt voor slaapkamers met airconditioning en voor mensen die graag onder een wat warmer dekbed slapen. Materialen Tijk: 100% polyester met bamboo touch Vulling: Luchtige holle vezel Vulgewicht: 350 gram per m² Warmteklasse: Klasse 2 Stiksel: Trapeziumvormig Antiallergisch: Ja Ademend: Ja Geschikt voor de tropen Ademend materiaal dat helpt om lichaamswarmte a",
+   "totalSales": 67,
+   "variations": [
+    {
+     "id": 5873,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 4700,
+     "regularPriceCents": 4700,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22379,
+     "attributes": {
+      "Maat": "200 x 200 cm"
+     },
+     "priceCents": 6600,
+     "regularPriceCents": 6600,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22380,
+     "attributes": {
+      "Maat": "240 x 200 cm"
+     },
+     "priceCents": 8500,
+     "regularPriceCents": 8500,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 5892,
+   "slug": "dekbedovertrek-bianco-wit",
+   "name": "Dekbedovertrek Bianco",
+   "type": "variable",
+   "priceCents": 2000,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058433-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058426-1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058426.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058426-2.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058426-3.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "",
+   "totalSales": 84,
+   "variations": [
+    {
+     "id": 5893,
+     "attributes": {
+      "Maat": "140 x 220 cm (+ 1 kussensloop)"
+     },
+     "priceCents": 2000,
+     "regularPriceCents": 4300,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2024/10/8720578058426-4-scaled.jpg"
+    },
+    {
+     "id": 5894,
+     "attributes": {
+      "Maat": "200 x 220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5700,
+     "regularPriceCents": 5700,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 5895,
+     "attributes": {
+      "Maat": "240 x 220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 6600,
+     "regularPriceCents": 6600,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 7378,
+   "slug": "dekbedovertrek-uni-satin-wit",
+   "name": "Dekbedovertrek Uni Satin Wit",
+   "type": "variable",
+   "priceCents": 7100,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8720105640124-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8720105640117-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8720105640117-3-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "",
+   "totalSales": 29,
+   "variations": [
+    {
+     "id": 7380,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 7100,
+     "regularPriceCents": 7100,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 7381,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 8300,
+     "regularPriceCents": 8300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 7431,
+   "slug": "hoeslaken-jersey-wit",
+   "name": "Hoeslaken Jersey Katoen Wit",
+   "type": "variable",
+   "priceCents": 1300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/jersey-white-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801156_1600px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801156_6_1600px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801156_4_1600px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801156_3_1600px-e1758027452428.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801156_2_1600px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 229,
+   "variations": [
+    {
+     "id": 22463,
+     "attributes": {
+      "Maat": "80/100 x 200 cm"
+     },
+     "priceCents": 1300,
+     "regularPriceCents": 1300,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2025/01/jersey-white-front.jpg"
+    },
+    {
+     "id": 18700,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 7434,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 7435,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 3000,
+     "regularPriceCents": 3000,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 7540,
+   "slug": "kussensloop-katoen-wit",
+   "name": "Kussensloop katoen wit (2 stuks)",
+   "type": "simple",
+   "priceCents": 1900,
+   "regularPriceCents": 1900,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/Slopen-white-front.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Deze katoenen kussenslopen zorgen voor een fris hoofdkussen en maken het hele plaatje met het dekbedovertrek compleet. Ze zijn vervaardigd van kwalitatief katoen in een neutrale kleur, waardoor ze makkelijk te combineren zijn met beddengoed in diverse kleuren. Materialen Materiaal: 100% katoen Kwaliteit: T144 Maat: 60 x 70 cm Sluiting: Enveloppe Aantal stuks: 2 Antiallergisch: Ja Antihuisstofmijt: Ja Bescherming en comfort Beschermt je hoofdkussens tegen vocht, vuil en bacteriën Neutrale kleur, eenvoudig te combineren met ander beddengoed Zacht en soepel gevoel door 100% katoen Vocht",
+   "totalSales": 104,
+   "variations": []
+  },
+  {
+   "id": 7557,
+   "slug": "hoeslaken-double-jersey-groen",
+   "name": "Hoeslaken Double Jersey Katoen Groen (Extra Dik)",
+   "type": "variable",
+   "priceCents": 5300,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-groen-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-7.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-5.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-3.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-8.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8719242089057-2.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons double jersey hoeslaken is ontworpen voor wie nét dat beetje extra comfort zoekt. De stof is dubbel gebreid van 100% katoen – dikker, zwaarder en nog zachter dan standaard jersey. Dankzij het rondom aangebrachte elastiek sluit het laken perfect aan op het matras, zonder plooien of verschuiving. Materialen Materiaal: 100% gebreid katoen (double jersey-knit) Dichtheid: 220 GSM – verdubbeld t.o.v. standaard jersey Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Dubbele draaddichtheid – dikker, steviger en extra zacht Rekbaar en kreukvrij – geen strijken nodig Ademend en comfor",
+   "totalSales": 22,
+   "variations": [
+    {
+     "id": 7561,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 7571,
+   "slug": "hoeslaken-double-jersey-rood",
+   "name": "Hoeslaken Double Jersey Katoen Rood (extra dikke stof)",
+   "type": "variable",
+   "priceCents": 5300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-rood-ront.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-3.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-7.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-6.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-4.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-5.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/01/8717703801705-8.png",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons double jersey hoeslaken is ontworpen voor wie nét dat beetje extra comfort zoekt. De stof is dubbel gebreid van 100% katoen – dikker, zwaarder en nog zachter dan standaard jersey. Dankzij het rondom aangebrachte elastiek sluit het laken perfect aan op het matras, zonder plooien of verschuiving. Materialen Materiaal: 100% gebreid katoen (double jersey-knit) Dichtheid: 220 GSM – verdubbeld t.o.v. standaard jersey Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Dubbele draaddichtheid – dikker, steviger en extra zacht Rekbaar en kreukvrij – geen strijken nodig Ademend en comfor",
+   "totalSales": 19,
+   "variations": [
+    {
+     "id": 7572,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 10278,
+   "slug": "hoeslaken-jersey-pastel-blauw",
+   "name": "Hoeslaken Jersey Katoen Pastel Blauw",
+   "type": "variable",
+   "priceCents": 1900,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2024/07/jersey-pastel-blauw-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-3-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-2-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-5-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-7-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-8-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720105600500-6-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 66,
+   "variations": [
+    {
+     "id": 23237,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 10279,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 10324,
+   "slug": "hoeslaken-satijn-donker-groen",
+   "name": "Hoeslaken Satijn Donker Groen",
+   "type": "variable",
+   "priceCents": 5200,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720578053179-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720578053179-1-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720578053179-2-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720578053179-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/8720578053179-5-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je bed een verfijnde uitstraling met dit katoensatijnen hoeslaken. De stof voelt zijdezacht en glad aan, en zorgt direct voor een luxe uitstraling in je slaapkamer. Dankzij het rondom aangebrachte elastiek blijft het hoeslaken perfect op z’n plek. Materialen Materiaal: 100% katoensatijn Draaddichtheid: T210 Afwerking: Reactief gewassen – kleurecht Certificering: Oeko-Tex Standard 100 Eigenschappen Zacht, glad en huidvriendelijk Ademend en vochtabsorberend – ideaal voor warme nachten Hypoallergeen en vrij van schadelijke stoffen Kreuk- en strijkvrij – altijd een glad opgemaakt be",
+   "totalSales": 28,
+   "variations": [
+    {
+     "id": 10325,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 5200,
+     "regularPriceCents": 5200,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 10326,
+     "attributes": {
+      "Maat": "200 x 220 cm"
+     },
+     "priceCents": 5700,
+     "regularPriceCents": 5700,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 10416,
+   "slug": "dekbedovertrek-berlin-wit",
+   "name": "Dekbedovertrek Berlin Wit",
+   "type": "variable",
+   "priceCents": 2400,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/Berlin-Wit-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/Berlin-Wit-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/Berlin-Wit-5-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/Berlin-Wit-4-scaled.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/07/Berlin-Wit-2-scaled.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Dekbedovertrek Berlin straalt rust uit met een vleugje luxe. Het subtiele reliëf, het ademende materiaal en het effen ontwerp geven je slaapkamer een tijdloze en verzorgde look – van modern tot klassiek. Materialen Materiaal bovenzijde: 100% microvezel Materiaal onderzijde: 100% microvezel Kwaliteit: Micropercal, 75 GSM Anti-allergisch: Ja Eigenschappen Licht, ademend en soepel – comfortabel voor elke nacht Zacht aanvoelend en vriendelijk voor de huid Geschikt voor mensen met allergieën of een gevoelige huid Subtiele structuur en uni design – past in elke slaapkamer Gebruiksgemak Dru",
+   "totalSales": 46,
+   "variations": [
+    {
+     "id": 10427,
+     "attributes": {
+      "Maat": "200 x 220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 2400,
+     "regularPriceCents": 2400,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 10428,
+     "attributes": {
+      "Maat": "240 x 200 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 3000,
+     "regularPriceCents": 3000,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18834,
+   "slug": "hoeslaken-glad-katoen-grijs",
+   "name": "Hoeslaken Percale Katoen Grijs",
+   "type": "variable",
+   "priceCents": 2300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/katoenen_hoeslaken_grijs.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons katoenen hoeslaken biedt natuurlijke verkoeling en optimaal slaapcomfort in een tropisch klimaat. De stof van 100% glad katoen is ademend, vochtabsorberend en voelt heerlijk fris aan op de huid. Dankzij het rondom aangebrachte elastiek blijft het laken strak om het matras zitten, ook bij warmere nachten. Materialen Materiaal: 100% glad katoen Draaddichtheid: 100 Hoekhoogte: 30 cm Geschikt voor matrassen van 5–30 cm dik Elastische rand rondom: Ja Huidvriendelijk: Ja Eigenschappen Zacht, ademend en koel aanvoelend Ideaal voor warme en vochtige omstandigheden Goede pasvorm – blijft",
+   "totalSales": 56,
+   "variations": [
+    {
+     "id": 18837,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 2300,
+     "regularPriceCents": 2300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18838,
+     "attributes": {
+      "Maat": "160 x 200 cm"
+     },
+     "priceCents": 2900,
+     "regularPriceCents": 2900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18839,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 3300,
+     "regularPriceCents": 3300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18840,
+     "attributes": {
+      "Maat": "180 x 220 cm"
+     },
+     "priceCents": 3400,
+     "regularPriceCents": 3400,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18854,
+   "slug": "hoeslaken-glad-katoen-wit",
+   "name": "Hoeslaken Percale Katoen Wit",
+   "type": "variable",
+   "priceCents": 2300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/katoenen_hoeslaken_wit.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons katoenen hoeslaken biedt natuurlijke verkoeling en optimaal slaapcomfort in een tropisch klimaat. De stof van 100% glad katoen is ademend, vochtabsorberend en voelt heerlijk fris aan op de huid. Dankzij het rondom aangebrachte elastiek blijft het laken strak om het matras zitten, ook bij warmere nachten. Materialen Materiaal: 100% glad katoen Draaddichtheid: 100 Hoekhoogte: 30 cm Geschikt voor matrassen van 5–30 cm dik Elastische rand rondom: Ja Huidvriendelijk: Ja Eigenschappen Zacht, ademend en koel aanvoelend Ideaal voor warme en vochtige omstandigheden Goede pasvorm – blijft",
+   "totalSales": 33,
+   "variations": [
+    {
+     "id": 18855,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 2300,
+     "regularPriceCents": 2300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18856,
+     "attributes": {
+      "Maat": "160 x 200 cm"
+     },
+     "priceCents": 2900,
+     "regularPriceCents": 2900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18857,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 3300,
+     "regularPriceCents": 3300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18858,
+     "attributes": {
+      "Maat": "200 x 220 cm"
+     },
+     "priceCents": 3600,
+     "regularPriceCents": 3600,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18860,
+   "slug": "hoeslaken-glad-katoen-blauw",
+   "name": "Hoeslaken Percale Katoen Blauw",
+   "type": "variable",
+   "priceCents": 2300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/katoenen_hoeslaken_blauw.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons katoenen hoeslaken biedt natuurlijke verkoeling en optimaal slaapcomfort in een tropisch klimaat. De stof van 100% glad katoen is ademend, vochtabsorberend en voelt heerlijk fris aan op de huid. Dankzij het rondom aangebrachte elastiek blijft het laken strak om het matras zitten, ook bij warmere nachten. Materialen Materiaal: 100% glad katoen Draaddichtheid: 100 Hoekhoogte: 30 cm Geschikt voor matrassen van 5–30 cm dik Elastische rand rondom: Ja Huidvriendelijk: Ja Eigenschappen Zacht, ademend en koel aanvoelend Ideaal voor warme en vochtige omstandigheden Goede pasvorm – blijft",
+   "totalSales": 105,
+   "variations": [
+    {
+     "id": 18861,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 2300,
+     "regularPriceCents": 2300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18862,
+     "attributes": {
+      "Maat": "160 x 200 cm"
+     },
+     "priceCents": 2900,
+     "regularPriceCents": 2900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18863,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 3300,
+     "regularPriceCents": 3300,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18864,
+     "attributes": {
+      "Maat": "200 x 220 cm"
+     },
+     "priceCents": 3600,
+     "regularPriceCents": 3600,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18868,
+   "slug": "dekbedovertrek-katoen-washed-wit",
+   "name": "Dekbedovertrek Katoen Washed Wit",
+   "type": "variable",
+   "priceCents": 4800,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/washed-wit.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609220_2_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609220_3_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609220_5_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609220_7_1920px.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons stone washed dekbedovertrek combineert natuurlijk comfort met een ontspannen, stijlvolle uitstraling. Vervaardigd uit 100% gewassen katoen voelt het zacht, luchtig en fris aan op de huid. De stone washed afwerking geeft de stof een subtiel kreukeffect en extra zachtheid – ideaal voor wie houdt van een casual, comfortabele sfeer in de slaapkamer. Materialen Materiaal: 100% gewassen katoen (stone washed) Draaddichtheid: T144 Lengte dekbedovertrek: 220 cm (geschikt voor dekbedden van 200 en 220 cm) Instopstrook: Over de gehele breedte met drukknopen Sluiting kussensloop: Hotelsluiti",
+   "totalSales": 56,
+   "variations": [
+    {
+     "id": 18875,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18876,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18877,
+   "slug": "dekbedovertrek-katoen-washed-blauw",
+   "name": "Dekbedovertrek Katoen Washed Blauw",
+   "type": "variable",
+   "priceCents": 4800,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/washed-blauw.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609282_3_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609282_1_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609282_7_1920px.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons stone washed dekbedovertrek combineert natuurlijk comfort met een ontspannen, stijlvolle uitstraling. Vervaardigd uit 100% gewassen katoen voelt het zacht, luchtig en fris aan op de huid. De stone washed afwerking geeft de stof een subtiel kreukeffect en extra zachtheid – ideaal voor wie houdt van een casual, comfortabele sfeer in de slaapkamer. Materialen Materiaal: 100% gewassen katoen (stone washed) Draaddichtheid: T144 Lengte dekbedovertrek: 220 cm (geschikt voor dekbedden van 200 en 220 cm) Instopstrook: Over de gehele breedte met drukknopen Sluiting kussensloop: Hotelsluiti",
+   "totalSales": 24,
+   "variations": [
+    {
+     "id": 18878,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18879,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18884,
+   "slug": "dekbedovertrek-katoen-washed-groen",
+   "name": "Dekbedovertrek Katoen Washed Groen",
+   "type": "variable",
+   "priceCents": 4800,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/washed-goen.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609312_2_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609312_3_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609312_5_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105609312_7_1920px.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons stone washed dekbedovertrek combineert natuurlijk comfort met een ontspannen, stijlvolle uitstraling. Vervaardigd uit 100% gewassen katoen voelt het zacht, luchtig en fris aan op de huid. De stone washed afwerking geeft de stof een subtiel kreukeffect en extra zachtheid – ideaal voor wie houdt van een casual, comfortabele sfeer in de slaapkamer. Materialen Materiaal: 100% gewassen katoen (stone washed) Draaddichtheid: T144 Lengte dekbedovertrek: 220 cm (geschikt voor dekbedden van 200 en 220 cm) Instopstrook: Over de gehele breedte met drukknopen Sluiting kussensloop: Hotelsluiti",
+   "totalSales": 28,
+   "variations": [
+    {
+     "id": 18885,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18886,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18897,
+   "slug": "dekbedovertrek-katoen-durk",
+   "name": "Dekbedovertrek Katoen Durk",
+   "type": "variable",
+   "priceCents": 4800,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/Durk-groen.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720578131945_1_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720578131945_3_1920px.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720578131945_4_1920px.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ervaar natuurlijke rust en comfort met dit dekbedovertrek van 100% katoen. De ademende stof voelt zacht en fris aan op de huid, ideaal voor tropische nachten en alle seizoenen. De natuurlijke vezels zorgen voor een aangenaam slaapklimaat en een ontspannen uitstraling in de slaapkamer. Materialen Materiaal: 100% katoen Afwerking: Dubbelzijdig design Instopstrook: Over de gehele breedte met drukknopen Sluiting: Drukknopen Anti-allergisch: Ja Huidvriendelijk: Ja Eigenschappen Zacht, ademend en vochtregulerend – comfortabel in warm en vochtig klimaat Dubbelzijdig design voor afwisseling",
+   "totalSales": 17,
+   "variations": [
+    {
+     "id": 18898,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18899,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5300,
+     "regularPriceCents": 5300,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18914,
+   "slug": "waterdichte-molton-hoeslaken",
+   "name": "Hoeslaken waterdicht (molton)",
+   "type": "variable",
+   "priceCents": 4000,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/waterdichte_incontinentie_hoeslaken_1280px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Dit waterdichte incontinentie hoeslaken beschermt je matras tegen vocht, terwijl het toch zacht en ademend blijft. De bovenlaag van katoenjersey voelt comfortabel aan op de huid, terwijl de waterdichte onderlaag voorkomt dat vocht tot het matras doordringt. Zo slaap je zorgeloos, hygiënisch en fris – ook in een warm en vochtig klimaat. Materialen Bovenzijde: 100% katoenjersey (160 gsm) Onderzijde: TPU-laag (100% waterdicht, 170 gsm) Totale kwaliteit: 100% katoen met TPU-bescherming Hoekhoogte: Geschikt voor matrassen tot 40 cm Bevestiging: Elastiek rondom Antibacterieel behandeld: Ja",
+   "totalSales": 18,
+   "variations": [
+    {
+     "id": 18915,
+     "attributes": {
+      "Maat": "160 x 200 cm"
+     },
+     "priceCents": 4000,
+     "regularPriceCents": 4000,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 18916,
+     "attributes": {
+      "Maat": "180 x 200 cm"
+     },
+     "priceCents": 4400,
+     "regularPriceCents": 4400,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18917,
+     "attributes": {
+      "Maat": "200 x 200 cm"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18920,
+   "slug": "hoeslaken-jersey-katoen-grijs",
+   "name": "Hoeslaken Jersey Katoen Grijs",
+   "type": "variable",
+   "priceCents": 1300,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/grijs-f.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8717703801354_1_1920px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8717703801354_4_1920px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8717703801354_6_1920px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8717703801354_7_1920px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ons jersey hoeslaken is gemaakt voor comfort én gemak. De stof is vervaardigd uit 100% organisch katoen – zacht voor de huid, ademend en van nature hypoallergeen. Dankzij het rondom aangebrachte elastiek blijft het altijd strak op z’n plek, ideaal voor wie houdt van een glad opgemaakt bed. Materialen Materiaal: 100% gebreid katoen (jersey-knit) Dichtheid: 135 GSM Hypoallergeen: Ja Anti-huisstofmijt: Ja Eigenschappen Zacht, soepel en huidvriendelijk Hypoallergeen en ademend – geschikt voor gevoelige huid Rekbaar en kreukvrij – geen strijken nodig Blijft strak om het matras zitten Wasv",
+   "totalSales": 61,
+   "variations": [
+    {
+     "id": 18924,
+     "attributes": {
+      "Maat": "80/100 x 200 cm"
+     },
+     "priceCents": 1300,
+     "regularPriceCents": 1300,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18921,
+     "attributes": {
+      "Maat": "140 x 200 cm"
+     },
+     "priceCents": 1900,
+     "regularPriceCents": 1900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18922,
+     "attributes": {
+      "Maat": "160/180 x 200 cm"
+     },
+     "priceCents": 2500,
+     "regularPriceCents": 2500,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 18923,
+     "attributes": {
+      "Maat": "190/200 x 200/220 cm"
+     },
+     "priceCents": 3100,
+     "regularPriceCents": 3100,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 18931,
+   "slug": "satijnen-kussenslopen-set-taupe",
+   "name": "Kussensloop katoensatijn taupe (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610509_1920px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610509_1_1920px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 20,
+   "variations": []
+  },
+  {
+   "id": 18934,
+   "slug": "satijnen-kussenslopen-set-antraciet",
+   "name": "Kussensloop katoensatijn antraciet (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610516_1920px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610516_1_1920px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 46,
+   "variations": []
+  },
+  {
+   "id": 18937,
+   "slug": "satijnen-kussenslopen-set-donker-groen",
+   "name": "Kussensloop katoensatijn donker groen (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720578053933_1600px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 38,
+   "variations": []
+  },
+  {
+   "id": 18939,
+   "slug": "satijnen-kussenslopen-set-creme",
+   "name": "Kussensloop katoensatijn creme (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610486_1600px.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610486_1_1600px.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 19,
+   "variations": []
+  },
+  {
+   "id": 19021,
+   "slug": "cryotex-cooling-pillow",
+   "name": "CryoTex™ Memory Foam Pillow",
+   "type": "variable",
+   "priceCents": 5200,
+   "regularPriceCents": null,
+   "stockStatus": "onbackorder",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/CryoTex™-Aanpasbaar-Hoofdkussen-Memory-Foam.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/cooling-pillow-front.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/cooling-pillow-side-open.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/cooling-pillow-side-front-open.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/cooling-pilow-boxes.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/CryoText-tropen-kussen-1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/CryoText-tropen-kussen-2-1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/CryoText-tropen-kussen-3-1.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Why You’ll Love It Dit kussen past zich aan jouw slaaphouding aan en is verstelbaar voor de juiste ondersteuning van hoofd, nek en schouders. De buitenhoes is verkoelend, ademend en anti-allergisch. Specificaties Lengte: 70 cm Breedte: 50 cm Hoogte: ca. 20 cm (verstelbaar) Tijk: Verkoelende CryoTex™-technologie Vulling: 100% memory foam Vulgewicht: 1000 gram Keurmerk: O EKO-TEX® Standard 100 Dit product is OEKO-TEX® Standard 100 gecertificeerd en getest op schadelijke stoffen. Het is veilig voor direct huidcontact en geproduceerd met aandacht voor mens en milieu. Wasvoorschriften (Buiten",
+   "totalSales": 612,
+   "variations": [
+    {
+     "id": 19122,
+     "attributes": {
+      "Aantal": "1 hoofdkussen (50 x 70 cm)"
+     },
+     "priceCents": 5200,
+     "regularPriceCents": 5800,
+     "stockStatus": "onbackorder",
+     "image": null
+    },
+    {
+     "id": 19123,
+     "attributes": {
+      "Aantal": "2 hoofdkussens (50 x 70 cm)"
+     },
+     "priceCents": 10400,
+     "regularPriceCents": 11600,
+     "stockStatus": "onbackorder",
+     "image": null
+    },
+    {
+     "id": 23199,
+     "attributes": {
+      "Aantal": "4 hoofdkussens (50 x 70 cm)"
+     },
+     "priceCents": 20800,
+     "regularPriceCents": 23200,
+     "stockStatus": "onbackorder",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 19057,
+   "slug": "4-delige-beddengoedset-bamboe-katoen-cloud-white",
+   "name": "4-delige Bamboekatoen Lakenset Cloud White",
+   "type": "variable",
+   "priceCents": 8900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-01-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-02-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-03-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-04-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-05-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-09-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-08-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2025/11/beddengoedset-bamboe-katoen-satijn-4delig-wit-15-scaled.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Why You’ll Love It Deze lakenset is de basis voor een gezonde nachtrust in de tropen. De mix van bamboe-viscose en organisch katoen is van nature ademend, vochtregulerend en anti-allergisch. Specificaties Queen Bovenlaken: 240 × 270 cm (1 stuk) Hoeslaken: 160 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Kingsize Bovenlaken: 270 × 270 cm (1 stuk) Hoeslaken: 180 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Super kingsize Bovenlaken: 290 × 270 cm (1 stuk) Hoeslaken: 200 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stu",
+   "totalSales": 108,
+   "variations": [
+    {
+     "id": 19077,
+     "attributes": {
+      "Maat": "160×200 cm (+ 2 kussenslopen) – Queen"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 19078,
+     "attributes": {
+      "Maat": "180×200 cm (+ 2 kussenslopen) – King"
+     },
+     "priceCents": 9900,
+     "regularPriceCents": 9900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 19079,
+     "attributes": {
+      "Maat": "200×200 cm (+ 2 kussenslopen) – Super King"
+     },
+     "priceCents": 10900,
+     "regularPriceCents": 10900,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 20518,
+   "slug": "signature-4-delige-beddengoedset-ocean-teal",
+   "name": "4-delige Bamboekatoen Lakenset Ocean Teal",
+   "type": "variable",
+   "priceCents": 8900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-01-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-02-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-03-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-04-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-05-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-06-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-10-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-08-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-teal-11-scaled-e1767983975972.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Why You’ll Love It Deze lakenset is de basis voor een gezonde nachtrust in de tropen. De mix van bamboe-viscose en organisch katoen is van nature ademend, vochtregulerend en anti-allergisch. Specificaties Queen Bovenlaken: 240 × 270 cm (1 stuk) Hoeslaken: 160 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Kingsize Bovenlaken: 270 × 270 cm (1 stuk) Hoeslaken: 180 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Super kingsize Bovenlaken: 290 × 270 cm (1 stuk) Hoeslaken: 200 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stu",
+   "totalSales": 146,
+   "variations": [
+    {
+     "id": 20519,
+     "attributes": {
+      "Maat": "160×200 cm (+ 2 kussenslopen) – Queen"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 20520,
+     "attributes": {
+      "Maat": "180×200 cm (+ 2 kussenslopen) – King"
+     },
+     "priceCents": 9900,
+     "regularPriceCents": 9900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 20521,
+     "attributes": {
+      "Maat": "200×200 cm (+ 2 kussenslopen) – Super King"
+     },
+     "priceCents": 10900,
+     "regularPriceCents": 10900,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 20559,
+   "slug": "signature-4-delige-beddengoedset-desert-brown",
+   "name": "4-delige Bamboekatoen Lakenset Desert Brown",
+   "type": "variable",
+   "priceCents": 8900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-01-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-03-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-04-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-07-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-02-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-06-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-09-scaled.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/beddengoedset-bamboe-katoen-satijn-4delig-bruin-08-scaled.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Why You’ll Love It Deze lakenset is de basis voor een gezonde nachtrust in de tropen. De mix van bamboe-viscose en organisch katoen is van nature ademend, vochtregulerend en anti-allergisch. Specificaties Queen Bovenlaken: 240 × 270 cm (1 stuk) Hoeslaken: 160 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Kingsize Bovenlaken: 270 × 270 cm (1 stuk) Hoeslaken: 180 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stuks) Super kingsize Bovenlaken: 290 × 270 cm (1 stuk) Hoeslaken: 200 × 200 cm + 30 cm hoekhoogte (1 stuk) Kussenslopen: 50 × 70 cm (2 stu",
+   "totalSales": 199,
+   "variations": [
+    {
+     "id": 20560,
+     "attributes": {
+      "Maat": "160×200 cm (+ 2 kussenslopen) – Queen"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 20561,
+     "attributes": {
+      "Maat": "180×200 cm (+ 2 kussenslopen) – King"
+     },
+     "priceCents": 9900,
+     "regularPriceCents": 9900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 20562,
+     "attributes": {
+      "Maat": "200×200 cm (+ 2 kussenslopen) – Super King"
+     },
+     "priceCents": 10900,
+     "regularPriceCents": 10900,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 20584,
+   "slug": "cryotex-cooling-comforter",
+   "name": "CryoTex™ Cooling Dekbed",
+   "type": "variable",
+   "priceCents": 6800,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/CryoTex™-Cooling-Blanket-1.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/CryoTex™-Cooling-Blanket-3.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/CryoTex™-Cooling-Blanket-4.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/CryoTex™-Cooling-Blanket-5.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/01/CryoTex™-Cooling-Blanket-6.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Why You’ll Love It Direct verkoelend, zijdezacht en luchtig. Dit dekbed reguleert je lichaamstemperatuur de hele nacht. Anti-allergisch en gemaakt voor een gezonde nachtrust in de tropen. Specificaties Afmeting: 240 × 220 cm Type: Verkoelend dekbed / cooling blanket Boven- & onderzijde: CryoTex™-technologie stof Vulling: 100% silk-mixvulling (120 gsm) Eigenschappen: Verkoelend, ademend en licht Touch: Zijdezacht en soepel Keurmerk: O EKO-TEX® Standard 100 Dit product is OEKO-TEX® Standard 100 gecertificeerd en getest op schadelijke stoffen. Het is veilig voor direct huidcontact en geprodu",
+   "totalSales": 424,
+   "variations": [
+    {
+     "id": 20602,
+     "attributes": {
+      "Maat": "140 x 220 cm - Twin"
+     },
+     "priceCents": 6800,
+     "regularPriceCents": 6800,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 20603,
+     "attributes": {
+      "Maat": "200 x 220 cm - Queen"
+     },
+     "priceCents": 8400,
+     "regularPriceCents": 8400,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 20604,
+     "attributes": {
+      "Maat": "240 x 220 cm - King"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22298,
+   "slug": "edvard-katoen-satijn-dekbedovertrek-blauw",
+   "name": "Edvard Katoen-Satijn Dekbedovertrek Blauw",
+   "type": "variable",
+   "priceCents": 8900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image-3.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image-4.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image-3.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image-2.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image-1.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/square-image.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Dit dekbedovertrek is vervaardigd van 100% katoen satijn met een draaddichtheid van T200. Dankzij de satijnen weving voelt de stof heerlijk soepel en zacht aan en heeft het een subtiele luxe glans. Het ademende en vochtregulerende karakter van katoen zorgt ervoor dat je het hele jaar door geniet van een comfortabel slaapklimaat. Materialen Materiaal: 100% katoen satijn Kwaliteit: T200 Weving: Satijn, extra zacht en soepel Totale lengte: Circa 220 cm Kussenslopen: Inclusief, met hotelsluiting Antiallergisch: Ja Kreuk en strijkvrij: Ja Kleurvast en duurzaam Digitaal bedrukt voor scherp",
+   "totalSales": 3,
+   "variations": [
+    {
+     "id": 22299,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22300,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 9800,
+     "regularPriceCents": 9800,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22301,
+   "slug": "isabella-katoen-satijn-dekbedovertrek-flowers",
+   "name": "Isabella Katoen-Satijn Dekbedovertrek Flowers",
+   "type": "variable",
+   "priceCents": 8900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/Isabella-dekbedovertrek1.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/Isabella-dekbedovertrek2.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/Isabella-dekbedovertrek3.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/Isabella-dekbedovertrek4.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/08/Isabella-dekbedovertrek5.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Met dit zachte en tijdloze dekbedovertrek creëer je snel een rustgevende sfeer in je slaapkamer. Het overtrek vult je slaapkamer met een gevoel van rijkdom en mysterie. De donkere ondergrond voegt extra diepte toe aan het verfijnde bloemenpatroon met vlinders, terwijl de kleuraccenten zorgen voor een elegante uitstraling. Materialen Materiaal: 100% katoen satijn Kwaliteit: T200 Totale lengte: 240 cm Kussenslopen: Inclusief, met hotelsluiting Hypoallergeen: Ja Kreuk en strijkvrij: Ja Dessin en uitstraling Verfijnd bloemenpatroon met vlinders Dubbelzijdige print voor extra variatie Eff",
+   "totalSales": 2,
+   "variations": [
+    {
+     "id": 22302,
+     "attributes": {
+      "Maat": "200 x 200 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 8900,
+     "regularPriceCents": 8900,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22303,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 9800,
+     "regularPriceCents": 9800,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22362,
+   "slug": "hotel-brata-katoen-percale-dekbedovertrek",
+   "name": "Hotel Brata Katoen Percale Dekbedovertrek",
+   "type": "variable",
+   "priceCents": 7800,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/brata1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/brata1.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/brata2.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/brata3.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/brata4.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ervaar luxe hotelcomfort met het Hotel Brata dekbedovertrek van 100% katoen. De fijne T180 percale weving voelt zacht en fris aan en zorgt voor een ademend en comfortabel slaapklimaat. Het elegante design geeft iedere slaapkamer een stijlvolle en verzorgde uitstraling. Materialen Materiaal: 100% katoen Weving: T180 katoen percale Design: Luxe Hotel Brata design Instopstrook: Extra lang en over de gehele breedte Sluiting: Drukknopen Totale lengte: 240 cm Kussenslopen: Inclusief, met hotelsluiting Antiallergisch: Ja Huidvriendelijk: Ja Eigenschappen Zacht, ademend en comfortabel dankzi",
+   "totalSales": 9,
+   "variations": [
+    {
+     "id": 22363,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 7800,
+     "regularPriceCents": 7800,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22364,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 8500,
+     "regularPriceCents": 8500,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22369,
+   "slug": "stone-washed-taupe-katoenen-dekbedovertrek",
+   "name": "Dekbedovertrek Stone Washed Taupe Katoenen",
+   "type": "variable",
+   "priceCents": 5100,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed2.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed1.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed2.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed3.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed4.webp",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/taupe-washed5.webp",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geniet van comfort en een ontspannen uitstraling met het Stone Washed dekbedovertrek. Het overtrek is gemaakt van 100% gewassen katoen en voelt heerlijk zacht aan. De stone washed afwerking geeft de stof een unieke structuur en creëert een stijlvolle, rustgevende sfeer in de slaapkamer. Materialen Collectie: Stone Washed Materiaal: 100% katoen Afwerking: Stone washed en gewassen katoen Draaddichtheid: T144 Instopstrook: Over de gehele breedte Sluiting: Drukknopen Totale lengte: 220 cm Hotelsluiting: Ja, bij de kussenslopen Antiallergisch: Ja Eigenschappen Superzacht en com",
+   "totalSales": 22,
+   "variations": [
+    {
+     "id": 22370,
+     "attributes": {
+      "Maat": "200 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5100,
+     "regularPriceCents": 5100,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 22371,
+     "attributes": {
+      "Maat": "240 x 200/220 cm (+ 2 kussenslopen)"
+     },
+     "priceCents": 5700,
+     "regularPriceCents": 5700,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22381,
+   "slug": "hoteldekbed-percale-katoen",
+   "name": "Hoteldekbed 100% Percale Katoen",
+   "type": "variable",
+   "priceCents": 15100,
+   "regularPriceCents": null,
+   "stockStatus": "outofstock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-katoen.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-percale-katoen2.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-percale-katoen3.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-percale-katoen4.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-percale-katoen5.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-percale-katoen6.png",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/Hotel-dekbed-100-katoen.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Ervaar het ultieme gevoel van een luxe hotel met dit hoogwaardige dekbed met een tijk van 100% T233 percale katoen. De dichtgeweven katoenen tijk voelt zacht, fris en verfijnd aan en biedt uitstekende ventilatie. De royale microfiber vulling geeft het dekbed een volle, luxueuze uitstraling en omhult het lichaam comfortabel tijdens het slapen. Luxe hotelkwaliteit Hoogwaardige tijk van 100% T233 percale katoen Vol en luxueus hotelgevoel dankzij de royale microfiber vulling Zachte en soepele pasvorm die comfortabel om het lichaam valt Carrestiksel voor een gelijkmatige verdeling van de",
+   "totalSales": 22,
+   "variations": [
+    {
+     "id": 22383,
+     "attributes": {
+      "Maat": "200 x 200 cm"
+     },
+     "priceCents": 15100,
+     "regularPriceCents": 15100,
+     "stockStatus": "outofstock",
+     "image": null
+    },
+    {
+     "id": 22384,
+     "attributes": {
+      "Maat": "240 x 200 cm"
+     },
+     "priceCents": 17500,
+     "regularPriceCents": 17500,
+     "stockStatus": "outofstock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 22406,
+   "slug": "satijnen-kussenslopen-set-zwart",
+   "name": "Kussensloop katoensatijn zwart (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/8720105610523.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 6,
+   "variations": []
+  },
+  {
+   "id": 22408,
+   "slug": "satijnen-kussenslopen-set-wit",
+   "name": "Kussensloop katoensatijn wit (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/8720105610479.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 12,
+   "variations": []
+  },
+  {
+   "id": 22410,
+   "slug": "satijnen-kussenslopen-set-roze",
+   "name": "Kussensloop katoensatijn roze (2 stuks)",
+   "type": "simple",
+   "priceCents": 2600,
+   "regularPriceCents": 2600,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/09/8720578053964.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Overzicht Geef je slaapkamer een vleugje luxe met deze zijdezachte satijnen kussenslopen. Vervaardigd uit hoogwaardig katoen-satijn zorgen ze voor een frisse, elegante uitstraling en een aangenaam huidgevoel. Dankzij de gladde structuur blijft je haar beter in model en voelt je huid zacht en verzorgd aan – ideaal in een warm en vochtig klimaat. Materialen Materiaal: 100% katoen-satijn Draaddichtheid: T210 Afmeting: 60 x 70 cm Sluiting: Envelopsluiting Aantal stuks per set: 2 Antiallergisch: Ja Anti-huisstofmijt: Ja Eigenschappen Zijdezacht en huidvriendelijk – voorkomt haarbreuk en pluis Ademe",
+   "totalSales": 12,
+   "variations": []
+  },
+  {
+   "id": 23101,
+   "slug": "gift-vouchers",
+   "name": "Gift vouchers (FYSIEK)",
+   "type": "variable",
+   "priceCents": 5000,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/vouchers.jpg",
+     "alt": ""
+    }
+   ],
+   "shortDescription": "Het perfecte cadeau Soms is het mooiste cadeau de vrijheid om zelf te kiezen. Met de SleepStore Gift Voucher verras je iemand met iets bijzonders voor een heerlijke nachtrust. Perfect voor iedere gelegenheid, of gewoon om iemand die je liefhebt in het zonnetje te zetten. Beschikbare waardes $50 Gift Voucher $100 Gift Voucher $150 Gift Voucher Elke gift voucher is een stijlvolle fysieke cadeaukaart met een unieke vouchercode. Hoe werkt het? Bestellen: Kies de gewenste waarde en bestel de gift voucher online. Ophalen: Haal de fysieke cadeaukaart op in onze winkel in de Hermitage Mall. Cadeau gev",
+   "totalSales": 0,
+   "variations": [
+    {
+     "id": 23102,
+     "attributes": {
+      "Waarde": "$50"
+     },
+     "priceCents": 5000,
+     "regularPriceCents": 5000,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 23103,
+     "attributes": {
+      "Waarde": "$100"
+     },
+     "priceCents": 10000,
+     "regularPriceCents": 10000,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 23104,
+     "attributes": {
+      "Waarde": "$150"
+     },
+     "priceCents": 15000,
+     "regularPriceCents": 15000,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 23160,
+   "slug": "hotel-verenkussen",
+   "name": "Hotel Verenkussen",
+   "type": "variable",
+   "priceCents": 4800,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720105615184.webp",
+     "alt": "Hotel Verenkussen van voren gezien"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720105615184-5.webp",
+     "alt": "Hotel verenkussen liggend, schuin van boven gezien"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720105615184-3.webp",
+     "alt": "Hotel verenkussen rechtopstaand met zichtbare doorgestikte vakken"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720105615184-6.webp",
+     "alt": "Zijaanzicht van het verenkussen met zilverkleurige bies"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720105615184-8.webp",
+     "alt": "Hotel verenkussen liggend, van opzij gezien"
+    }
+   ],
+   "shortDescription": "Hotel Verenkussen, 50 × 70 cm. Zachte buitenkamers van microgel, een stevige kern van ganzenveren en een tijk van 100% percale katoen. Tijk van 100% percale katoen Kern van ganzenveren (anti-allergisch) Medium tot stevige ondersteuning",
+   "totalSales": 0,
+   "variations": [
+    {
+     "id": 23192,
+     "attributes": {
+      "Aantal": "1 kussen"
+     },
+     "priceCents": 4800,
+     "regularPriceCents": 4800,
+     "stockStatus": "instock",
+     "image": null
+    },
+    {
+     "id": 23193,
+     "attributes": {
+      "Aantal": "2 kussens"
+     },
+     "priceCents": 9600,
+     "regularPriceCents": 9600,
+     "stockStatus": "instock",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 23161,
+   "slug": "cryotex-orthiflex-pillow",
+   "name": "CryoTex™ OrthiFlex Pillow",
+   "type": "variable",
+   "priceCents": 7600,
+   "regularPriceCents": null,
+   "stockStatus": "onbackorder",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/cryotex-orthiflex-4.webp",
+     "alt": "CryoTex OrthiFlex hoofdkussen liggend, met geopende rits: de drie schuimlagen zijn zichtbaar"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/cryotex-orthiflex-1.webp",
+     "alt": "OrthiFlex hoofdkussen van boven gezien, wit met een blauw golfpatroon"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/cryotex-orthiflex-2.webp",
+     "alt": "Close-up van de drie traagschuimlagen onder de afneembare hoes"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/cryotex-orthiflex-3.webp",
+     "alt": "Zijaanzicht van de drie traagschuimlagen in de geopende hoes"
+    }
+   ],
+   "shortDescription": "CryoTex™ OrthiFlex van Dutch Caribbean Bedding: het orthopedische hoofdkussen van 40 × 65 cm. Drie aanpasbare lagen traagschuim, een verkoelende hoes en medium tot stevige ondersteuning. Orthopedische steun 3 verstelbare foamlagen Verkoelende CryoTex™ tijk Pre-order: verwachte levering eind december tot begin januari. Je haalt het kussen op in Hermitage Mall zodra het binnen is; een pre-order bezorgen we niet.",
+   "totalSales": 13,
+   "variations": [
+    {
+     "id": 23194,
+     "attributes": {
+      "Aantal": "1 kussen"
+     },
+     "priceCents": 7600,
+     "regularPriceCents": 8500,
+     "stockStatus": "onbackorder",
+     "image": null
+    },
+    {
+     "id": 23195,
+     "attributes": {
+      "Aantal": "2 kussens"
+     },
+     "priceCents": 15200,
+     "regularPriceCents": 17000,
+     "stockStatus": "onbackorder",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 23162,
+   "slug": "3d-sense-cotton-pillow",
+   "name": "3D Sense Cotton Pillow",
+   "type": "variable",
+   "priceCents": 4300,
+   "regularPriceCents": null,
+   "stockStatus": "onbackorder",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/3d-sense-cotton-1.webp",
+     "alt": "3D Sense Cotton hoofdkussen van voren, wit doorgestikt percale katoen"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/3d-sense-cotton-3.webp",
+     "alt": "3D Sense Cotton hoofdkussen schuin van voren, met de grijze ventilatieband langs de rand"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/3d-sense-cotton-2.webp",
+     "alt": "Zijaanzicht van het 3D Sense Cotton hoofdkussen met de donkere ventilatieband rondom"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/3d-sense-cotton-4.webp",
+     "alt": "Close-up van een hoek van het 3D Sense Cotton hoofdkussen: de grijze ventilatieband met open gaasstructuur"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/3d-sense-cotton-5.webp",
+     "alt": "Verpakking van het 3D Sense Cotton Pillow: witte doos van Dutch Caribbean met een venster waardoor het kussen te zien is"
+    }
+   ],
+   "shortDescription": "3D Sense Cotton hoofdkussen van Dutch Caribbean Bedding, 50 × 70 cm. Percale katoen van 300 TC, een ventilatieband voor luchtcirculatie en een veerkrachtige vulling met medium ondersteuning. 100% percale katoen 3D Sense ventilatieband Anti-allergisch en hypoallergeen Pre-order: verwachte levering eind december tot begin januari. Je haalt het kussen op in Hermitage Mall zodra het binnen is; een pre-order bezorgen we niet.",
+   "totalSales": 19,
+   "variations": [
+    {
+     "id": 23196,
+     "attributes": {
+      "Aantal": "1 kussen"
+     },
+     "priceCents": 4300,
+     "regularPriceCents": 4800,
+     "stockStatus": "onbackorder",
+     "image": null
+    },
+    {
+     "id": 23197,
+     "attributes": {
+      "Aantal": "2 kussens"
+     },
+     "priceCents": 8600,
+     "regularPriceCents": 9600,
+     "stockStatus": "onbackorder",
+     "image": null
+    },
+    {
+     "id": 23198,
+     "attributes": {
+      "Aantal": "4 kussens"
+     },
+     "priceCents": 17200,
+     "regularPriceCents": 19200,
+     "stockStatus": "onbackorder",
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 23163,
+   "slug": "deluxe-katoen-percale-dekbedset",
+   "name": "Deluxe Katoen Percale Dekbedset",
+   "type": "variable",
+   "priceCents": 12900,
+   "regularPriceCents": null,
+   "stockStatus": "instock",
+   "images": [
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-5.jpg",
+     "alt": ""
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-4.webp",
+     "alt": "Close-up van de doorgestikte vakken en kussenslopen in beige"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-2.webp",
+     "alt": "Dekbedset in beige schuin van opzij gezien in de slaapkamer"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-3.webp",
+     "alt": "Detail van de zachte katoenen buitenkant en afgewerkte rand in beige"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174591-1.webp",
+     "alt": "Bijpassende kussenslopen in beige"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-1.webp",
+     "alt": "Deluxe Katoen Percale Dekbedset in taupe bruin op een opgemaakt bed"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-4.webp",
+     "alt": "Close-up van de doorgestikte vakken en kussenslopen in taupe bruin"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-2.webp",
+     "alt": "Dekbedset in taupe bruin schuin van opzij gezien in de slaapkamer"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-3.webp",
+     "alt": "Detail van de zachte katoenen buitenkant en afgewerkte rand in taupe bruin"
+    },
+    {
+     "src": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234592.webp",
+     "alt": "Bijpassende kussenslopen in taupe bruin"
+    }
+   ],
+   "shortDescription": "Deluxe Katoen Percale Dekbedset met 2 bijpassende kussenslopen. Zacht katoen en luchtig comfort voor warme nachten. In Beige en Taupe Bruin, 200 × 220 of 240 × 220 cm. 100% hotel-kwaliteit katoen Koel en ademend Anti-allergisch en hypoallergeen",
+   "totalSales": 0,
+   "variations": [
+    {
+     "id": 23164,
+     "attributes": {
+      "Maat": "200 × 220 cm",
+      "Kleur": "Beige"
+     },
+     "priceCents": 12900,
+     "regularPriceCents": 12900,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-1.webp"
+    },
+    {
+     "id": 23165,
+     "attributes": {
+      "Maat": "200 × 220 cm",
+      "Kleur": "Taupe Bruin"
+     },
+     "priceCents": 12900,
+     "regularPriceCents": 12900,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-1.webp"
+    },
+    {
+     "id": 23166,
+     "attributes": {
+      "Maat": "240 × 220 cm",
+      "Kleur": "Beige"
+     },
+     "priceCents": 14900,
+     "regularPriceCents": 14900,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578174560-1.webp"
+    },
+    {
+     "id": 23167,
+     "attributes": {
+      "Maat": "240 × 220 cm",
+      "Kleur": "Taupe Bruin"
+     },
+     "priceCents": 14900,
+     "regularPriceCents": 14900,
+     "stockStatus": "instock",
+     "image": "https://sleepstore.sr/wp-content/uploads/2026/11/8720578234561-1.webp"
+    }
+   ]
+  }
+ ]
+}
