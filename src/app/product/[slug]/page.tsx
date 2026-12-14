@@ -2,14 +2,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { allProductSlugs, familyViews, productPage } from "@/lib/catalog";
-import { SITE, whatsappHelpUrl } from "@/config/site";
+import { SITE } from "@/config/site";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
 import { ColorLinks } from "@/components/shop/ColorLinks";
 import { FamilyCard } from "@/components/shop/FamilyCard";
 import { Gallery } from "@/components/shop/Gallery";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
 import { StoreBlock } from "@/components/shop/StoreBlock";
-import { CardIcon, CheckIcon, PinIcon, WhatsAppIcon, WHATSAPP_GREEN } from "@/components/Icons";
+import { HelpBox } from "@/components/shop/HelpBox";
+import { CheckIcon } from "@/components/Icons";
 import { Heading } from "@/components/Heading";
 
 export async function generateStaticParams() {
@@ -60,8 +61,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
         </div>
         <div className="grid content-start gap-6">
           <div>
-            <p className="text-muted">{type?.title ?? category.title}</p>
-            <Heading as="h1" className="mt-1 font-display text-[2.25rem] leading-[1.08] lg:text-5xl">{family.title}</Heading>
+            <Heading as="h1" className="font-display text-[2.25rem] leading-[1.08] lg:text-5xl">{family.title}</Heading>
             <p className="mt-3 text-lg text-muted">{family.tagline}</p>
           </div>
           <ProductPurchase
@@ -84,15 +84,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
               <li key={h} className="flex gap-3"><CheckIcon className="mt-1 h-5 w-5 shrink-0 text-ok" />{h}</li>
             ))}
           </ul>
-          <ul className="grid gap-3 rounded-2xl bg-sand p-5 text-base">
-            <li className="flex gap-3"><PinIcon className="mt-0.5 h-5 w-5 shrink-0" />Gratis ophalen in Hermitage Mall, of zaterdag bezorgd in Paramaribo</li>
-            <li className="flex gap-3"><CardIcon className="mt-0.5 h-5 w-5 shrink-0" />Betalen per bankoverschrijving naar DSB, in SRD, USD of EUR</li>
-            <li>
-              <a href={whatsappHelpUrl(`de ${displayName}`)} className="flex gap-3 font-semibold underline-offset-4 hover:underline">
-                <WhatsAppIcon className={`h-5 w-5 ${WHATSAPP_GREEN}`} />Vraag? Stuur ons een WhatsApp
-              </a>
-            </li>
-          </ul>
+          <HelpBox topic={`de ${displayName}`} />
           <div className="border-t border-line">
             <Accordion title="Over dit product" open>
               {product.shortDescription ? <p>{product.shortDescription}</p> : <p>{family.tagline}</p>}

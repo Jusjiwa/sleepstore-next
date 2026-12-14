@@ -36,6 +36,7 @@ import {
   ChevronRight as LChevronRight,
   ChevronLeft as LChevronLeft,
   Menu as LMenu,
+  Search as LSearch,
   UserRound as LUser,
   Gift as LGift,
   ShieldCheck as LShield,
@@ -125,3 +126,5 @@ export const ChevronLeftIcon = icon(LChevronLeft);
 export const GiftIcon = icon(LGift);
 export const ShieldIcon = icon(LShield);
 export const CardIcon = icon(LCard);
+
+export const SearchIcon = icon(LSearch);

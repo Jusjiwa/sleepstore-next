@@ -1,12 +1,12 @@
 import { formatEur, formatSrd, formatUsd, usdCentsToEur, usdCentsToSrd } from "@/lib/money";
 
-/** Prijs in USD met SRD erachter, voor kaarten en lijsten. */
+/** Prijs voor kaarten en lijsten, rustig en niet vet (eigenaar, 14 december): "Vanaf $53 of SRD 2.067". */
 export function PriceLine({ cents, from = false, className = "" }: { cents: number; from?: boolean; className?: string }) {
   return (
     <p className={`tabular-nums ${className}`}>
-      {from && <span className="text-muted">Vanaf </span>}
-      <span className="font-bold">{formatUsd(cents)}</span>
-      <span className="text-muted"> · {formatSrd(usdCentsToSrd(cents))}</span>
+      {from ? "Vanaf " : ""}
+      {formatUsd(cents)}
+      <span className="text-muted"> of {formatSrd(usdCentsToSrd(cents))}</span>
     </p>
   );
 }

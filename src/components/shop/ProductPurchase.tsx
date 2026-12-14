@@ -9,6 +9,7 @@ import { cart } from "@/lib/cart-store";
 import { formatEur, formatSrd, formatUsd, usdCentsToEur, usdCentsToSrd } from "@/lib/money";
 import { MinusIcon, PlusIcon } from "../Icons";
 import { VARIANT_IMAGE_EVENT } from "./Gallery";
+import { SelectField } from "../SelectField";
 
 export interface PurchaseProduct extends Pick<Product, "id" | "slug" | "type" | "priceCents" | "regularPriceCents" | "stockStatus" | "variations"> {
   /** Naam in de winkelmand: "Jersey hoeslaken". */
@@ -20,13 +21,13 @@ export interface PurchaseProduct extends Pick<Product, "id" | "slug" | "type" | 
 
 const LABEL: Record<string, string> = { Maat: "Kies je maat", Aantal: "Hoeveel?", Waarde: "Kies de waarde", Kleur: "Kies je kleur" };
 
-/** Begint de keuze leeg? Bij maten ja (een verkeerde maat is erger dan één tik extra), anders de eerste die er is. */
+/** Standaard de eerste keuze die op voorraad is: bij maten de kleinste (eigenaar, 14 december). */
 function initialChoice(variations: Variation[], names: string[]): Record<string, string> {
   const choice: Record<string, string> = {};
   for (const name of names) {
     const values = [...new Set(variations.map((v) => v.attributes[name]))];
     if (values.length === 1) choice[name] = values[0];
-    else if (name !== "Maat") {
+    else {
       const first = variations.find((v) => v.stockStatus !== "outofstock") ?? variations[0];
       choice[name] = first.attributes[name];
     }
@@ -110,40 +111,29 @@ export function ProductPurchase({ product, colorSlot }: { product: PurchaseProdu
           const varFor = (value: string) => product.variations.find((v) => v.attributes[name] === value && others.every((n) => !choice[n] || v.attributes[n] === choice[n]));
           const pricesDiffer = new Set(values.map((val) => varFor(val)?.priceCents)).size > 1;
           return (
-            <fieldset key={name} id={`keuze-${name}`} className="mt-7 scroll-mt-24">
-              <legend className="mb-3 text-lg font-bold">
-                {LABEL[name] ?? name}
-                {hint && !choice[name] && <span className="ml-2 font-bold text-accent">Kies eerst een {name.toLowerCase()}</span>}
-              </legend>
-              <div className={`grid gap-3 ${values.length > 2 || values.some((v) => optionLabel(v).main.length > 14) ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"}`}>
-                {values.map((value) => {
-                  const v = varFor(value);
-                  const out = !v || v.stockStatus === "outofstock";
-                  const { main, note } = optionLabel(value);
-                  return (
-                    <label key={value} className="tile min-h-16 flex-col justify-center px-4 py-3">
-                      <input
-                        type="radio"
-                        name={name}
-                        value={value}
-                        checked={choice[name] === value}
-                        onChange={() => {
-                          setChoice((c) => ({ ...c, [name]: value }));
-                          setHint(false);
-                        }}
-                        className="sr-only"
-                      />
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className={`text-lg font-bold ${out ? "text-muted line-through decoration-1" : ""}`}>{main}</span>
-                        {pricesDiffer && v && <span className="tabular-nums text-muted">{formatUsd(v.priceCents)}</span>}
-                      </span>
-                      {(note || out) && <span className="text-muted">{out ? "Tijdelijk uitverkocht" : note}</span>}
-                      {v?.stockStatus === "onbackorder" && <span className="text-muted">Pre-order</span>}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <div key={name} id={`keuze-${name}`} className="mt-7 scroll-mt-24">
+              <SelectField
+                id={`keuze-${name.toLowerCase()}`}
+                label={LABEL[name] ?? name}
+                value={choice[name] ?? ""}
+                placeholderShown={!choice[name]}
+                onChange={(value) => {
+                  setChoice((c) => ({ ...c, [name]: value }));
+                  setHint(false);
+                }}
+                options={[
+                  ...(choice[name] ? [] : [{ value: "", label: `Kies een ${name.toLowerCase()}`, disabled: true }]),
+                  ...values.map((value) => {
+                    const v = varFor(value);
+                    const out = !v || v.stockStatus === "outofstock";
+                    const { main, note } = optionLabel(value);
+                    const extra = [note, pricesDiffer && v ? formatUsd(v.priceCents) : "", out ? "uitverkocht" : v?.stockStatus === "onbackorder" ? "pre-order" : ""].filter(Boolean).join(", ");
+                    return { value, label: extra ? `${main} (${extra})` : main, disabled: out };
+                  }),
+                ]}
+              />
+              {hint && !choice[name] && <p className="mt-2 font-semibold text-accent">Kies eerst een {name.toLowerCase()}</p>}
+            </div>
           );
         })}
 

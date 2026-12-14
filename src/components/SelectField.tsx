@@ -31,7 +31,7 @@ export function SelectField<T extends string>({
   return (
     <div>
       <div className="flex items-center justify-between gap-4">
-        <label htmlFor={id} className="font-bold">
+        <label htmlFor={id} className="text-lg font-semibold">
           {label}
         </label>
         {aside}
