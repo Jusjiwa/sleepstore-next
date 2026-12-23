@@ -1,5 +1,7 @@
 // Zet WooCommerce REST v3 producten en variaties om naar het formaat van de site. Strikt: twijfel wordt weggelaten.
 import { parseUsdToCents } from "@/lib/money";
+import { parseContent, plain, safeUrl, specRows } from "./content";
+import { sortVariations } from "./format";
 import type { Product, StockStatus, Variation } from "./types";
 
 interface WooAttr {
@@ -17,6 +19,9 @@ export interface WooProductRaw {
   stock_status: string;
   images: { src: string; alt?: string }[];
   short_description: string;
+  description?: string;
+  attributes?: { name: string; options?: string[]; variation?: boolean; visible?: boolean }[];
+  categories?: { slug: string }[];
   total_sales?: number | string;
 }
 export interface WooVariationRaw {
@@ -31,21 +36,7 @@ export interface WooVariationRaw {
 
 const stock = (s: string): StockStatus => (s === "instock" || s === "onbackorder" ? s : "outofstock");
 
-/** Korte omschrijving als platte tekst. Opmaakresten (CSS, HTML commentaar) en leveranciersnamen gaan eruit. */
-export function plainText(html: string): string {
-  const text = html
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#8217;|&rsquo;/g, "’")
-    .replace(/&amp;/g, "&")
-    .replace(/&#038;/g, "&")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (/[{}]/.test(text)) return "";
-  return text.replace(/\bDreamhouse\s*/g, "");
-}
+export const plainText = plain;
 
 export function mapVariation(v: WooVariationRaw): Variation | null {
   const price = parseUsdToCents(v.price);
@@ -57,13 +48,13 @@ export function mapVariation(v: WooVariationRaw): Variation | null {
     priceCents: price,
     regularPriceCents: Math.max(regular, price),
     stockStatus: stock(v.stock_status),
-    image: v.image?.src || null,
+    image: v.image?.src ? safeUrl(v.image.src) : null,
   };
 }
 
 export function mapProduct(p: WooProductRaw, variations: WooVariationRaw[]): Product | null {
   if (p.status !== "publish") return null;
-  const vs = variations.map(mapVariation).filter((v): v is Variation => v !== null);
+  const vs = sortVariations(variations.map(mapVariation).filter((v): v is Variation => v !== null));
   const isVariable = p.type === "variable";
   if (isVariable && vs.length === 0) return null;
   const simplePrice = parseUsdToCents(p.price);
@@ -73,14 +64,17 @@ export function mapProduct(p: WooProductRaw, variations: WooVariationRaw[]): Pro
   return {
     id: p.id,
     slug: p.slug,
-    name: p.name.replace(/&#8482;/g, "™").replace(/&amp;/g, "&"),
+    name: plain(p.name),
     type: isVariable ? "variable" : "simple",
     priceCents: isVariable ? Math.min(...vs.map((v) => v.priceCents)) : simplePrice!,
     regularPriceCents: isVariable ? null : regular,
     stockStatus: isVariable ? (anyStock("instock") ? "instock" : anyStock("onbackorder") ? "onbackorder" : "outofstock") : stock(p.stock_status),
-    images: p.images.map((i) => ({ src: i.src, alt: i.alt ?? "" })),
+    images: p.images.map((i) => ({ src: safeUrl(i.src), alt: i.alt ?? "" })),
     shortDescription: plainText(p.short_description),
     totalSales: Number(p.total_sales) || 0,
     variations: vs,
+    content: parseContent(p.short_description, p.description ?? ""),
+    specs: specRows((p.attributes ?? []).filter((a) => a.visible !== false).map((a) => ({ name: a.name, values: a.options ?? [], variation: !!a.variation }))),
+    wooCategories: (p.categories ?? []).map((c) => c.slug),
   };
 }

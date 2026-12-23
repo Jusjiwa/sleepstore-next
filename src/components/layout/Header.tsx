@@ -6,6 +6,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/config/structure";
+import { ACCOUNTS_ENABLED } from "@/lib/flags";
 import { CheckIcon, UserIcon } from "../Icons";
 import { StickyHeader } from "../StickyHeader";
 import { CartButton } from "./CartButton";
@@ -48,9 +49,11 @@ export function Header({ notice }: { notice?: string | null }) {
           </div>
           <Logo className="h-7" />
           <div className="flex items-center justify-end gap-1">
-            <Link href="/account" aria-label="Mijn account" className="grid h-11 w-11 place-items-center rounded-full hover:bg-sand">
-              <UserIcon className="h-6 w-6" />
-            </Link>
+            {ACCOUNTS_ENABLED && (
+              <Link href="/account" aria-label="Mijn account" className="grid h-11 w-11 place-items-center rounded-full hover:bg-sand">
+                <UserIcon className="h-6 w-6" />
+              </Link>
+            )}
             <CartButton />
           </div>
         </div>
@@ -60,10 +63,12 @@ export function Header({ notice }: { notice?: string | null }) {
             <Logo className="h-8" />
             <SearchBar />
             <div className="flex items-center justify-end gap-2">
-              <Link href="/account" className="flex h-11 items-center gap-2 rounded-full px-3 hover:bg-sand">
-                <UserIcon className="h-6 w-6" />
-                Mijn account
-              </Link>
+              {ACCOUNTS_ENABLED && (
+                <Link href="/account" className="flex h-11 items-center gap-2 rounded-full px-3 hover:bg-sand">
+                  <UserIcon className="h-6 w-6" />
+                  Mijn account
+                </Link>
+              )}
               <CartButton />
             </div>
           </div>

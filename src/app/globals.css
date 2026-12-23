@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
+/*
+ * Kleine, verhoogde © achter CryoTex (eigenaar, 23 december 2026: het gewone teken was veel te groot). Eén teken uit
+ * Nunito Sans, op 52% en met de bovenkant op hoofdletterhoogte. Zo hoeft geen enkele tekst extra opmaak.
+ */
+@font-face {
+  font-family: "Merkteken";
+  src: url("data:font/woff2;base64,d09GMgABAAAAAAHEAAoAAAAAAxQAAAF6AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANAqBQIFCATYCJAMGCwYABCAFZgcgG1sCAB4FbltDXTE4OxO5PJEr+onn39/Yue99pxTnHJkxQzRYLXZjpVU6sSvU3I7RM8VQHOE14AxOQ83+39r6A03UGglvbCOZZCKh0LbOIl7FoyexdOql3rt6q7XjWaLDyELMXxL884weIwpkFnmXF1D+LvleSw3FV8TZ70WdA9XgZNCy4D0FdtiZv/9dPEAJtgLFxmyRfFhh9MFO0xjRaXYP48zGB74AA9CzRpLDHy8fiPx8/WRT78/vsL09vSXxzRKRq1s2tZFqOhMW3sG2Z1NTuba1dlG3xxUil4cbFr7azWFb7K+/U3ZCbdIQDoeGMIY0DmdIY1RPanYTodaHbbOBydxTGaXl26ebH77ebbZ49Pyfm6fb8sU83RXN5uJ2ZjLPtthsxrspgCA8R+F3fvDv4v0H/CLLYL22WDodxhPQCoT3bDk2EksAEb5JDmAhKB8OCqnhRUBM9LqcTVrGJO7cSJSrR+RPXZX2B1ZOkIrlEmVr10/Pkg7HAAA=") format("woff2");
+  font-weight: 200 1000;
+  unicode-range: U+A9;
+}
+
 @theme {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-tenor), "Century Gothic", "Trebuchet MS", ui-sans-serif, sans-serif;
+  --font-sans: "Merkteken", var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Merkteken", var(--font-tenor), "Century Gothic", "Trebuchet MS", ui-sans-serif, sans-serif;
 
   /*
    * Kleurrollen. Elke kleur heeft één taak; gebruik ze niet door elkaar.

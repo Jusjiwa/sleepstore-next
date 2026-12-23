@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { Category, TypeDef } from "@/config/structure";
 import { familyViews } from "@/lib/catalog";
 import { Breadcrumb } from "./Breadcrumb";
-import { FamilyCard } from "./FamilyCard";
-import { StoreBlock } from "./StoreBlock";
+import { toCard } from "@/lib/catalog/card";
+import { CategoryGrid } from "./CategoryGrid";
+import { CATEGORY_FAQ, Faq, SHARED_FAQ, StoreVisit } from "./sections";
 import { Heading } from "@/components/Heading";
 
 export async function CategoryView({ category, type }: { category: Category; type?: TypeDef }) {
@@ -35,15 +36,9 @@ export async function CategoryView({ category, type }: { category: Category; typ
           </nav>
         )}
       </div>
-      <section className="shell pb-6 pt-8" aria-label={title}>
-        <p className="mb-5 text-muted">{views.length === 1 ? "1 product" : `${views.length} producten`}</p>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
-          {views.map((v, i) => (
-            <li key={v.family.slug}><FamilyCard view={v} priority={i < 2} /></li>
-          ))}
-        </ul>
-      </section>
-      <StoreBlock />
+      <CategoryGrid cards={views.map(toCard)} label={title} />
+      <StoreVisit compact />
+      <Faq items={[...CATEGORY_FAQ[category.slug], ...SHARED_FAQ]} />
     </>
   );
 }

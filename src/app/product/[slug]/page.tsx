@@ -2,16 +2,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { allProductSlugs, familyViews, productPage } from "@/lib/catalog";
-import { SITE } from "@/config/site";
 import { Breadcrumb } from "@/components/shop/Breadcrumb";
 import { ColorLinks } from "@/components/shop/ColorLinks";
 import { FamilyCard } from "@/components/shop/FamilyCard";
 import { Gallery } from "@/components/shop/Gallery";
 import { ProductPurchase } from "@/components/shop/ProductPurchase";
-import { StoreBlock } from "@/components/shop/StoreBlock";
 import { HelpBox } from "@/components/shop/HelpBox";
+import { Accordion, CATEGORY_FAQ, DetailAccordion, Faq, ProductJsonLd, SHARED_FAQ, SpecList, StoreVisit, Story } from "@/components/shop/sections";
+import { ReviewsAccordion, StoreReviews } from "@/components/StoreReviews";
 import { CheckIcon } from "@/components/Icons";
 import { Heading } from "@/components/Heading";
+import type { CategorySlug } from "@/config/structure";
+
+/** Wat er goed bij past: na de eigen categorie komen deze categorieën in "Andere klanten bekijken ook". */
+const GOES_WITH: Record<CategorySlug, CategorySlug[]> = {
+  hoeslakens: ["kussenslopen", "lakensets", "oplegmatrassen"],
+  lakensets: ["dekbedden", "hoofdkussens"],
+  dekbedden: ["dekbedovertrekken", "hoofdkussens"],
+  dekbedovertrekken: ["dekbedden", "hoeslakens"],
+  kussenslopen: ["hoofdkussens", "hoeslakens"],
+  hoofdkussens: ["kussenslopen", "dekbedden"],
+  oplegmatrassen: ["hoeslakens", "hoofdkussens"],
+  "bad-en-beauty": ["gift-vouchers", "kussenslopen"],
+  "gift-vouchers": ["hoofdkussens", "dekbedden"],
+};
 
 export async function generateStaticParams() {
   return (await allProductSlugs()).map((slug) => ({ slug }));
@@ -24,22 +38,10 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   const img = data.product.images[0];
   return {
     title: name,
-    description: `${data.family.tagline} Gratis ophalen in Hermitage Mall of zaterdag bezorgd in Paramaribo.`,
+    description: `${data.family.tagline} Gratis ophalen in Hermitage Mall of zaterdag bezorgd in Paramaribo.`.slice(0, 300),
     alternates: { canonical: `/product/${data.product.slug}` },
     openGraph: img ? { images: [{ url: img.src }] } : undefined,
   };
-}
-
-function Accordion({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
-  return (
-    <details open={open} className="group border-b border-line">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-        {title}
-        <span aria-hidden className="text-2xl font-normal transition-transform group-open:rotate-45">+</span>
-      </summary>
-      <div className="pb-6 text-lg text-muted">{children}</div>
-    </details>
-  );
 }
 
 export default async function ProductPage({ params }: PageProps<"/product/[slug]">) {
@@ -47,11 +49,27 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   if (!data) notFound();
   const { product, family, category, member, swatches } = data;
   const type = category.types?.find((t) => t.slug === family.type);
-  const related = (await familyViews((f) => f.category === family.category && f.slug !== family.slug)).slice(0, 4);
-  const displayName = member.color ? `${family.title} ${member.color}` : family.title;
+  const displayName = member.color && swatches.length > 1 ? `${family.title} ${member.color}` : family.title;
+
+  // Eerst de eigen categorie, daarna wat erbij past. Op voorraad eerst (familyViews sorteert zo).
+  const all = await familyViews((f) => f.slug !== family.slug);
+  const own = all.filter((v) => v.family.category === family.category && v.inStock);
+  const others = GOES_WITH[family.category].flatMap((c) => all.filter((v) => v.family.category === c && v.inStock).slice(0, 2));
+  const related = [...own.slice(0, 2), ...others, ...own.slice(2)].slice(0, 4);
+
+  // Verhaalblokken uit de tekst van de winkel. Heeft een blok geen eigen foto, dan een foto uit de galerij (niet de hoofdfoto).
+  const spare = product.images.slice(1).reverse();
+  const story = product.content.story.map((block, i) => {
+    const fallback = spare.length ? spare[i % spare.length] : null;
+    const src = block.image ?? fallback?.src ?? null;
+    return { ...block, image: src ? { src, alt: fallback?.alt || `${displayName}: ${block.title.replace(/[.!?]$/, "")}` } : null };
+  });
+  const prices = product.variations.length ? product.variations.map((v) => v.priceCents) : [product.priceCents];
+  const intro = product.content.intro;
 
   return (
     <>
+      <ProductJsonLd name={displayName} description={intro || family.tagline} image={product.images[0]?.src ?? null} path={`/product/${product.slug}`} lowCents={Math.min(...prices)} highCents={Math.max(...prices)} />
       <div className="shell pt-4 lg:pt-6">
         <Breadcrumb items={[{ href: `/${category.slug}`, label: category.title }, ...(type ? [{ href: `/${category.slug}/${type.slug}`, label: type.title.replace(/ hoeslakens$/, "") }] : []), { label: displayName }]} />
       </div>
@@ -61,6 +79,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
         </div>
         <div className="grid content-start gap-6">
           <div>
+            <StoreReviews customers className="mb-3" />
             <Heading as="h1" className="font-display text-[2.25rem] leading-[1.08] lg:text-5xl">{family.title}</Heading>
             <p className="mt-3 text-lg text-muted">{family.tagline}</p>
           </div>
@@ -79,30 +98,37 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             }}
             colorSlot={<ColorLinks swatches={swatches} currentId={product.id} />}
           />
-          <ul className="grid gap-2.5 text-lg">
+          <ul className="grid gap-2.5">
             {family.highlights.map((h) => (
               <li key={h} className="flex gap-3"><CheckIcon className="mt-1 h-5 w-5 shrink-0 text-ok" />{h}</li>
             ))}
           </ul>
           <HelpBox topic={`de ${displayName}`} />
           <div className="border-t border-line">
-            <Accordion title="Over dit product" open>
-              {product.shortDescription ? <p>{product.shortDescription}</p> : <p>{family.tagline}</p>}
-              {family.includes && <p className="mt-3"><span className="font-semibold text-ink">In de verpakking:</span> {family.includes}</p>}
-            </Accordion>
-            <Accordion title="Ophalen en bezorgen">
-              <p>Ophalen is gratis in onze winkel: {SITE.address.line1} ({SITE.address.line2}), {SITE.address.city}. {SITE.hours}.</p>
-              <p className="mt-3">Bezorgen doen we alleen op zaterdag en alleen binnen Paramaribo. De kosten zie je voordat je bestelt.</p>
-            </Accordion>
-            <Accordion title="Betalen">
-              <p>Na je bestelling maak je het bedrag over naar onze DSB rekening. Je bestelling is pas definitief als je betaling binnen is. Stuur je betaalbewijs via WhatsApp, dan gaat het sneller.</p>
-            </Accordion>
+            {intro && (
+              <Accordion title="Over dit product" open>
+                <p>{intro}</p>
+                {family.includes && <p className="mt-3"><span className="font-bold text-ink">In de verpakking:</span> {family.includes}</p>}
+              </Accordion>
+            )}
+            {product.specs.length > 0 && (
+              <Accordion title="Specificaties">
+                <SpecList rows={product.specs} />
+              </Accordion>
+            )}
+            {product.content.details.map((section) => (
+              <DetailAccordion key={section.title} section={section} />
+            ))}
+            <ReviewsAccordion />
           </div>
         </div>
       </div>
+      <Story blocks={story} />
+      <StoreVisit compact />
+      <Faq items={[...CATEGORY_FAQ[family.category], ...SHARED_FAQ]} />
       {related.length > 0 && (
-        <section aria-labelledby="meer" className="shell pt-16 lg:pt-24">
-          <Heading as="h2" id="meer" className="font-display text-3xl lg:text-4xl">Meer {category.title.toLowerCase()}</Heading>
+        <section aria-labelledby="meer" className="shell mt-16 lg:mt-28">
+          <Heading as="h2" id="meer" className="font-display text-3xl">Andere klanten bekijken ook</Heading>
           <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
             {related.map((v) => (
               <li key={v.family.slug}><FamilyCard view={v} /></li>
@@ -110,7 +136,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           </ul>
         </section>
       )}
-      <StoreBlock />
     </>
   );
 }
