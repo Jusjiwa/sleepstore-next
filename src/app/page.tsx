@@ -130,15 +130,16 @@ export default async function Home() {
       )}
 
       <section className="shell pt-14 lg:pt-20" aria-labelledby="bestellen">
-        <div className="rounded-3xl bg-sand px-5 py-10 sm:px-10 lg:px-16 lg:py-14">
-          <Heading as="h2" id="bestellen" className="text-3xl lg:text-4xl">Zo bestel je</Heading>
+        {/* Het ene donkere vlak op de pagina: het breekt het ritme van wit en zand en trekt het oog naar hoe bestellen werkt. */}
+        <div className="rounded-3xl bg-ink px-5 py-10 text-paper sm:px-10 lg:px-16 lg:py-14">
+          <Heading as="h2" id="bestellen" className="text-3xl text-paper lg:text-4xl">Zo bestel je</Heading>
           <ol className="mt-6 grid gap-6 sm:grid-cols-3 sm:gap-8">
             {STEPS.map((step, i) => (
               <li key={step.title} className="flex gap-4 sm:block">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper font-bold tabular-nums">{i + 1}</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-action font-bold text-ink tabular-nums">{i + 1}</span>
                 <span className="block">
                   <span className="block font-display text-xl sm:mt-4">{step.title}</span>
-                  <span className="mt-1 block text-muted">{step.text}</span>
+                  <span className="mt-1 block text-paper/75">{step.text}</span>
                 </span>
               </li>
             ))}
