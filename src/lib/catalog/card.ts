@@ -18,6 +18,8 @@ export interface CardColor {
 export interface CardData {
   slug: string;
   title: string;
+  /** Eén korte regel uitleg onder de naam. */
+  tagline: string;
   type: string | null;
   /** Kleuren in de volgorde van de winkelstructuur; een product zonder kleuren heeft er één, zonder naam. */
   colors: CardColor[];
@@ -69,6 +71,7 @@ export function toCard(view: FamilyView): CardData {
   return {
     slug: view.family.slug,
     title: view.family.title,
+    tagline: view.family.tagline,
     type: view.family.type ?? null,
     colors,
     lead: Math.max(0, view.swatches.findIndex((s) => s.product.id === view.lead.id)),

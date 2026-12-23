@@ -44,16 +44,28 @@ tot het hele assortiment van sleepstore.sr: 57 WooCommerce producten in 31 produ
 - **Mijn account** staat klaar in de code maar is niet zichtbaar (`NEXT_PUBLIC_ACCOUNTS_ENABLED`). Het heeft de
   plugin SleepStore Core nodig. Er is geen eigen database.
 
+### Tweede ronde, 23 december 2026 (avond)
+
+Voorbeelden van de eigenaar: Cloudpillo (hoofdvoorbeeld voor conversie) en Smulders Textiel (bedwijzer en categoriepagina). Alleen opbouw en patronen zijn overgenomen, nooit hun teksten, merk of foto's.
+
+- **Bedwijzer** bovenaan de homepage (`components/shop/Bedwijzer.tsx`): een bed in lagen, elke laag linkt naar een categorie. Eigen SVG tekening, berekend uit maten, zonder JavaScript in de browser.
+- **Rij met pijltjes** (`components/shop/Slider.tsx`): scroll snap van de browser plus twee knoppen. Gebruikt voor "Onze bestsellers" (gesorteerd op `total_sales` uit WooCommerce), "Nieuw in de winkel" en "Dit vind je misschien ook mooi".
+- **Categoriepagina** (`CategoryView.tsx`, `CategoryGrid.tsx`): vak met kop en intro, tegels per soort, filters links op desktop en in een blad op een telefoon (meer keuzes tegelijk), sorteren op best verkocht en nieuw, en onderaan een koopgids (`config/guides.ts`, concepttekst).
+- **Productpagina**: aantal als tegels met de prijs erbij, "Vaak samen gekocht" (`BoughtTogether.tsx`), de vaste bestelbalk nu ook op desktop met de drie zekerheden.
+- **Uit december overgezet** (`config/extras.ts`, per WooCommerce slug): "kijkje in het kussen" met punten op de foto (`HotspotExplainer.tsx`), eigen video in de galerij, de pre-order balk met het percentage van de eigenaar, en de maathulp (`SizeGuide.tsx`, regels in `lib/size-match.ts`).
+- **Meten** (`components/Tracking.tsx`, `lib/meta-client.ts`, `lib/ga-client.ts`): Meta Pixel, Google Analytics en Hotjar met PageView, ViewContent, AddToCart, InitiateCheckout en OrderSubmitted (geen Purchase bij een onbetaalde order). `lib/flags.ts` laat meten alleen toe op productie buiten de demo: op een Vercel preview en lokaal is het altijd uit, ook met ingevulde ID's (getest in `tests/tracking.test.ts`).
+
+Lighthouse mobiel, lokaal gemeten op 23 december: toegankelijkheid en best practices 100 op home, categorie en productpagina's. Prestaties 95 op de homepage en 78 tot 84 op categorie en productpagina's. Die laatste cijfers zijn lokaal te laag: zonder Vercel worden de foto's onverkleind van sleepstore.sr gehaald. Opnieuw meten op een Vercel preview. SEO staat lokaal op 69 omdat de demo bewust op noindex staat.
+
 ### Nog niet gedaan
 
-- De extra's van de zes december pagina's zijn niet overgezet: de lagenuitleg met hotspots, de video's, de maathulp,
-  de lakenset als extra bij de dekbedset, de pre-order balk en Lead Mode. Die producten gebruiken nu de algemene
-  productpagina met de teksten uit WooCommerce.
-- Meta Pixel, Conversions API, Google Analytics en Hotjar van december zijn niet overgezet.
-- Teksten in `structure.ts` (ondertitels en kernpunten) en de veelgestelde vragen per categorie zijn een eerste opzet
-  en moeten door de eigenaar worden nagelopen. De categorieën Oplegmatrassen en Bad en beauty zijn nieuw.
-- Kleuren van de rondjes zijn met de hand gekozen, niet gemeten op de foto's.
-- Productteksten in WooCommerce bevatten nog liggende streepjes binnen woorden; die staan in de winkel zelf.
+- Geen Vercel preview: de repo is nog niet aan Vercel gekoppeld.
+- De Conversions API van Meta (server) en de betaalde Purchase via de webhook zijn nog niet overgezet; nu alleen de browserkant.
+- De lakenset als aanvinkbare extra op de dekbedpagina (met maat en kleur) is vervangen door "Vaak samen gekocht" met een link.
+- Lead Mode, de meldingen "heeft gereserveerd" en de eigen landingsteksten per kussen uit december.
+- Teksten nalezen door de eigenaar: koopgidsen, veelgestelde vragen per categorie, taglines.
+- Nieuwe categorieën Oplegmatrassen en Bad en beauty bevestigen. EUR koers in `lib/money.ts` controleren.
+- Mijn account staat uit (`NEXT_PUBLIC_ACCOUNTS_ENABLED`); geen database.
 
 ## Adressen
 

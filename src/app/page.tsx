@@ -1,5 +1,5 @@
-// Homepage in de opbouw van de december site: hero met beoordeling, de voordelen, alle categorieën, veel gekocht,
-// nieuw binnen, zo bestel je, de winkel en de veelgestelde vragen. Grote tegels, geen slider.
+// Homepage: bovenaan de bedwijzer (bed in lagen, naar voorbeeld van Smulders Textiel, eigen tekening), daarna de voordelen,
+// alle categorieën, populaire en nieuwe producten, zo bestel je, de winkel en de veelgestelde vragen. Geen slider.
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,6 +7,8 @@ import { CATEGORIES } from "@/config/structure";
 import { SITE } from "@/config/site";
 import { familyViews } from "@/lib/catalog";
 import { categoryImages } from "@/lib/catalog/category-image";
+import { Bedwijzer } from "@/components/shop/Bedwijzer";
+import { Slider } from "@/components/shop/Slider";
 import { FamilyCard } from "@/components/shop/FamilyCard";
 import { Faq, SHARED_FAQ, StoreVisit } from "@/components/shop/sections";
 import { CUSTOMERS, StoreReviews } from "@/components/StoreReviews";
@@ -15,8 +17,6 @@ import { Heading } from "@/components/Heading";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const FEATURED = ["jersey-hoeslaken", "deluxe-percale-dekbedset", "washed-katoen-dekbedovertrek", "bamboekatoen-lakenset"];
-const HERO_FAMILY = "deluxe-percale-dekbedset";
 
 const USPS = [
   { icon: StoreIcon, title: "Voel en test in de winkel", text: "Probeer alles zelf uit en krijg persoonlijk slaapadvies." },
@@ -32,42 +32,40 @@ const STEPS = [
 
 export default async function Home() {
   const [images, all] = await Promise.all([categoryImages(), familyViews()]);
-  const featured = FEATURED.map((s) => all.find((v) => v.family.slug === s)).filter((v) => v !== undefined);
-  const fresh = all.filter((v) => v.inStock && !FEATURED.includes(v.family.slug) && v.swatches.some((s) => s.product.wooCategories.includes("nieuw"))).slice(0, 4);
-  const heroProduct = all.find((v) => v.family.slug === HERO_FAMILY)?.lead ?? featured[0]?.lead;
-  // Een sfeerfoto van een opgemaakt bed: bij de dekbedset de derde foto, anders de eerste die er is.
-  const hero = heroProduct?.images[2] ?? heroProduct?.images[0];
+  // Verkoopcijfers uit WooCommerce (total_sales), opgeteld over de kleuren van een product.
+  const sales = (v: (typeof all)[number]) => v.swatches.reduce((n, s) => n + s.product.totalSales, 0);
+  const best = all.filter((v) => v.inStock && v.family.category !== "gift-vouchers").sort((a, b) => sales(b) - sales(a)).slice(0, 8);
+  const fresh = all.filter((v) => v.inStock && !best.slice(0, 4).includes(v) && v.swatches.some((s) => s.product.wooCategories.includes("nieuw"))).slice(0, 8);
 
   return (
     <>
       <section className="shell pt-4 lg:pt-8">
-        <div className="grid overflow-hidden rounded-2xl bg-sand lg:grid-cols-[1.25fr_1fr]">
-          <div className="flex flex-col justify-center px-5 py-9 sm:px-10 lg:px-14 lg:py-16">
+        {/* Bovenaan de bedwijzer: het bed in lagen, elke laag linkt naar een categorie. Tekst en tekening, dus direct in beeld. */}
+        <div className="rounded-2xl bg-sand px-5 py-8 sm:px-10 lg:grid lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-6 lg:px-14 lg:py-10">
+          <div>
             <div className="mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <StoreReviews />
               <span>
                 en <strong>{CUSTOMERS} tevreden</strong> klanten!
               </span>
             </div>
-            <Heading as="h1" lines={["Slaap heerlijk,", "elke nacht."]} className="text-[2.75rem] leading-[1.05] sm:text-5xl xl:text-[4.25rem]" />
-            <p className="mt-5 max-w-md text-lg text-muted xl:mt-6 xl:max-w-lg xl:text-xl">
-              Koel katoen, lichte dekbedden en hoeslakens die blijven zitten. Bestel online en haal gratis op in Hermitage Mall, of laat het zaterdag bezorgen.
+            <Heading as="h1" lines={["Slaap heerlijk,", "elke nacht."]} className="text-[2.75rem] leading-[1.05] sm:text-5xl xl:text-[4rem]" />
+            <p className="mt-5 max-w-md text-lg text-muted">
+              Welk beddengoed zoek jij? Tik op een laag van het bed. Bestel online en haal gratis op in Hermitage Mall, of laat het zaterdag bezorgen.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#categorieen" className="btn-cta inline-flex h-14 items-center gap-2 px-7 max-sm:w-full max-sm:justify-center">
+            <div className="mt-7 flex flex-wrap gap-3 max-lg:hidden">
+              <a href="#categorieen" className="btn-cta inline-flex h-14 items-center gap-2 px-7">
                 Bekijk het assortiment
                 <ArrowIcon />
               </a>
-              <a href="#winkel" className="btn-outline inline-flex h-14 items-center px-7 max-sm:w-full max-sm:justify-center">
+              <a href="#winkel" className="btn-outline inline-flex h-14 items-center px-7">
                 Bezoek de winkel
               </a>
             </div>
           </div>
-          {hero && (
-            <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[30rem]">
-              <Image src={hero.src} alt={hero.alt || "Opgemaakt bed met beddengoed van SleepStore"} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-            </div>
-          )}
+          <div className="max-lg:mt-6">
+            <Bedwijzer />
+          </div>
         </div>
         <ul className="mt-4 grid gap-3 lg:grid-cols-3 lg:gap-6">
           {USPS.map(({ icon: Icon, title, text }) => (
@@ -109,24 +107,19 @@ export default async function Home() {
         </ul>
       </section>
 
-      <section aria-labelledby="populair" className="shell pt-14 lg:pt-20">
-        <Heading as="h2" id="populair" className="text-3xl lg:text-4xl">Veel gekocht</Heading>
-        <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-          {featured.map((v) => (
-            <li key={v.family.slug}><FamilyCard view={v} /></li>
-          ))}
-        </ul>
-      </section>
+      {/* Bestsellers: de meest verkochte producten die nu te bestellen zijn, in een rij die je opzij schuift. */}
+      <Slider title="Onze bestsellers" id="populair">
+        {best.map((v, i) => (
+          <FamilyCard key={v.family.slug} view={v} detail badge={i === 0 ? "Meest verkocht" : undefined} />
+        ))}
+      </Slider>
 
       {fresh.length > 0 && (
-        <section aria-labelledby="nieuw" className="shell pt-14 lg:pt-20">
-          <Heading as="h2" id="nieuw" className="text-3xl lg:text-4xl">Nieuw in de winkel</Heading>
-          <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-            {fresh.map((v) => (
-              <li key={v.family.slug}><FamilyCard view={v} /></li>
-            ))}
-          </ul>
-        </section>
+        <Slider title="Nieuw in de winkel" id="nieuw">
+          {fresh.map((v) => (
+            <FamilyCard key={v.family.slug} view={v} detail />
+          ))}
+        </Slider>
       )}
 
       <section className="shell pt-14 lg:pt-20" aria-labelledby="bestellen">

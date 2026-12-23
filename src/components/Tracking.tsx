@@ -1,0 +1,71 @@
+"use client";
+// Meta Pixel, Google Analytics en Hotjar (overgenomen van de december site). Rendert niets. Er is geen cookiebalk
+// (keuze van de eigenaar, 23 november 2026: de site richt zich op Suriname). Wat hier binnenkomt is al door lib/flags.ts
+// gezeefd: in de demo en op een preview zijn alle drie leeg en gebeurt er niets, ook geen script van buiten.
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { loadAnalytics, setAnalytics } from "@/lib/ga-client";
+import { configureTracking, initPixel, loadPixel, trackPageView } from "@/lib/meta-client";
+
+declare global {
+  interface Window {
+    hj?: ((...args: unknown[]) => void) & { q?: unknown[][] };
+    _hjSettings?: { hjid: number; hjsv: number };
+  }
+}
+
+const whenIdle = (start: () => void) => {
+  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
+  else setTimeout(start, 1500);
+};
+
+/** Elke waarde is leeg als dat onderdeel uitstaat. */
+export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: string; hotjarId: string }) {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const active = pixelId !== "";
+    configureTracking({ active });
+    // Meteen, niet pas bij het laden: op de betaalpagina gaat Google Analytics direct uit.
+    const ga = gaId !== "" && setAnalytics(gaId, pathname);
+    // De wachtrij van de Pixel staat meteen klaar, zodat de eerste ViewContent niet verloren gaat.
+    if (active) {
+      initPixel(pixelId);
+      trackPageView(pathname);
+    }
+    if (!active && !ga) return;
+    // De scripts zelf na de eerste render en buiten het kritieke pad laden; beide laden maar één keer.
+    whenIdle(() => {
+      if (active) loadPixel();
+      if (ga) loadAnalytics(gaId);
+    });
+  }, [gaId, pathname, pixelId]);
+
+  // Hotjar: eenmaal, buiten het kritieke pad. Volgt routewissels zelf.
+  useEffect(() => {
+    const id = Number(hotjarId);
+    if (!id) return;
+    whenIdle(() => {
+      if (window.hj) return;
+      const hj = function (...args: unknown[]) {
+        (hj.q ||= []).push(args);
+      } as NonNullable<Window["hj"]>;
+      window.hj = hj;
+      window._hjSettings = { hjid: id, hjsv: 6 };
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = `https://static.hotjar.com/c/hotjar-${id}.js?sv=6`;
+      document.head.appendChild(script);
+    });
+  }, [hotjarId]);
+
+  return null;
+}
+
+/** ViewContent: één keer per bekeken productpagina. */
+export function ViewContent({ productId, name, priceCents }: { productId: number; name: string; priceCents: number }) {
+  useEffect(() => {
+    void import("@/lib/meta-client").then((m) => m.trackCommerce("ViewContent", [{ productId, variationId: 0, qty: 1, name, variant: "", priceCents }]));
+  }, [productId, name, priceCents]);
+  return null;
+}
