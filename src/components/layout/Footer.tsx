@@ -5,6 +5,8 @@ import { FacebookIcon, InstagramIcon, MailIcon, PinIcon, TikTokIcon, WhatsAppIco
 
 const SOCIAL_ICON = { Facebook: FacebookIcon, Instagram: InstagramIcon, TikTok: TikTokIcon } as const;
 
+import { ACCOUNTS_ENABLED } from "@/lib/flags";
+
 export function Footer() {
   return (
     <footer className="site-footer mt-24 bg-sand text-lg">
@@ -44,11 +46,13 @@ export function Footer() {
                 <MailIcon className="h-5 w-5" /> {SITE.email}
               </a>
             </li>
-            <li>
-              <Link href="/account" className="inline-flex min-h-11 items-center hover:underline">
-                Mijn account
-              </Link>
-            </li>
+            {ACCOUNTS_ENABLED && (
+              <li>
+                <Link href="/account" className="inline-flex min-h-11 items-center hover:underline">
+                  Mijn account
+                </Link>
+              </li>
+            )}
           </ul>
           <ul className="mt-4 flex gap-2">
             {SITE.socials.map((s) => {

@@ -1,94 +1,196 @@
-// Homepage: in één oogopslag wat we verkopen, waar de winkel is en hoe je bestelt. Grote categorietegels, geen slider.
+// Homepage in de opbouw van Cloudpillo (Justin, 23 december 2026): grote sfeerfoto met tekst en twee banners, een strook
+// met beoordelingen, de kussens, de lakensets per kleur, de collecties, de overige producten, de bedwijzer, zo bestel je,
+// de winkel en de veelgestelde vragen. De rijen schuif je zelf opzij; niets draait automatisch.
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/config/structure";
 import { SITE } from "@/config/site";
-import { familyView, familyViews } from "@/lib/catalog";
+import { familyViews } from "@/lib/catalog";
 import { categoryImages } from "@/lib/catalog/category-image";
+import { Bedwijzer } from "@/components/shop/Bedwijzer";
+import { Slider } from "@/components/shop/Slider";
 import { FamilyCard } from "@/components/shop/FamilyCard";
-import { StoreBlock } from "@/components/shop/StoreBlock";
-import { ChevronRightIcon } from "@/components/Icons";
+import { PriceLine } from "@/components/shop/Price";
+import { Faq, SHARED_FAQ, StoreVisit } from "@/components/shop/sections";
+import { CUSTOMERS, StoreReviews } from "@/components/StoreReviews";
+import { ArrowIcon, BankIcon, ChevronRightIcon, StoreIcon, TruckIcon } from "@/components/Icons";
 import { Heading } from "@/components/Heading";
 
-const FEATURED = ["jersey-hoeslaken", "deluxe-percale-dekbedset", "washed-katoen-dekbedovertrek", "bamboekatoen-lakenset"];
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+
+const USPS = [
+  { icon: StoreIcon, title: "Voel en test in de winkel", text: "Probeer alles zelf uit en krijg persoonlijk slaapadvies." },
+  { icon: TruckIcon, title: "Afhalen of bezorgen", text: "Haal op in de winkel of ontvang zaterdag bezorging in Paramaribo." },
+  { icon: BankIcon, title: "Betalen zoals jij wilt", text: `Overboeken via ${SITE.bank.name} in SRD, USD of EUR, of betaal in de winkel.` },
+];
+
+const STEPS = [
+  { title: "Kies je product", text: "Kies kleur en maat en zet het in je winkelmand." },
+  { title: "Betaal per bank", text: `Overboeken via ${SITE.bank.name}, in SRD, USD of EUR.` },
+  { title: "Haal af of laat bezorgen", text: "Ophalen in Hermitage Mall, of bezorging op zaterdag in Paramaribo." },
+];
 
 export default async function Home() {
-  const [images, jersey, all] = await Promise.all([categoryImages(), familyView("jersey-hoeslaken"), familyViews()]);
-  const featured = FEATURED.map((s) => all.find((v) => v.family.slug === s)).filter((v) => v !== undefined);
-  const hero = jersey?.lead.images[0] ?? featured[0]?.lead.images[0];
+  const [images, all] = await Promise.all([categoryImages(), familyViews()]);
+  // Verkoopcijfers uit WooCommerce (total_sales), opgeteld over de kleuren van een product.
+  const sales = (v: (typeof all)[number]) => v.swatches.reduce((n, s) => n + s.product.totalSales, 0);
+  const pillows = all.filter((v) => v.family.category === "hoofdkussens").sort((a, b) => sales(b) - sales(a));
+  // Lakensets: elke kleur een eigen kaart met de foto van het opgemaakte bed, zodat je alle kleuren naast elkaar ziet.
+  const sets = all.filter((v) => v.family.category === "lakensets").flatMap((v) => v.swatches.map((sw) => ({ view: v, ...sw })));
+  const basics = all
+    .filter((v) => v.inStock && !["hoofdkussens", "lakensets", "gift-vouchers"].includes(v.family.category))
+    .sort((a, b) => sales(b) - sales(a))
+    .slice(0, 8);
+  // Sfeerfoto voor de hero: het opgemaakte bed van de lakenset (derde foto van het product in WooCommerce).
+  const heroSet = all.find((v) => v.family.category === "lakensets");
+  const heroProduct = heroSet?.swatches.find((s) => s.product.slug.includes("ocean-teal"))?.product ?? heroSet?.lead;
+  const hero = heroProduct?.images[2] ?? heroProduct?.images[0];
+  const pillowThumb = pillows[0]?.lead.images[0];
+  const voucherThumb = images["gift-vouchers"];
+
+  const banners = [
+    { href: "/hoofdkussens", title: "Nieuwe kussens", text: "Verkoelend of zacht", image: pillowThumb?.src },
+    { href: "/gift-vouchers", title: "Gift vouchers", text: "Cadeau vanaf $50", image: voucherThumb?.src },
+  ];
 
   return (
     <>
-      <section className="shell grid items-center gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-12">
-        <div className="order-2 lg:order-1">
-          <Heading as="h1" className="font-display text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-6xl">Beddengoed voor de tropen, in Paramaribo</Heading>
-          <p className="mt-5 max-w-lg text-lg text-muted lg:text-xl">
-            Koel katoen, lichte dekbedden en hoeslakens die blijven zitten. Bestel online en haal gratis op in Hermitage Mall, of laat het zaterdag bezorgen.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/hoeslakens" className="btn-cta inline-flex h-14 items-center px-8">Bekijk hoeslakens</Link>
-            <Link href="/dekbedden" className="btn-outline inline-flex h-14 items-center px-8">Bekijk dekbedden</Link>
+      <section className="shell pt-3 lg:pt-6">
+        {/* Hero naar voorbeeld van Cloudpillo: één grote sfeerfoto met de tekst erover en twee kleine banners onderin. */}
+        <div className="relative isolate overflow-hidden rounded-3xl bg-ink">
+          {hero && <Image src={hero.src} alt="" fill priority sizes="(min-width: 1280px) 1240px, 100vw" className="-z-20 object-cover object-[28%_60%] lg:object-[70%_60%]" />}
+          {/* Donkere waas achter de tekst: links op desktop, van onderen op een telefoon. */}
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/45 to-ink/10 lg:bg-gradient-to-r lg:from-ink/80 lg:via-ink/35 lg:to-transparent" />
+          <div className="flex min-h-[30rem] flex-col justify-end px-5 pb-6 pt-40 text-paper sm:px-10 lg:min-h-[35rem] lg:justify-center lg:px-14 lg:pb-32 lg:pt-14">
+            <p className="kicker mb-3 text-paper/85">Beddengoed voor de tropen</p>
+            <Heading as="h1" lines={["Slaap heerlijk,", "elke nacht."]} className="text-[2.75rem] leading-[1.03] text-paper sm:text-6xl xl:text-[4.5rem]" />
+            <p className="mt-4 max-w-md text-lg text-paper/90">Koel, zacht en ademend beddengoed. Bestel online en haal gratis op in Hermitage Mall.</p>
+            <div className="mt-6">
+              <a href="#kussens" className="btn-cta inline-flex h-14 items-center gap-2 px-7">
+                Bekijk de collectie
+                <ArrowIcon />
+              </a>
+            </div>
+          </div>
+          <ul className="grid grid-cols-2 gap-2.5 px-3 pb-3 sm:flex sm:gap-3 sm:px-10 sm:pb-8 lg:absolute lg:bottom-7 lg:left-14 lg:px-0 lg:pb-0">
+            {banners.map((b) => (
+              <li key={b.href}>
+                <Link href={b.href} className="group flex h-full items-center gap-3 rounded-2xl bg-paper p-2 pr-3 text-ink shadow-lg sm:w-[17.5rem]">
+                  <span className="relative h-12 w-12 shrink-0 max-sm:hidden overflow-hidden rounded-xl bg-sand">
+                    {b.image && <Image src={b.image} alt="" fill sizes="64px" className="object-cover" />}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-snug max-sm:pl-1.5">
+                    <span className="block font-bold">{b.title}</span>
+                    <span className="block truncate text-[0.9375rem] text-muted max-sm:hidden">{b.text}</span>
+                  </span>
+                  <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-action transition-transform duration-300 group-hover:translate-x-1">
+                    <ChevronRightIcon className="h-4 w-4" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Strook met beoordelingen en de drie zekerheden, direct onder de hero. */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 px-1">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <StoreReviews />
+            <span>
+              en <strong>{CUSTOMERS} tevreden</strong> klanten
+            </span>
+          </div>
+          <ul className="flex flex-wrap gap-x-7 gap-y-1.5 text-muted lg:ml-auto">
+            {USPS.map(({ icon: Icon, title }) => (
+              <li key={title} className="flex items-center gap-2">
+                <Icon className="h-5 w-5 text-ink" />
+                {title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* De kussens van Dutch Caribbean Bedding: de belangrijkste rij, direct onder de hero. */}
+      <Slider title="Onze kussens" id="kussens" kicker="Dutch Caribbean Bedding">
+        {pillows.map((v, i) => (
+          <FamilyCard key={v.family.slug} view={v} detail priority={i < 2} badge={i === 0 ? "Meest verkocht" : undefined} />
+        ))}
+      </Slider>
+
+      {sets.length > 0 && (
+        <Slider title="Complete lakensets in elke kleur" id="lakensets" kicker="Alles in één pakket" band itemClass="w-[72%] sm:w-[42%] lg:w-[calc((100%-2.5rem)/3)]">
+          {sets.map(({ view, member, product }) => (
+            <Link key={product.id} href={`/product/${product.slug}`} className="group block">
+              <div className="card-zoom relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand-deep">
+                {(product.images[1] ?? product.images[0]) && <Image src={(product.images[1] ?? product.images[0]).src} alt={product.name} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 42vw, 72vw" className="object-cover" />}
+                {product.stockStatus === "outofstock" && <span className="absolute left-3 top-3 rounded-full bg-paper px-3 py-1 text-sm font-semibold">Tijdelijk uitverkocht</span>}
+              </div>
+              <div className="mt-3 grid gap-1.5">
+                <Heading as="h3" className="font-display text-xl leading-snug">{view.family.title} {member.color}</Heading>
+                <p className="text-muted">Vierdelige set van bamboe en katoen: ademend en zacht.</p>
+                <PriceLine cents={product.priceCents} from={product.variations.length > 1} />
+              </div>
+            </Link>
+          ))}
+        </Slider>
+      )}
+
+      {/* Collecties: hoge fototegels met de naam erop, in een rij die je opzij schuift. */}
+      <Slider title="Ontdek onze collecties" id="categorieen" kicker="Het assortiment" itemClass="w-[46%] sm:w-[30%] lg:w-[calc((100%-5rem)/5)]">
+        {CATEGORIES.map((c) => (
+          <Link key={c.slug} href={`/${c.slug}`} className="group block">
+            <div className="card-zoom relative aspect-[3/4] overflow-hidden rounded-2xl bg-sand">
+              {images[c.slug] && <Image src={images[c.slug]!.src} alt="" fill sizes="(min-width: 1024px) 20vw, (min-width: 640px) 30vw, 46vw" className="object-cover" />}
+              {/* Naam op de foto, op een zachte donkere waas zodat hij op elke foto leesbaar is. */}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/75 to-transparent px-4 pb-4 pt-14 font-display text-xl leading-tight text-paper [overflow-wrap:anywhere] lg:text-2xl">{c.title}</span>
+            </div>
+          </Link>
+        ))}
+      </Slider>
+
+      <Slider title="Hoeslakens, dekbedden en meer" id="populair" kicker="Meest gekocht">
+        {basics.map((v) => (
+          <FamilyCard key={v.family.slug} view={v} detail />
+        ))}
+      </Slider>
+
+      {/* De bedwijzer: het bed in lagen, elke laag linkt naar een categorie. */}
+      <section className="shell pt-14 lg:pt-20" aria-labelledby="bedwijzer-kop">
+        <div className="rounded-3xl bg-sand px-5 py-8 sm:px-10 lg:grid lg:grid-cols-[0.75fr_1.25fr] lg:items-center lg:gap-6 lg:px-14 lg:py-10">
+          <div>
+            <p className="kicker mb-2">De bedwijzer</p>
+            <Heading as="h2" id="bedwijzer-kop" className="text-3xl lg:text-[2.75rem]">Maak je bed compleet</Heading>
+            <p className="mt-4 max-w-md text-lg text-muted">Welke laag zoek je? Tik op een laag van het bed en je ziet meteen wat erbij hoort.</p>
+          </div>
+          <div className="max-lg:mt-6">
+            <Bedwijzer />
           </div>
         </div>
-        {hero && (
-          <div className="relative order-1 aspect-[4/3] overflow-hidden rounded-3xl bg-sand lg:order-2 lg:aspect-[5/4]">
-            <Image src={hero.src} alt={hero.alt || "Opgemaakt bed met beddengoed van SleepStore"} fill priority sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
-          </div>
-        )}
       </section>
 
-      <section aria-labelledby="categorieen" className="shell pb-14 lg:pb-20">
-        <Heading as="h2" id="categorieen" className="font-display text-3xl lg:text-4xl">Waar ben je naar op zoek?</Heading>
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {CATEGORIES.map((c) => (
-            <li key={c.slug}>
-              <Link href={`/${c.slug}`} className="group block">
-                <div className="card-zoom relative aspect-square overflow-hidden rounded-2xl bg-sand">
-                  {images[c.slug] && <Image src={images[c.slug]!.src} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />}
-                </div>
-                <p className="mt-3 flex items-center justify-between gap-2 font-display text-lg leading-tight [overflow-wrap:anywhere] sm:text-2xl">
-                  {c.title}
-                  <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted transition-transform group-hover:translate-x-1" />
-                </p>
-              </Link>
-            </li>
-          ))}
-          <li>
-            <a href={SITE.mapsUrl} className="group flex aspect-square flex-col justify-end rounded-2xl bg-ink p-5 text-paper">
-              <span className="font-display text-xl sm:text-2xl">Onze winkel</span>
-              <span className="mt-1 text-paper/75">Hermitage Mall, Unit 54</span>
-            </a>
-          </li>
-        </ul>
+      <section className="shell pt-14 lg:pt-20" aria-labelledby="bestellen">
+        {/* Het ene donkere vlak op de pagina: het breekt het ritme van wit en zand en trekt het oog naar hoe bestellen werkt. */}
+        <div className="reveal rounded-3xl bg-ink px-5 py-10 text-paper sm:px-10 lg:px-16 lg:py-14">
+          <Heading as="h2" id="bestellen" className="text-3xl text-paper lg:text-4xl">Zo bestel je</Heading>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-3 sm:gap-8">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4 sm:block">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-action font-bold text-ink tabular-nums">{i + 1}</span>
+                <span className="block">
+                  <span className="block font-display text-xl sm:mt-4">{step.title}</span>
+                  <span className="mt-1 block text-paper/75">{step.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section aria-labelledby="populair" className="shell pb-6">
-        <Heading as="h2" id="populair" className="font-display text-3xl lg:text-4xl">Veel gekocht</Heading>
-        <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-          {featured.map((v) => (
-            <li key={v.family.slug}><FamilyCard view={v} /></li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="shell py-14 lg:py-20" aria-labelledby="bestellen">
-        <Heading as="h2" id="bestellen" className="font-display text-3xl lg:text-4xl">Zo bestel je</Heading>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[
-            ["Kies je product", "Kies kleur en maat en zet het in je winkelmand."],
-            ["Vul je gegevens in", "Alleen je naam, telefoon en e-mail. Een account is niet nodig."],
-            ["Betaal per bank", "Maak het bedrag over naar DSB. Daarna ligt je bestelling klaar of komt hij zaterdag."],
-          ].map(([t, d], i) => (
-            <li key={t} className="rounded-2xl border border-line p-6">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-action font-bold">{i + 1}</span>
-              <p className="mt-4 font-display text-xl">{t}</p>
-              <p className="mt-1.5 text-muted">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <StoreBlock />
+      <StoreVisit />
+      <Faq items={SHARED_FAQ} />
     </>
   );
 }

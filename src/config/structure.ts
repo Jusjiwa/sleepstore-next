@@ -52,7 +52,7 @@ export interface Category {
   types?: TypeDef[];
 }
 
-export const CATEGORY_SLUGS = ["lakensets", "dekbedden", "dekbedovertrekken", "hoeslakens", "kussenslopen", "hoofdkussens", "gift-vouchers"] as const;
+export const CATEGORY_SLUGS = ["lakensets", "dekbedden", "dekbedovertrekken", "hoeslakens", "kussenslopen", "hoofdkussens", "oplegmatrassen", "bad-en-beauty", "gift-vouchers"] as const;
 export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
 
 export const CATEGORIES: Category[] = [
@@ -99,6 +99,18 @@ export const CATEGORIES: Category[] = [
     intro: "Van zacht en vol tot stevig en orthopedisch. Kom gerust voelen in de winkel.",
   },
   {
+    slug: "oplegmatrassen",
+    title: "Oplegmatrassen",
+    singular: "oplegmatras",
+    intro: "Een extra laag op je matras voor meer comfort en een koeler bed.",
+  },
+  {
+    slug: "bad-en-beauty",
+    title: "Bad en beauty",
+    singular: "product",
+    intro: "Zachte badjassen, satijnen beauty sets en handige vernevelaars.",
+  },
+  {
     slug: "gift-vouchers",
     title: "Gift vouchers",
     singular: "gift voucher",
@@ -130,10 +142,10 @@ export const FAMILIES: Family[] = [
   },
   {
     slug: "cryotex-cooling-dekbed",
-    title: "CryoTex™ Cooling Dekbed",
+    title: "CryoTex© Cooling Dekbed",
     category: "dekbedden",
     tagline: "Licht verkoelend dekbed, zijdezacht aan de huid.",
-    highlights: ["Koel aanvoelende CryoTex™ stof", "Licht en luchtig", "OEKO-TEX® Standard 100"],
+    highlights: ["Koel aanvoelende CryoTex© stof", "Licht en luchtig", "OEKO-TEX® Standard 100"],
     members: [m(20584, "", "")],
   },
   {
@@ -207,7 +219,7 @@ export const FAMILIES: Family[] = [
     category: "dekbedovertrekken",
     tagline: "Vrolijk dessin, nu voordelig.",
     highlights: ["Kussensloop inbegrepen", "Makkelijk in onderhoud", "Ook voor eenpersoonsbed"],
-    members: [m(5892, "Bianco", "#e9e5dc"), m(4893, "Nero", "#2c6f73")],
+    members: [m(5892, "Bianco", "#e9e5dc"), m(4882, "Breccia", "#e7b8c3"), m(4893, "Nero", "#2c6f73")],
   },
   // Hoeslakens
   {
@@ -305,7 +317,7 @@ export const FAMILIES: Family[] = [
   },
   {
     slug: "cryotex-memory-foam-kussen",
-    title: "CryoTex™ Memory Foam Kussen",
+    title: "CryoTex© Memory Foam Kussen",
     category: "hoofdkussens",
     tagline: "Past zich aan je houding aan, met een verkoelende hoes.",
     highlights: ["Hoogte zelf aan te passen", "Verkoelende hoes", "50 × 70 cm"],
@@ -313,7 +325,7 @@ export const FAMILIES: Family[] = [
   },
   {
     slug: "cryotex-orthiflex-kussen",
-    title: "CryoTex™ OrthiFlex Kussen",
+    title: "CryoTex© OrthiFlex Kussen",
     category: "hoofdkussens",
     tagline: "Orthopedisch kussen met drie lagen die je zelf kiest.",
     highlights: ["3 lagen traagschuim", "Verkoelende hoes", "Medium tot stevig"],
@@ -326,6 +338,40 @@ export const FAMILIES: Family[] = [
     tagline: "Percale katoen met een ventilatieband rondom.",
     highlights: ["Percale katoen", "Ventilatieband voor frisse lucht", "Medium ondersteuning"],
     members: [m(23162, "", "")],
+  },
+  // Oplegmatrassen
+  {
+    slug: "verkoelend-oplegmatras",
+    title: "Verkoelend Qmax oplegmatras",
+    category: "oplegmatrassen",
+    tagline: "Een koele, zachte laag boven op je matras.",
+    highlights: ["Koel aanvoelende toplaag", "Blijft liggen met elastische hoekbanden", "Wasbaar"],
+    members: [m(18903, "", "")],
+  },
+  // Bad en beauty
+  {
+    slug: "badjas-soft-terry",
+    title: "Badjas Soft Terry",
+    category: "bad-en-beauty",
+    tagline: "Zachte badstof badjas voor na het douchen.",
+    highlights: ["Zachte badstof", "Droogt snel", "Voor dames en heren"],
+    members: [m(7542, "Wit", "#f7f6f2")],
+  },
+  {
+    slug: "satijnen-beauty-set",
+    title: "Satijnen beauty set",
+    category: "bad-en-beauty",
+    tagline: "Vierdelige set van satijn, mooi om cadeau te geven.",
+    highlights: ["Kussensloop, oogmasker, scrunchie en heatless curler", "Zacht voor haar en huid", "In wit en roze"],
+    members: [m(7518, "Wit", "#f7f6f2"), m(7505, "Roze", "#e8b5c0")],
+  },
+  {
+    slug: "draagbare-vernevelaar",
+    title: "Draagbare vernevelaar",
+    category: "bad-en-beauty",
+    tagline: "Compacte vernevelaar voor thuis en onderweg.",
+    highlights: ["Klein en licht", "Stil in gebruik", "Ook in een kinderuitvoering"],
+    members: [m(6500, "Standaard", "#dfe7ee"), m(6507, "Kids", "#f2c94c")],
   },
   // Gift vouchers
   {

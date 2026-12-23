@@ -1,0 +1,27 @@
+{
+  "title": "Zo is het kussen opgebouwd",
+  "intro": "Drie kamers, elk met een eigen taak. Tik op een punt om te zien wat het doet.",
+  "items": [
+    {
+      "id": "tijk",
+      "title": "Tijk van percale katoen",
+      "text": "De buitenkant is van 100% percale katoen (233 TC): glad, zacht en ademend.",
+      "x": 26.5,
+      "y": 45
+    },
+    {
+      "id": "buitenkamers",
+      "title": "Zachte buitenkamers",
+      "text": "Aan de boven- en onderkant zit een kamer met microgelvezel (120 g/m² per zijde). Die geeft het kussen zijn zachte gevoel.",
+      "x": 49,
+      "y": 47
+    },
+    {
+      "id": "kern",
+      "title": "Kern van ganzenveren",
+      "text": "In het midden zit een kern van witte ganzenveren. Die zorgt voor de medium tot stevige ondersteuning.",
+      "x": 65,
+      "y": 57
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { CATEGORIES } from "@/config/structure";
 import { SITE, whatsappHelpUrl } from "@/config/site";
 import { categoryImages } from "@/lib/catalog/category-image";
 import { ChevronRightIcon, CloseIcon, UserIcon, WhatsAppIcon, WHATSAPP_GREEN } from "../Icons";
+import { ACCOUNTS_ENABLED } from "@/lib/flags";
 import { MENU_ID } from "./MenuButton";
 
 export async function SiteMenu() {
@@ -49,10 +50,12 @@ export async function SiteMenu() {
             </ul>
           </nav>
           <aside className="menu-item mt-8 grid content-start gap-3 lg:mt-4" style={{ "--i": CATEGORIES.length } as React.CSSProperties}>
-            <Link href="/account" className="flex h-16 items-center gap-3 rounded-2xl border border-line px-5 text-lg font-semibold hover:border-ink">
-              <UserIcon className="h-6 w-6" />
-              Mijn account
-            </Link>
+            {ACCOUNTS_ENABLED && (
+              <Link href="/account" className="flex h-16 items-center gap-3 rounded-2xl border border-line px-5 text-lg font-semibold hover:border-ink">
+                <UserIcon className="h-6 w-6" />
+                Mijn account
+              </Link>
+            )}
             <a href={whatsappHelpUrl()} className="flex h-16 items-center gap-3 rounded-2xl border border-line px-5 text-lg font-semibold hover:border-ink">
               <WhatsAppIcon className={`h-6 w-6 ${WHATSAPP_GREEN}`} />
               Vraag het ons via WhatsApp

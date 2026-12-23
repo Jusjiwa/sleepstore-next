@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "images": "node scripts/optimize-images.mjs"
+    "snapshot": "node scripts/catalog-snapshot.mts"
   },
   "dependencies": {
     "country-flag-icons": "^1.6.20",

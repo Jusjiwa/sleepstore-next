@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
+    // Alleen voor lokaal kijken in een omgeving waar de server de winkel niet kan bereiken: foto's rechtstreeks laden.
+    unoptimized: process.env.IMAGES_UNOPTIMIZED === "1",
     // Lokale foto's dragen ?v=<hash van de inhoud> (config/images.ts); zonder dit patroon weigert Next een adres met een query.
     localPatterns: [{ pathname: "/**" }],
     // Productfoto's komen uit de WordPress mediabibliotheek van de winkel.
