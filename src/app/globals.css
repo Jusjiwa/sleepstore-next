@@ -722,3 +722,64 @@ dialog.menu[open] .menu-item {
     transform: scale(1.03);
   }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Ontwerpronde van 23 december 2026 (principes uit de awwwards skill, alles in CSS, geen bibliotheek):
+   beweging vertelt waar je moet kijken, ritme tussen secties wisselt, kleine labels boven een kop.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Klein label boven een kop: hoofdletters met ruime spatiëring. */
+@utility kicker {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Een blok komt zacht omhoog zodra het in beeld schuift. Gestuurd door het scrollen zelf (animation-timeline), dus
+   zonder JavaScript; een browser die dat niet kent toont het blok gewoon. Eén keer per blok, hooguit 28 px. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+/* Bedwijzer: bij het laden zakken de lagen één voor één op hun plek; een aangewezen laag komt iets omhoog. */
+@keyframes layer-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+.bed-layer {
+  transition: transform 0.4s var(--ease-out-expo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bed-layer {
+    animation: layer-drop 0.7s var(--ease-out-expo) both;
+    animation-delay: calc(var(--i) * 70ms + 150ms);
+  }
+  @media (hover: hover) {
+    a:hover > .bed-layer,
+    a:focus-visible > .bed-layer {
+      transform: translateY(-9px);
+    }
+  }
+}
+
+/* Secties ver onder de vouw pas tekenen als ze in de buurt komen: scheelt werk bij het laden. */
+@utility below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}

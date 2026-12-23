@@ -99,3 +99,9 @@ Zonder WooCommerce sleutels draait alles in demo: echte producten en prijzen uit
 - Geen liggend streepje in teksten op de site.
 - Geheimen alleen in server variabelen; de repo is publiek.
 - Ordermeta van deze site begint met `_ssh_` (kassa `_sspos_`, december `_ssd_`).
+
+## Derde ronde, 23 december 2026 (laat)
+
+- Homepage in de opbouw van Cloudpillo, op verzoek van Justin: grote sfeerfoto met tekst en twee banners (kussens, gift vouchers), strook met beoordelingen, rij met de kussens van Dutch Caribbean Bedding, rij met de lakensets per kleur, collecties als hoge fototegels, rij met de overige producten, daarna de bedwijzer, zo bestel je, winkel en vragen.
+- De sfeerfoto in de hero is de derde foto van de lakenset Ocean Teal uit WooCommerce. Een eigen brede sfeerfoto is beter; vervang hem in `src/app/page.tsx` (`hero`).
+- Ontwerpronde met de awwwards skill, alleen CSS en geen bibliotheek: labels boven koppen (`kicker`), blokken die zacht in beeld komen bij scrollen (`reveal`, alleen in browsers met scroll driven animations en niet bij minder beweging), lagen van de bedwijzer die op hun plek zakken, een zandkleurige band voor ritme, filters op de categoriepagina die blijven staan bij scrollen.

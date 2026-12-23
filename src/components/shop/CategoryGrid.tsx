@@ -154,7 +154,7 @@ export function CategoryGrid({ cards, label }: { cards: CardData[]; label: strin
   return (
     <section className={`shell pb-6 pt-8 lg:pt-10 ${hasFilters ? "lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10" : ""}`} aria-label={label}>
       {hasFilters && (
-        <aside aria-label="Filters" className="max-lg:hidden">
+        <aside aria-label="Filters" className="scrollbar-soft max-lg:hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
           <div className="flex h-12 items-center justify-between">
             <Heading as="h2" className="text-2xl">Filter op</Heading>
             {count > 0 && (

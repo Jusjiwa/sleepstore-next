@@ -6,7 +6,7 @@ import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "../Icons";
 import { Heading } from "../Heading";
 
-export function Slider({ title, id, children, itemClass = "w-[62%] sm:w-[38%] lg:w-[calc((100%-3.75rem)/4)]" }: { title: string; id: string; children: ReactNode; /** Breedte van één kaart per schermmaat. */ itemClass?: string }) {
+export function Slider({ title, id, kicker, band = false, children, itemClass = "w-[62%] sm:w-[38%] lg:w-[calc((100%-3.75rem)/4)]" }: { title: string; id: string; /** Klein label boven de kop. */ kicker?: string; /** Zandkleurige band over de volle breedte: breekt het ritme van de pagina. */ band?: boolean; children: ReactNode; /** Breedte van één kaart per schermmaat. */ itemClass?: string }) {
   const track = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
 
@@ -27,9 +27,13 @@ export function Slider({ title, id, children, itemClass = "w-[62%] sm:w-[38%] lg
   const arrow = "grid h-12 w-12 place-items-center rounded-full border border-edge bg-paper transition-colors duration-150 enabled:hover:border-ink disabled:opacity-35";
 
   return (
-    <section aria-labelledby={id} className="shell pt-14 lg:pt-20">
-      <div className="flex items-center justify-between gap-4">
-        <Heading as="h2" id={id} className="min-w-0 flex-1 text-3xl lg:text-4xl">{title}</Heading>
+    <section aria-labelledby={id} className={band ? "mt-14 bg-sand py-12 lg:mt-24 lg:py-20" : "pt-14 lg:pt-20"}>
+     <div className="shell">
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          {kicker && <p className="kicker mb-2">{kicker}</p>}
+          <Heading as="h2" id={id} className="text-3xl lg:text-[2.75rem]">{title}</Heading>
+        </div>
         {!(edge.start && edge.end) && (
           <div className="flex shrink-0 gap-2 max-sm:hidden">
             <button type="button" onClick={() => move(-1)} disabled={edge.start} aria-label="Vorige" className={arrow}>
@@ -46,6 +50,7 @@ export function Slider({ title, id, children, itemClass = "w-[62%] sm:w-[38%] lg
           <li className={`shrink-0 snap-start ${itemClass}`}>{child}</li>
         ))}
       </ul>
+     </div>
     </section>
   );
 }

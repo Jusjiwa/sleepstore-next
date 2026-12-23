@@ -1,6 +1,7 @@
 // Bedwijzer: een opgemaakt bed dat in lagen uit elkaar is getrokken. Elke laag is een link naar de categorie; wie een
 // laag of een naam aanwijst ziet beide oplichten. Eigen tekening in SVG, berekend uit een paar maten: geen foto, geen
 // bibliotheek en geen JavaScript in de browser. Op een telefoon staan de namen als genummerde lijst onder de tekening.
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { CategorySlug } from "@/config/structure";
 
@@ -73,11 +74,14 @@ export function Bedwijzer() {
             const ay = py(last.x + last.w, last.y, last.z + last.h / 2);
             return (
               <a key={layer.slug} href={`/${layer.slug}`} aria-label={layer.label} className="group/laag outline-none">
-                {layer.boxes.flatMap((b) =>
-                  faces(b).map((f, n) => (
-                    <polygon key={f} points={f} strokeWidth="1.75" className={`stroke-ink transition-colors duration-150 group-hover/laag:fill-action group-focus-visible/laag:fill-action ${n === 0 ? "fill-paper" : "fill-sand-deep"}`} />
-                  )),
-                )}
+                {/* --i: plaats in de stapel van onderaf, voor de volgorde waarin de lagen op hun plek zakken. */}
+                <g className="bed-layer" style={{ "--i": LAYERS.length - 1 - i } as CSSProperties}>
+                  {layer.boxes.flatMap((b) =>
+                    faces(b).map((f, n) => (
+                      <polygon key={f} points={f} strokeWidth="1.75" className={`stroke-ink transition-colors duration-150 group-hover/laag:fill-action group-focus-visible/laag:fill-action ${n === 0 ? "fill-paper" : "fill-sand-deep"}`} />
+                    )),
+                  )}
+                </g>
                 <g className="max-sm:hidden">
                   <line x1={ax + 6} y1={ay} x2={LABEL_X - 14} y2={ay} className="stroke-field" strokeWidth="1.25" />
                   <text x={LABEL_X} y={ay + 7} className="fill-ink font-sans text-[22px] group-hover/laag:font-bold group-hover/laag:underline group-focus-visible/laag:font-bold group-focus-visible/laag:underline">

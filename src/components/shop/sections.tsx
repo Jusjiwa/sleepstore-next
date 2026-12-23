@@ -71,7 +71,7 @@ export function Story({ blocks }: { blocks: StoryView[] }) {
       <div className="rounded-3xl bg-sand px-5 py-10 sm:px-10 lg:px-16 lg:py-20">
         <div className="mx-auto grid max-w-[880px] gap-12 lg:gap-20">
           {blocks.map((block, i) => (
-            <article key={block.title} className={`grid items-center gap-6 ${block.image ? "md:grid-cols-2 md:gap-14" : "mx-auto max-w-[560px] text-center"}`}>
+            <article key={block.title} className={`reveal grid items-center gap-6 ${block.image ? "md:grid-cols-2 md:gap-14" : "mx-auto max-w-[560px] text-center"}`}>
               <div className={block.image && i % 2 === 1 ? "md:order-2" : ""}>
                 <Heading as="h2" className="text-3xl lg:text-4xl">
                   {block.title}
