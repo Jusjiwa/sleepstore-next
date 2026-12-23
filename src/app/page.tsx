@@ -51,8 +51,8 @@ export default async function Home() {
   const voucherThumb = images["gift-vouchers"];
 
   const banners = [
-    { href: "/hoofdkussens", title: "Nieuwe kussens van Dutch Caribbean Bedding", text: "Verkoelend, ergonomisch of heerlijk zacht. Kies het kussen dat bij je past.", image: pillowThumb?.src },
-    { href: "/gift-vouchers", title: "Geef een goede nachtrust cadeau", text: "Gift vouchers van $50, $100 en $150, in te leveren in de winkel.", image: voucherThumb?.src },
+    { href: "/hoofdkussens", title: "Nieuwe kussens", text: "Verkoelend of zacht", image: pillowThumb?.src },
+    { href: "/gift-vouchers", title: "Gift vouchers", text: "Cadeau vanaf $50", image: voucherThumb?.src },
   ];
 
   return (
@@ -63,7 +63,7 @@ export default async function Home() {
           {hero && <Image src={hero.src} alt="" fill priority sizes="(min-width: 1280px) 1240px, 100vw" className="-z-20 object-cover object-[28%_60%] lg:object-[70%_60%]" />}
           {/* Donkere waas achter de tekst: links op desktop, van onderen op een telefoon. */}
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/45 to-ink/10 lg:bg-gradient-to-r lg:from-ink/80 lg:via-ink/35 lg:to-transparent" />
-          <div className="flex min-h-[30rem] flex-col justify-end px-5 pb-6 pt-40 text-paper sm:px-10 lg:min-h-[35rem] lg:justify-center lg:px-14 lg:pb-36 lg:pt-14">
+          <div className="flex min-h-[30rem] flex-col justify-end px-5 pb-6 pt-40 text-paper sm:px-10 lg:min-h-[35rem] lg:justify-center lg:px-14 lg:pb-32 lg:pt-14">
             <p className="kicker mb-3 text-paper/85">Beddengoed voor de tropen</p>
             <Heading as="h1" lines={["Slaap heerlijk,", "elke nacht."]} className="text-[2.75rem] leading-[1.03] text-paper sm:text-6xl xl:text-[4.5rem]" />
             <p className="mt-4 max-w-md text-lg text-paper/90">Koel, zacht en ademend beddengoed. Bestel online en haal gratis op in Hermitage Mall.</p>
@@ -74,19 +74,19 @@ export default async function Home() {
               </a>
             </div>
           </div>
-          <ul className="grid gap-2.5 px-3 pb-3 sm:grid-cols-2 sm:gap-4 sm:px-10 sm:pb-8 lg:absolute lg:inset-x-14 lg:bottom-7 lg:px-0 lg:pb-0">
+          <ul className="grid grid-cols-2 gap-2.5 px-3 pb-3 sm:flex sm:gap-3 sm:px-10 sm:pb-8 lg:absolute lg:bottom-7 lg:left-14 lg:px-0 lg:pb-0">
             {banners.map((b) => (
               <li key={b.href}>
-                <Link href={b.href} className="group flex h-full items-center gap-3.5 rounded-2xl bg-paper p-2.5 pr-4 text-ink shadow-lg">
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-sand">
+                <Link href={b.href} className="group flex h-full items-center gap-3 rounded-2xl bg-paper p-2 pr-3 text-ink shadow-lg sm:w-[17.5rem]">
+                  <span className="relative h-12 w-12 shrink-0 max-sm:hidden overflow-hidden rounded-xl bg-sand">
                     {b.image && <Image src={b.image} alt="" fill sizes="64px" className="object-cover" />}
                   </span>
-                  <span className="min-w-0 flex-1 leading-snug">
+                  <span className="min-w-0 flex-1 leading-snug max-sm:pl-1.5">
                     <span className="block font-bold">{b.title}</span>
-                    <span className="block text-[0.9375rem] text-muted max-sm:hidden">{b.text}</span>
+                    <span className="block truncate text-[0.9375rem] text-muted max-sm:hidden">{b.text}</span>
                   </span>
-                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-action transition-transform duration-300 group-hover:translate-x-1">
-                    <ChevronRightIcon className="h-5 w-5" />
+                  <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-action transition-transform duration-300 group-hover:translate-x-1">
+                    <ChevronRightIcon className="h-4 w-4" />
                   </span>
                 </Link>
               </li>
