@@ -1,4 +1,6 @@
 // Productgegevens zoals de site ze gebruikt, los van het WooCommerce formaat. Bedragen in hele USD centen.
+import type { ProductContent } from "./content";
+
 export type StockStatus = "instock" | "outofstock" | "onbackorder";
 
 export interface ProductImage {
@@ -30,4 +32,10 @@ export interface Product {
   shortDescription: string;
   totalSales: number;
   variations: Variation[];
+  /** Verhaalblokken en uitklappers uit de productteksten van de winkel. */
+  content: ProductContent;
+  /** Specificaties: kenmerken die geen keuze zijn. */
+  specs: [string, string][];
+  /** Slugs van de WooCommerce categorieën (ook labels als "sale", "nieuw" en "populair"). */
+  wooCategories: string[];
 }

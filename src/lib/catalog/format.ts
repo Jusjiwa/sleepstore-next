@@ -33,3 +33,15 @@ export const variantText = (attributes: Record<string, string>) =>
   attributeOrder(Object.keys(attributes))
     .map((k) => optionLabel(attributes[k]).main)
     .join(", ");
+
+/**
+ * Vaste volgorde van varianten: eerst op maat (kleinste eerst), dan op prijs. De eerste die op voorraad is wordt de
+ * standaardkeuze op de productpagina: de kleinste maat, of bij "Aantal" één stuk in plaats van vier.
+ */
+export function sortVariations<T extends { attributes: Record<string, string>; priceCents: number }>(variations: T[]): T[] {
+  const size = (v: T) => {
+    const m = /(\d+)(?:\/\d+)?\s*[x×]\s*(\d+)/.exec(v.attributes.Maat ?? "");
+    return m ? Number(m[1]) * 1000 + Number(m[2]) : 0;
+  };
+  return variations.sort((a, b) => size(a) - size(b) || a.priceCents - b.priceCents);
+}

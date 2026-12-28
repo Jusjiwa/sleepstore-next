@@ -1,0 +1,27 @@
+{
+  "title": "Een kijkje in het kussen.",
+  "intro": "Drie lagen die samenwerken voor een frisse nachtrust. Tik op een punt om te zien wat elk deel doet.",
+  "items": [
+    {
+      "id": "buitenhoes",
+      "title": "Buitenhoes met CryoTex©",
+      "text": "De buitenhoes bevat CryoTex© koeltechnologie die direct fris en koel aanvoelt. Hij is eenvoudig af te ritsen en wasbaar.",
+      "x": 25,
+      "y": 50
+    },
+    {
+      "id": "binnenhoes",
+      "title": "Ademende binnenhoes",
+      "text": "De binnenhoes houdt de memory foam snippers netjes op hun plek en zorgt voor een rustig, ondersteunend gevoel.",
+      "x": 53,
+      "y": 50
+    },
+    {
+      "id": "memory-foam",
+      "title": "Hoogwaardig memory foam",
+      "text": "De losse memory foam snippers vormen een open structuur waarin lucht kan circuleren. Je past de vulling eenvoudig aan voor de ondersteuning die bij jou past.",
+      "x": 79,
+      "y": 50
+    }
+  ]
+}

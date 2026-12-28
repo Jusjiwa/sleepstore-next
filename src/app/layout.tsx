@@ -6,7 +6,8 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { SiteMenu } from "@/components/layout/SiteMenu";
 import { SITE } from "@/config/site";
-import { ALLOW_INDEXING, IS_DEMO } from "@/lib/flags";
+import { Tracking } from "@/components/Tracking";
+import { ALLOW_INDEXING, GA_ID, HOTJAR_ID, IS_DEMO, META_PIXEL_ID } from "@/lib/flags";
 import "./globals.css";
 
 const tenor = Tenor_Sans({ weight: "400", subsets: ["latin"], variable: "--font-tenor", display: "swap" });
@@ -37,6 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteMenu />
         <Suspense fallback={null}>
           <LazyCart demo={IS_DEMO} />
+          {/* Rendert alleen als er iets te meten valt: in de demo en op een preview zijn alle ID's leeg. */}
+          {(META_PIXEL_ID || GA_ID || HOTJAR_ID) && <Tracking pixelId={META_PIXEL_ID} gaId={GA_ID} hotjarId={HOTJAR_ID} />}
         </Suspense>
       </body>
     </html>

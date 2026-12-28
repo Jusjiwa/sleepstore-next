@@ -5,6 +5,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { pauseAnalytics } from "@/lib/ga-client";
+import { trackCommerce, trackOrderSubmitted } from "@/lib/meta-client";
 import { SITE } from "@/config/site";
 import { subtotalCents } from "@/lib/cart";
 import { cart, useCart } from "@/lib/cart-store";
@@ -54,6 +56,14 @@ export function CheckoutForm({ info }: { info: CheckoutInfo }) {
   const canDeliver = info.deliveryCents !== null;
   const method = canDeliver ? form.method : "pickup";
   const shipping = method === "delivery" ? (info.deliveryCents ?? 0) : 0;
+  // InitiateCheckout: één keer, zodra de mand is ingelezen en er iets in zit.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!ready || lines.length === 0 || started.current) return;
+    started.current = true;
+    trackCommerce("InitiateCheckout", lines);
+  }, [ready, lines]);
+
   const subtotal = subtotalCents(lines);
   const total = subtotal + shipping;
   const set = (k: keyof typeof form) => (v: string) => {
@@ -103,7 +113,13 @@ export function CheckoutForm({ info }: { info: CheckoutInfo }) {
       if (data.ok) {
         cart.clear();
         sessionStorage.removeItem(KEY);
-        if (data.mode === "live") router.push(data.redirect);
+        if (data.mode === "live") {
+          // Een echte, nog onbetaalde order: eigen gebeurtenis, nadrukkelijk geen Purchase. Daarna gaat Google Analytics
+          // uit, want de betaalpagina heeft een ordersleutel in het adres.
+          trackOrderSubmitted({ orderNumber: String(data.order.orderNumber), totalCents: data.order.totalCents });
+          pauseAnalytics();
+          router.push(data.redirect);
+        }
         else setDemoOrder(data.order);
         return;
       }

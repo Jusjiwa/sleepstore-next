@@ -1,0 +1,27 @@
+{
+  "title": "Drie lagen. Volledig afgestemd op jouw lichaam.",
+  "intro": "Ieder lichaam is anders. Wissel of verwijder lagen en bepaal zelf de hoogte en stevigheid. Tik op een punt om te zien wat elke laag doet.",
+  "items": [
+    {
+      "id": "cooling-layer",
+      "title": "Koele bovenlaag",
+      "text": "De verkoelende schuimlaag (Cooling Layer) combineert ondersteuning met een aangenaam koel gevoel tijdens het slapen.",
+      "x": 32,
+      "y": 43
+    },
+    {
+      "id": "support-layer",
+      "title": "Stevige kern",
+      "text": "De ondersteunende kern (Support Layer) geeft de orthopedische steun: hij houdt je hoofd en nek op hoogte, zodat je wervelkolom in een rechte lijn blijft.",
+      "x": 52,
+      "y": 57
+    },
+    {
+      "id": "comfort-layer",
+      "title": "Comfortabele onderlaag",
+      "text": "De comfortabele schuimlaag (Comfort Layer) is de zachtste van de drie. Leg hem erbij voor een hoger en zachter kussen, of haal hem eruit als je lager en steviger wilt liggen.",
+      "x": 72,
+      "y": 64.5
+    }
+  ]
+}

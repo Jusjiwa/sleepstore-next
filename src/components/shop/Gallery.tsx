@@ -3,13 +3,37 @@
 // Een tik op een foto opent de foto's op volledig scherm. Kiest de klant een variant met een eigen foto (bijvoorbeeld
 // de kleur van de dekbedset), dan wordt die de hoofdfoto (event "variant-image" uit ProductPurchase).
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { ProductVideo } from "@/config/extras";
 import type { ProductImage } from "@/lib/catalog/types";
 import { CloseIcon } from "../Icons";
 
 export const VARIANT_IMAGE_EVENT = "variant-image";
 
-export function Gallery({ images: initial, title }: { images: ProductImage[]; title: string }) {
+/**
+ * Eigen video in de galerij: tweede kaart op een telefoon, het rechter vak onder de hoofdfoto op desktop. Tot hij in
+ * beeld komt staat er alleen de foto (preload none), zodat de pagina er niet trager van wordt. Speelt zonder geluid
+ * en in een lus zodra hij goed in beeld is; bij "minder beweging" of databesparing blijft het een foto met bediening.
+ */
+function VideoTile({ video }: { video: ProductVideo }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [manual, setManual] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.controls = true;
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? void el.play().catch(() => setManual(true)) : el.pause()), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} src={video.src} poster={video.poster.src} title={video.title} preload="none" muted loop playsInline controls={manual} className="h-full w-full object-cover" />;
+}
+
+export function Gallery({ images: initial, title, video }: { images: ProductImage[]; title: string; video?: ProductVideo }) {
   const [images, setImages] = useState(initial);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -35,8 +59,10 @@ export function Gallery({ images: initial, title }: { images: ProductImage[]; ti
   }, [zoom]);
 
   const alt = (i: number) => images[i].alt || `${title}, foto ${i + 1}`;
-  const many = images.length > 1;
-  const extra = images.length - 3;
+  const many = images.length > 1 || Boolean(video);
+  // Op desktop staan er drie vakken: de hoofdfoto en twee eronder. Met een video is het rechter vak voor de video.
+  const shownLg = video ? 2 : 3;
+  const extra = images.length - shownLg;
 
   return (
     <div>
@@ -46,15 +72,15 @@ export function Gallery({ images: initial, title }: { images: ProductImage[]; ti
         aria-label="Productfoto's"
         onScroll={(e) => {
           const first = e.currentTarget.firstElementChild as HTMLElement | null;
-          if (first) setActive(Math.min(images.length - 1, Math.round(e.currentTarget.scrollLeft / (first.offsetWidth + 8))));
+          if (first) setActive(Math.min(images.length - (video ? 0 : 1), Math.round(e.currentTarget.scrollLeft / (first.offsetWidth + 8))));
         }}
         className="scrollbar-none flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 sm:scroll-px-6 sm:px-6 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:p-0"
       >
         {images.map((img, i) => (
+          <Fragment key={img.src}>
           <div
-            key={img.src}
             className={`relative aspect-square shrink-0 snap-start overflow-hidden rounded-2xl bg-sand ${many ? "w-[calc(100%-1.5rem)]" : "w-full"} lg:w-auto ${
-              i === 0 ? "lg:col-span-2 lg:aspect-[5/4]" : i < 3 ? "" : "lg:hidden"
+              i === 0 ? "lg:col-span-2 lg:aspect-[5/4]" : i < shownLg ? "" : "lg:hidden"
             }`}
           >
             <button type="button" onClick={() => setZoom(i)} aria-label={`Vergroot foto ${i + 1} van ${images.length}`} className="block h-full w-full cursor-zoom-in">
@@ -67,18 +93,24 @@ export function Gallery({ images: initial, title }: { images: ProductImage[]; ti
                 className="object-cover"
               />
             </button>
-            {i === 2 && extra > 0 && (
+            {i === shownLg - 1 && extra > 0 && (
               <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 hidden rounded-full border border-line bg-paper px-3.5 py-1.5 font-bold lg:block">
                 + {extra} foto&apos;s
               </span>
             )}
           </div>
+          {i === 0 && video && (
+            <div className={`relative aspect-square w-[calc(100%-1.5rem)] shrink-0 snap-start overflow-hidden rounded-2xl bg-sand lg:order-last lg:w-auto`}>
+              <VideoTile video={video} />
+            </div>
+          )}
+          </Fragment>
         ))}
       </div>
       {many && (
         <div aria-hidden="true" className="mt-3 flex items-center justify-center gap-2 lg:hidden">
-          {images.map((img, i) => (
-            <span key={img.src} className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === active ? "w-5 bg-ink" : "w-2 bg-ink/20"}`} />
+          {[...images.map((img) => img.src), ...(video ? ["video"] : [])].map((key, i) => (
+            <span key={key} className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === active ? "w-5 bg-ink" : "w-2 bg-ink/20"}`} />
           ))}
         </div>
       )}

@@ -48,7 +48,11 @@ function subscribe(listener: () => void) {
 export const useCart = () => useSyncExternalStore(subscribe, () => state, () => EMPTY);
 
 export const cart = {
-  add: (lines: CartLine[]) => set({ lines: addLines(state.lines, lines), open: true }),
+  add: (lines: CartLine[]) => {
+    set({ lines: addLines(state.lines, lines), open: true });
+    // AddToCart: alleen bij echt toevoegen. De meetcode laadt apart, zodat hij de eerste weergave niet zwaarder maakt.
+    void import("./meta-client").then((m) => m.trackCommerce("AddToCart", lines));
+  },
   setQty: (key: string, qty: number) => set({ lines: setLineQty(state.lines, key, qty) }),
   clear: () => set({ lines: [] }),
   open: () => set({ open: true }),
