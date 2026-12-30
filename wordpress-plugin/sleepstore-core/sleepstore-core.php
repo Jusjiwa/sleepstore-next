@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: SleepStore Core
- * Description: Eigen REST routes voor de headless site sleepstore.sr: klantaccounts (inloggen met wachtwoord of code, registreren, wachtwoord vergeten, Mijn account). Later ook loyalty, WhatsApp en koersen.
- * Version: 0.1.0
+ * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
+ * Version: 0.2.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -10,18 +10,30 @@
  * (wp-config.php), via HMAC SHA256 over tijdstip, methode, pad en body. Zonder geldige handtekening: 401.
  * Klantgegevens gaan nooit naar de browser van een ander: de site vraagt alles op met het klantnummer uit zijn eigen
  * ondertekende sessie, en deze plugin controleert bij elke vraag of de sessieversie nog klopt.
+ *
+ * Opbouw: includes/ is de gedeelde basis (nummers, tabellen, inloggen, berichten, afrekenen), modules/<naam>/module.php
+ * een los onderdeel met een eigen schakelaar. Zie README.md.
  */
 
 if (!defined('ABSPATH')) exit;
 
+foreach (['phone', 'store', 'whatsapp', 'login'] as $ssc_file) require_once __DIR__ . "/includes/$ssc_file.php";
+
 final class SleepStore_Core {
     const NS = 'sleepstore/v1';
     const MAX_SKEW = 300; // seconden
-    const CODE_TTL = 900; // 15 minuten
-    const CODE_TRIES = 5;
 
     public static function init(): void {
         add_action('rest_api_init', [self::class, 'routes']);
+        // Ook na het bijwerken van de bestanden, waar WordPress geen activatie voor kent.
+        add_action('init', fn() => get_option('ssc_db') === SSC_Store::DB_VERSION || SSC_Store::install(), 5);
+        add_action('init', function () {
+            if (!wp_next_scheduled('ssc_daily')) wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'ssc_daily');
+        });
+        add_action('ssc_daily', [SSC_Store::class, 'cleanup']);
+        SSC_Store::hooks();
+        SSC_WhatsApp::hooks();
+        foreach (glob(__DIR__ . '/modules/*/module.php') ?: [] as $file) require_once $file;
     }
 
     private static function secret(): string {
@@ -52,8 +64,6 @@ final class SleepStore_Core {
             register_rest_route(self::NS, $path, ['methods' => $method, 'callback' => $cb, 'permission_callback' => [self::class, 'verify']]);
         };
         $r('/auth/login', 'POST', [self::class, 'login']);
-        $r('/auth/code', 'POST', [self::class, 'code_request']);
-        $r('/auth/code/verify', 'POST', [self::class, 'code_verify']);
         $r('/auth/reset', 'POST', [self::class, 'reset_request']);
         $r('/auth/reset/confirm', 'POST', [self::class, 'reset_confirm']);
         $r('/auth/logout-all', 'POST', [self::class, 'logout_all']);
@@ -63,6 +73,42 @@ final class SleepStore_Core {
         $r('/me/orders', 'GET', [self::class, 'orders']);
         $r('/me/orders/(?P<id>\d+)', 'GET', [self::class, 'order']);
         $r('/me/orders/(?P<id>\d+)/invoice', 'GET', [self::class, 'invoice']);
+
+        // Inloggen met een code, zie includes/login.php.
+        $login = fn(callable $fn) => self::guarded(function (WP_REST_Request $req) use ($fn) {
+            if (!SSC_Store::enabled('login')) throw new SSC_Error('ssc_off', 'Inloggen met een code kan nu niet.', 503);
+            return $fn($req);
+        });
+        $body = fn(WP_REST_Request $req) => (array) $req->get_json_params();
+        $r('/auth/methods', 'GET', $login(fn() => ['wa' => SSC_WhatsApp::mode() !== 'off', 'countries' => array_values((array) SSC_Store::setting('countries'))]));
+        $r('/auth/start', 'POST', $login(fn($req) => SSC_Login::start_login($body($req))));
+        $r('/auth/verify', 'POST', $login(fn($req) => SSC_Login::verify((string) $req->get_param('token'), (string) $req->get_param('code'))));
+        $r('/auth/order', 'POST', $login(fn($req) => SSC_Login::order_proof((string) $req->get_param('token'), (string) $req->get_param('order'))));
+        $r('/auth/complete', 'POST', $login(fn($req) => SSC_Login::complete($body($req))));
+        $r('/me/phone/start', 'POST', $login(fn($req) => SSC_Login::phone_start(self::require_customer($req), $body($req))));
+        $r('/me/phone/confirm', 'POST', $login(fn($req) => SSC_Login::phone_confirm(self::require_customer($req), $body($req))));
+        $r('/me/email/start', 'POST', $login(fn($req) => SSC_Login::mail_start(self::require_customer($req), $body($req))));
+        $r('/me/email/confirm', 'POST', $login(fn($req) => SSC_Login::mail_confirm(self::require_customer($req), $body($req))));
+
+        // Meta ondertekent zelf; de controle van de handtekening zit in de functies.
+        register_rest_route(self::NS, '/wa/webhook', [
+            ['methods' => 'GET', 'callback' => [SSC_WhatsApp::class, 'webhook_get'], 'permission_callback' => '__return_true'],
+            ['methods' => 'POST', 'callback' => self::guarded([SSC_WhatsApp::class, 'webhook_post']), 'permission_callback' => '__return_true'],
+        ]);
+    }
+
+    /** Zet een SSC_Error om in een antwoord voor de site; iets onverwachts wordt een algemene fout zonder details. */
+    public static function guarded(callable $fn): callable {
+        return function (WP_REST_Request $req) use ($fn) {
+            try {
+                return $fn($req);
+            } catch (SSC_Error $e) {
+                return $e->rest();
+            } catch (Throwable $e) {
+                error_log('[sleepstore-core] ' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
+                return self::err('ssc_error', 'Er ging iets mis. Probeer het opnieuw.', 500);
+            }
+        };
     }
 
     // Hulpfuncties
@@ -76,7 +122,16 @@ final class SleepStore_Core {
     }
 
     private static function session(WP_User $u): array {
-        return ['customerId' => $u->ID, 'sessionVersion' => self::version($u->ID)];
+        return self::session_of($u->ID);
+    }
+
+    public static function session_of(int $user_id): array {
+        return ['customerId' => $user_id, 'sessionVersion' => self::version($user_id)];
+    }
+
+    /** Logt de klant overal uit. */
+    public static function bump(int $user_id): void {
+        update_user_meta($user_id, '_ssc_session_version', self::version($user_id) + 1);
     }
 
     /** De klant uit de sessie van de site; weigert als de sessieversie niet meer klopt (uitgelogd op alle apparaten). */
@@ -85,6 +140,13 @@ final class SleepStore_Core {
         $v = (int) $req->get_param('v');
         $u = $id > 0 ? get_userdata($id) : false;
         if (!$u || $v !== self::version($id)) return self::err('ssc_session', 'Sessie verlopen.', 401);
+        return $u;
+    }
+
+    /** De klant uit de sessie, of een SSC_Error. Voor routes binnen guarded(). */
+    public static function require_customer(WP_REST_Request $req): WP_User {
+        $u = self::customer($req);
+        if (is_wp_error($u)) throw new SSC_Error('ssc_session', $u->get_error_message(), 401);
         return $u;
     }
 
@@ -101,9 +163,9 @@ final class SleepStore_Core {
         return strtolower(sanitize_email((string) $req->get_param('email')));
     }
 
-    private static function mail(string $to, string $subject, string $text): void {
+    public static function mail(string $to, string $subject, string $text): bool {
         $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . wpautop(esc_html($text)) . '</div>';
-        wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
+        return wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
     }
 
     // Inloggen
@@ -115,32 +177,6 @@ final class SleepStore_Core {
         if (!$u || !wp_check_password((string) $req->get_param('password'), $u->user_pass, $u->ID)) {
             return self::err('ssc_credentials', 'Dit e-mailadres of wachtwoord klopt niet.', 401);
         }
-        return self::session($u);
-    }
-
-    /** Stuurt een code van 6 cijfers. Antwoordt altijd hetzelfde, zodat niemand kan zien welke adressen bestaan. */
-    public static function code_request(WP_REST_Request $req) {
-        $email = self::email($req);
-        if (!is_email($email) || !self::throttle('code:' . $email, 5, 3600)) return ['sent' => true];
-        $u = get_user_by('email', $email);
-        if ($u) {
-            $code = (string) random_int(100000, 999999);
-            update_user_meta($u->ID, '_ssc_code', ['hash' => wp_hash_password($code), 'exp' => time() + self::CODE_TTL, 'tries' => 0]);
-            self::mail($email, 'Je inlogcode voor SleepStore', "Je inlogcode is: $code\n\nDe code is 15 minuten geldig. Heb je dit niet aangevraagd? Dan kun je deze mail negeren.");
-        }
-        return ['sent' => true];
-    }
-
-    public static function code_verify(WP_REST_Request $req) {
-        $u = get_user_by('email', self::email($req));
-        $c = $u ? get_user_meta($u->ID, '_ssc_code', true) : null;
-        if (!$u || !is_array($c) || $c['exp'] < time() || $c['tries'] >= self::CODE_TRIES) return self::err('ssc_code', 'Deze code klopt niet of is verlopen. Vraag een nieuwe code aan.', 401);
-        if (!wp_check_password(preg_replace('/\D/', '', (string) $req->get_param('code')), $c['hash'])) {
-            $c['tries']++;
-            update_user_meta($u->ID, '_ssc_code', $c);
-            return self::err('ssc_code', 'Deze code klopt niet of is verlopen. Vraag een nieuwe code aan.', 401);
-        }
-        delete_user_meta($u->ID, '_ssc_code');
         return self::session($u);
     }
 
@@ -165,15 +201,16 @@ final class SleepStore_Core {
         if (is_wp_error($u)) return self::err('ssc_reset', 'Deze link werkt niet meer. Vraag een nieuwe aan.', 400);
         $pw = (string) $req->get_param('password');
         if (strlen($pw) < 8) return self::err('ssc_password', 'Kies een wachtwoord van minstens 8 tekens.', 400);
+        SSC_Login::mail_proven($u->ID); // de link kwam uit zijn eigen mail
         reset_password($u, $pw);
-        update_user_meta($u->ID, '_ssc_session_version', self::version($u->ID) + 1);
+        self::bump($u->ID);
         return self::session(get_userdata($u->ID));
     }
 
     public static function logout_all(WP_REST_Request $req) {
         $u = self::customer($req);
         if (is_wp_error($u)) return $u;
-        update_user_meta($u->ID, '_ssc_session_version', self::version($u->ID) + 1);
+        self::bump($u->ID);
         return ['ok' => true];
     }
 
@@ -197,7 +234,8 @@ final class SleepStore_Core {
         $c->set_billing_email($email);
         $c->set_billing_phone($phone);
         $c->save();
-        // Eerdere gastbestellingen met dit adres worden NIET automatisch gekoppeld: dat gebeurt pas na een code (fase 3).
+        // Dit adres is nog niet gecontroleerd. Eerdere gastbestellingen koppelen we pas na een code, zie SSC_Login::mail_proven.
+        update_user_meta($id, '_ssc_email_unproven', 1);
         return self::session(get_userdata($id));
     }
 
@@ -207,12 +245,17 @@ final class SleepStore_Core {
         $u = self::customer($req);
         if (is_wp_error($u)) return $u;
         $c = new WC_Customer($u->ID);
+        $s = SSC_Store::customer($u->ID);
         return [
             'id' => $u->ID,
             'firstName' => $c->get_first_name() ?: $c->get_billing_first_name(),
             'lastName' => $c->get_last_name() ?: $c->get_billing_last_name(),
             'email' => $c->get_email(),
             'phone' => $c->get_billing_phone(),
+            'verifiedPhone' => $s->phone ? SSC_Phone::display($s->phone) : null,
+            'emailVerified' => (int) $s->email_at > 0,
+            'waMarketing' => (int) $s->wa_ok > 0,
+            'mailMarketing' => (int) $s->mail_ok > 0,
             'address' => ['street' => $c->get_shipping_address_1() ?: $c->get_billing_address_1(), 'district' => $c->get_shipping_address_2() ?: $c->get_billing_address_2()],
         ];
     }
@@ -220,6 +263,12 @@ final class SleepStore_Core {
     public static function me_update(WP_REST_Request $req) {
         $u = self::customer($req);
         if (is_wp_error($u)) return $u;
+        // Een bevestigd nummer wijzigt alleen met codes, via /me/phone/start.
+        $verified = SSC_Store::customer($u->ID)->phone;
+        if ($verified && $req->has_param('phone') && (SSC_Phone::normalize((string) $req->get_param('phone'))['digits'] ?? '') !== $verified) {
+            return self::err('ssc_phone_verified', 'Je WhatsApp nummer wijzig je met een code.', 409);
+        }
+        SSC_Login::consent($u->ID, (array) $req->get_json_params());
         $c = new WC_Customer($u->ID);
         $map = ['firstName' => ['set_first_name', 'set_billing_first_name'], 'lastName' => ['set_last_name', 'set_billing_last_name'], 'phone' => ['set_billing_phone'], 'street' => ['set_billing_address_1', 'set_shipping_address_1'], 'district' => ['set_billing_address_2', 'set_shipping_address_2']];
         foreach ($map as $param => $setters) {

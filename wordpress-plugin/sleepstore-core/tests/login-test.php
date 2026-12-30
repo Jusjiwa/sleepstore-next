@@ -1,0 +1,213 @@
+<?php
+/**
+ * Loopt alle inlogsituaties na in een echte WordPress met WooCommerce. Alleen lokaal, en alles wordt weer opgeruimd:
+ *   wp eval-file wp-content/plugins/sleepstore-core/tests/login-test.php
+ * Nodig in wp-config.php: WP_ENVIRONMENT_TYPE 'local' en SLEEPSTORE_WA_MODE 'fake'. Er gaat niets naar WhatsApp of mail.
+ */
+if (!defined('ABSPATH') || wp_get_environment_type() !== 'local' || SSC_WhatsApp::mode() !== 'fake') exit("Alleen in een lokale proefwinkel met nepverzending.\n");
+
+$bad = 0; $good = 0;
+$GLOBALS['box'] = [];
+$ok = function (string $what, $test) use (&$bad, &$good) { if ($test) $good++; else { $bad++; echo "FOUT: $what\n"; } };
+add_action('ssc_fake_message', function ($to, $kind, $params) { $GLOBALS['box'][] = [$to, $kind, implode(' | ', $params)]; }, 10, 3);
+add_filter('pre_wp_mail', function ($x, $a) { $GLOBALS['box'][] = [$a['to'], $a['subject'], wp_strip_all_tags($a['message'])]; return true; }, 10, 2);
+ini_set('error_log', '/dev/null');
+$last_code = function (string $to): string {
+    foreach (array_reverse($GLOBALS['box']) as $m) if ($m[0] === $to && preg_match('/\b(\d{6})\b/', $m[2], $x)) return $x[1];
+    return '';
+};
+$got = fn(string $to, string $kind) => (bool) array_filter($GLOBALS['box'], fn($m) => $m[0] === $to && str_contains($m[1], $kind));
+
+global $wpdb;
+$reset = function () use ($wpdb) {
+    foreach (['phone', 'customer', 'challenge', 'message', 'checkout', 'log'] as $t) $wpdb->query('DELETE FROM ' . SSC_Store::t($t) . ' WHERE 1=1');
+    foreach (get_users(['role' => 'customer', 'fields' => 'ID']) as $id) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user((int) $id); }
+    foreach (wc_get_orders(['limit' => -1, 'type' => 'shop_order', 'status' => array_keys(wc_get_order_statuses())]) as $o) $o->delete(true);
+    delete_option('ssc_settings');
+    $GLOBALS['box'] = [];
+};
+$reset();
+$since = get_option('ssc_since');
+update_option('ssc_since', time() - DAY_IN_SECONDS);
+$old = gmdate('Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS);
+$n = 0;
+$user = function (string $mail, string $phone, string $first = 'Anil', string $last = 'Ramdin', bool $before = true) use (&$n, $old) {
+    $id = wp_insert_user(['user_login' => 'test' . ++$n . wp_rand(), 'user_pass' => 'geheim123', 'user_email' => $mail, 'first_name' => $first, 'last_name' => $last, 'role' => 'customer'] + ($before ? ['user_registered' => $old] : []));
+    if (is_wp_error($id)) throw new Exception($id->get_error_message());
+    if ($phone !== '') update_user_meta($id, 'billing_phone', $phone);
+    return $id;
+};
+$order = function (int $customer, string $phone, string $mail, int $days_ago = 10, string $last = 'Ramdin', string $status = 'completed') {
+    $o = new WC_Order();
+    $o->set_customer_id($customer);
+    $o->set_billing_first_name('Anil'); $o->set_billing_last_name($last); $o->set_billing_phone($phone); $o->set_billing_email($mail);
+    $o->set_status($status);
+    $o->set_date_created(time() - $days_ago * DAY_IN_SECONDS);
+    $o->save();
+    return $o->get_id();
+};
+$owner = fn(int $id) => (int) wc_get_order($id)->get_customer_id();
+// Limieten staan andere situaties in de weg; daar is een eigen deel voor.
+$later = fn() => $wpdb->query('UPDATE ' . SSC_Store::t('message') . ' SET created=created-200000 WHERE 1=1');
+$wa = function (string $phone) use ($last_code, $later) {
+    $later();
+    $s = SSC_Login::start_login(['channel' => 'wa', 'target' => $phone]);
+    return [$s['token'], SSC_Login::verify($s['token'], $last_code(SSC_Phone::normalize($phone)['digits']))];
+};
+$mail = function (string $to, string $parent = '') use ($last_code, $later) {
+    $later();
+    $s = SSC_Login::start_login(['channel' => 'mail', 'target' => $to, 'parent' => $parent]);
+    return [$s['token'], SSC_Login::verify($s['token'], $last_code($to))];
+};
+$error = function (callable $fn): string { try { $fn(); return ''; } catch (SSC_Error $e) { return $e->slug; } };
+
+// 1. Direct open: account van vroeger, eigen recente bestelling, nummer in een andere schrijfwijze.
+$u = $user('een@voorbeeld.test', '(+597) 881-1101');
+$o1 = $order($u, '597 8811101', 'een@voorbeeld.test'); $g1 = $order(0, '8811101', 'een@voorbeeld.test'); $g2 = $order(0, '8811101', '');
+[$t, $r] = $wa('8811101');
+$ok('bestaand account opent', $r['status'] === 'session' && $r['customerId'] === $u);
+$ok('nummer bevestigd', SSC_Store::owner('5978811101') === $u);
+$ok('eigen gastbestellingen gekoppeld', $owner($g1) === $u && $owner($g2) === $u);
+$ok('billing_phone ongewijzigd', get_user_meta($u, 'billing_phone', true) === '(+597) 881-1101');
+$ok('token is op', $error(fn() => SSC_Login::verify($t, '000000')) === 'ssc_code');
+[, $r] = $wa('+597 881 1101');
+$ok('tweede keer inloggen', $r['status'] === 'session' && $r['customerId'] === $u);
+
+// 2. Zelfde nummer, vreemde bestelling erbij: extra bewijs, en niets laten zien.
+$u = $user('twee@voorbeeld.test', '8811102'); $o = $order($u, '8811102', 'twee@voorbeeld.test'); $x = $order(0, '8811102', 'iemandanders@voorbeeld.test', 5, 'Pinas');
+[$t, $r] = $wa('8811102');
+$ok('gedeeld nummer vraagt bewijs zonder iets te tonen', $r === ['status' => 'proof']);
+$ok('fout bestelnummer', $error(fn() => SSC_Login::order_proof($t, '99999999')) === 'ssc_order');
+$ok('bestelnummer van een ander nummer', $error(fn() => SSC_Login::order_proof($t, (string) $o1)) === 'ssc_order');
+$r = SSC_Login::order_proof($t, '#' . $o);
+$ok('bestelnummer opent het account', $r['status'] === 'session' && $r['customerId'] === $u);
+$ok('vreemde bestelling blijft los', $owner($x) === 0);
+$ok('melding voor de winkel', (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('log') . " WHERE type='orders_left'") > 0);
+
+// 3. Langer stil dan 6 maanden: bewijs per mail.
+$u = $user('drie@voorbeeld.test', '8811103'); $o = $order($u, '8811103', 'drie@voorbeeld.test', 300);
+[$t, $r] = $wa('8811103');
+$ok('lang stil vraagt bewijs', $r === ['status' => 'proof']);
+[, $r] = $mail('drie@voorbeeld.test', $t);
+$ok('mail opent het account en bevestigt het nummer', $r['status'] === 'session' && $r['customerId'] === $u && SSC_Store::owner('5978811103') === $u);
+$ok('vorige token is ook op', $error(fn() => SSC_Login::order_proof($t, (string) $o)) === 'ssc_expired');
+
+// 4. Bevestigd nummer dat daarna 7 maanden stil is: een nieuwe eigenaar komt er niet in.
+SSC_Store::set_customer($u, ['phone_at' => time() - 220 * DAY_IN_SECONDS]);
+[$t, $r] = $wa('8811103');
+$ok('bevestigd maar stil vraagt bewijs', $r === ['status' => 'proof']);
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Nieuw', 'lastName' => 'Ramdin', 'waMarketing' => true]);
+$new = $r['customerId'];
+$ok('opnieuw beginnen geeft een ander, leeg account', $new !== $u && !wc_get_orders(['customer_id' => $new]));
+$ok('nummer verhuist, bestellingen niet', SSC_Store::owner('5978811103') === $new && !SSC_Store::customer($u)->phone && $owner($o) === $u);
+$ok('oude eigenaar krijgt mail', $got('drie@voorbeeld.test', 'hoort niet meer bij je account'));
+$ok('toestemming los bewaard', (int) SSC_Store::customer($new)->wa_ok > 0 && (int) SSC_Store::customer($new)->mail_ok === 0);
+$g = $order(0, '8811103', 'drie@voorbeeld.test', 250);
+[, $r] = $wa('8811103');
+$ok('oude gastbestelling van de vorige eigenaar komt later ook niet mee', $r['customerId'] === $new && $owner($g) === 0);
+
+// 5. Alleen gastbestellingen: naam vragen, en koppelen als de achternaam klopt.
+$a = $order(0, '8811105', 'vijf@voorbeeld.test'); $b = $order(0, '+5978811105', 'vijf@voorbeeld.test', 100);
+[$t, $r] = $wa('8811105');
+$ok('gast krijgt de naamvraag, zonder hint', $r === ['status' => 'name']);
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Anil', 'lastName' => 'van Rámdin']);
+$ok('gastbestellingen gekoppeld', $owner($a) === $r['customerId'] && $owner($b) === $r['customerId']);
+$ok('account zonder mailadres', get_userdata($r['customerId'])->user_email === '');
+$c = $order(0, '8811106', 'zes@voorbeeld.test');
+[$t] = $wa('8811106');
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Iemand', 'lastName' => 'Anders', 'email' => 'zes@voorbeeld.test']);
+$ok('andere naam: bestelling blijft los', $owner($c) === 0);
+$ok('los mailadres wordt nooit het inlogadres', get_userdata($r['customerId'])->user_email === '' && (new WC_Customer($r['customerId']))->get_billing_email() === 'zes@voorbeeld.test');
+
+// 6. Helemaal nieuw, en een onbekend mailadres.
+[$t, $r] = $wa('+31 6 12345678');
+$ok('nieuw nummer: naam', $r === ['status' => 'name']);
+$ok('zonder naam geen account', $error(fn() => SSC_Login::complete(['token' => $t, 'firstName' => ' ', 'lastName' => 'x'])) === 'ssc_fields');
+[$t, $r] = $mail('nieuw@voorbeeld.test');
+$ok('onbekend mailadres: naam', $r === ['status' => 'name']);
+$ok('nummer is verplicht', $error(fn() => SSC_Login::complete(['token' => $t, 'firstName' => 'A', 'lastName' => 'B'])) === 'ssc_phone');
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'A', 'lastName' => 'B', 'phone' => '464646']);
+$ok('vast nummer blijft onbevestigd', !SSC_Store::customer($r['customerId'])->phone && get_user_meta($r['customerId'], 'billing_phone', true) !== '');
+
+// 7. Twee accounts met hetzelfde nummer: nooit gokken, nooit samenvoegen.
+$u1 = $user('zeven@voorbeeld.test', '8811107'); $u2 = $user('zeven2@voorbeeld.test', '597-8811107', 'Sita'); $order($u1, '8811107', 'zeven@voorbeeld.test'); $order($u2, '8811107', 'zeven2@voorbeeld.test');
+[$t, $r] = $wa('8811107');
+$ok('twee accounts vraagt bewijs', $r === ['status' => 'proof']);
+[, $r] = $mail('zeven2@voorbeeld.test', $t);
+$ok('mail kiest het goede account', $r['customerId'] === $u2 && SSC_Store::owner('5978811107') === $u2 && get_userdata($u1) !== false);
+
+// 8. Iemand zet een account klaar met andermans nummer of mailadres.
+$trap = $user('dader@voorbeeld.test', '8811108', 'Dader', 'Ramdin', false); $order($trap, '8811108', 'dader@voorbeeld.test', 0);
+[, $r] = $wa('8811108');
+$ok('nieuw account met getypt nummer opent niet vanzelf', $r === ['status' => 'proof']);
+$trap = $user('slachtoffer@voorbeeld.test', '', 'Dader', 'X', false); update_user_meta($trap, '_ssc_email_unproven', 1); SSC_Login::attach_phone($trap, '5978811199', 'new');
+[, $r] = $mail('slachtoffer@voorbeeld.test');
+$u = get_userdata($trap);
+$ok('eigenaar van het mailadres krijgt het account alleen voor zichzelf', $r['customerId'] === $trap && $r['sessionVersion'] === 2 && !wp_check_password('geheim123', $u->user_pass, $trap) && !SSC_Store::customer($trap)->phone);
+
+// 9. Door de winkel gekoppeld.
+$u = $user('', '', 'Oma', 'Kartosen');
+SSC_Login::staff_link($u, '8811109', 1);
+$ok('koppeling van de winkel bevestigt nog niets', !SSC_Store::customer($u)->phone);
+[, $r] = $wa('8811109');
+$ok('met de code wel', $r['customerId'] === $u && SSC_Store::owner('5978811109') === $u);
+
+// 10. Nummer wijzigen.
+$later();
+$x = SSC_Login::phone_start(get_userdata($u), ['phone' => '8811110']);
+$bad_new = $error(fn() => SSC_Login::phone_confirm(get_userdata($u), ['oldToken' => $x['old']['token'], 'oldCode' => $last_code('5978811109'), 'newToken' => $x['new']['token'], 'newCode' => 'abc']));
+$ok('foute nieuwe code', $bad_new === 'ssc_code' && SSC_Store::owner('5978811109') === $u);
+$v = $r['sessionVersion'];
+$r = SSC_Login::phone_confirm(get_userdata($u), ['oldToken' => $x['old']['token'], 'oldCode' => $last_code('5978811109'), 'newToken' => $x['new']['token'], 'newCode' => $last_code('5978811110')]);
+$ok('nummer gewijzigd en overal uitgelogd', SSC_Store::owner('5978811110') === $u && !SSC_Store::owner('5978811109') && $r['sessionVersion'] === $v + 1);
+$ok('oude nummer krijgt een melding', $got('5978811109', 'phone_changed'));
+$ok('zonder oude code niet', $error(function () use ($u, $later, $last_code) { $later(); $x = SSC_Login::phone_start(get_userdata($u), ['phone' => '8811111']); SSC_Login::phone_confirm(get_userdata($u), ['newToken' => $x['new']['token'], 'newCode' => $last_code('5978811111')]); }) === 'ssc_code');
+$ok('oud nummer weg en geen mail', $error(fn() => SSC_Login::phone_start(get_userdata($u), ['phone' => '8811111', 'via' => 'mail'])) === 'ssc_no_mail');
+
+// 11. Mailadres toevoegen, en dat adres mag het nummer niet meteen overnemen.
+$later();
+$x = SSC_Login::mail_start(get_userdata($u), ['email' => 'oma@voorbeeld.test']);
+SSC_Login::mail_confirm(get_userdata($u), ['token' => $x['token'], 'code' => $last_code('oma@voorbeeld.test')]);
+$ok('mailadres bevestigd', get_userdata($u)->user_email === 'oma@voorbeeld.test');
+$ok('vers mailadres mag het nummer niet wijzigen', $error(fn() => SSC_Login::phone_start(get_userdata($u), ['phone' => '8811111', 'via' => 'mail'])) === 'ssc_mail_new');
+[$t] = $wa('8811112'); [, $r] = $mail('oma@voorbeeld.test', $t);
+$ok('ook niet via inloggen', $r['customerId'] === $u && SSC_Store::customer($u)->phone === '5978811110');
+$x = $user('bezet@voorbeeld.test', ''); $later(); $s = SSC_Login::mail_start(get_userdata($u), ['email' => 'bezet@voorbeeld.test']);
+$ok('mailadres van een ander account', $error(fn() => SSC_Login::mail_confirm(get_userdata($u), ['token' => $s['token'], 'code' => $last_code('bezet@voorbeeld.test')])) === 'ssc_exists');
+
+// 12. Codes en limieten.
+$later();
+$s = SSC_Login::start_login(['channel' => 'wa', 'target' => '8811120']); $c = $last_code('5978811120');
+$ok('code staat nergens leesbaar', !str_contains(serialize($wpdb->get_results('SELECT * FROM ' . SSC_Store::t('challenge') . ' ORDER BY created DESC LIMIT 1')), $c) && !str_contains(serialize($wpdb->get_results('SELECT * FROM ' . SSC_Store::t('message') . ' ORDER BY id DESC LIMIT 1')), $c));
+$ok('opnieuw binnen 30 seconden', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '597 8811120'])) === 'ssc_resend');
+$wrong = $c === '111111' ? '222222' : '111111';
+for ($i = 0; $i < 5; $i++) $error(fn() => SSC_Login::verify($s['token'], $wrong));
+$ok('na vijf missers werkt de goede code niet meer', $error(fn() => SSC_Login::verify($s['token'], $c)) === 'ssc_code');
+$later(); $s = SSC_Login::start_login(['channel' => 'wa', 'target' => '8811121']);
+$wpdb->query('UPDATE ' . SSC_Store::t('challenge') . ' SET created=created-601 WHERE target=\'5978811121\'');
+$ok('na 10 minuten verlopen', $error(fn() => SSC_Login::verify($s['token'], $last_code('5978811121'))) === 'ssc_code');
+$later();
+for ($i = 0; $i < 3; $i++) { SSC_Login::start_login(['channel' => 'wa', 'target' => '8811122']); $wpdb->query('UPDATE ' . SSC_Store::t('message') . ' SET created=created-31 WHERE target=\'5978811122\''); }
+$ok('drie per uur per nummer', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811122'])) === 'ssc_limit');
+$v = hash('sha256', 'bezoeker'); for ($i = 0; $i < 5; $i++) SSC_Login::start_login(['channel' => 'wa', 'target' => '881113' . $i, 'visitor' => $v]);
+$ok('vijf nummers per bezoeker', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811139', 'visitor' => $v])) === 'ssc_limit');
+$ok('ander land', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '+44 7911 123456'])) === 'ssc_country');
+$ok('vast nummer', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '464646'])) === 'ssc_phone');
+SSC_Store::save(['month_usd' => 0.0]);
+$ok('maandlimiet dicht: mail blijft', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811140'])) === 'ssc_full' && $error(fn() => SSC_Login::start_login(['channel' => 'mail', 'target' => 'limiet@voorbeeld.test'])) === '');
+delete_option('ssc_settings');
+$u = $user('', ''); $o = $order($u, '8811150', '', 300); $errs = [];
+for ($k = 0; $k < 3; $k++) { [$t] = $wa('8811150'); for ($i = 0; $i < 4; $i++) $errs[] = $error(fn() => SSC_Login::order_proof($t, '1')); }
+$ok('raden op bestelnummer: 3 per code, 5 per maand', $errs === ['ssc_order', 'ssc_order', 'ssc_order', 'ssc_limit', 'ssc_order', 'ssc_order', 'ssc_limit', 'ssc_limit', 'ssc_limit', 'ssc_limit', 'ssc_limit', 'ssc_limit']);
+
+// 13. Index: proefronde wijzigt niets, vullen vindt alles terug.
+$before = $wpdb->get_results('SELECT * FROM ' . SSC_Store::t('phone') . ' ORDER BY source, ref_id');
+$wpdb->query('DELETE FROM ' . SSC_Store::t('phone') . ' WHERE 1=1');
+$dry = SSC_Store::backfill(false);
+$ok('proefronde schrijft niets', !(int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('phone')));
+$ok('vullen telt hetzelfde', SSC_Store::backfill(true) === $dry && $before == $wpdb->get_results('SELECT * FROM ' . SSC_Store::t('phone') . ' ORDER BY source, ref_id'));
+
+$reset();
+update_option('ssc_since', $since);
+echo "$good goed, $bad fout\n";
+if ($bad) exit(1);
