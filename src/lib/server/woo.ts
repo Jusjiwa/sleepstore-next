@@ -109,6 +109,12 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
     return total;
   }
 
+  /** Aantal decimalen waarop de winkel bedragen in orders afrondt: 0, 1 of 2. */
+  async function priceDecimals(): Promise<number> {
+    const value = Number((await call<{ value?: string }>("GET", "/settings/general/woocommerce_price_num_decimals"))?.value);
+    return value === 0 || value === 1 ? value : 2;
+  }
+
   return {
     getStockItem(productId: number, variationId?: number) {
       const path = variationId ? `/products/${productId}/variations/${variationId}` : `/products/${productId}`;
@@ -121,11 +127,14 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
       ))!;
       const costCents = parseUsdToCents(m.settings?.cost?.value);
       // WooCommerce rekent een bezorgtarief altijd zonder BTW en telt de BTW er in de order bij op ($9 wordt $9,90).
+      // Staat de winkel op hele dollars, dan rondt WooCommerce tarief en BTW daarna elk apart af ($9 wordt $9 + $1 = $10).
       // De klant moet vooraf het bedrag zien dat WooCommerce straks rekent, anders wijkt het ordertotaal af.
-      let totalCents = costCents;
-      if (costCents !== null && m.settings?.tax_status?.value !== "none") {
-        const rate = await shippingTaxRate();
-        totalCents = rate === null ? null : costCents + Math.floor((costCents * rate + 500_000) / 1_000_000);
+      let totalCents: number | null = null;
+      if (costCents !== null) {
+        const [rate, decimals] = await Promise.all([m.settings?.tax_status?.value === "none" ? 0 : shippingTaxRate(), priceDecimals()]);
+        const step = 10 ** (2 - decimals);
+        const round = (cents: number) => Math.floor(cents / step + 0.5) * step;
+        if (rate !== null) totalCents = round(costCents) + round(Math.floor((costCents * rate + 500_000) / 1_000_000));
       }
       return { methodId: m.method_id, instanceId: m.instance_id, title: m.title, enabled: m.enabled, costCents, totalCents };
     },

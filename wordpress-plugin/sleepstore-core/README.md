@@ -25,6 +25,8 @@ define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
 ```
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
+Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
+zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
 
 ## Aanzetten, in deze volgorde
 
@@ -67,4 +69,4 @@ wp eval-file .../tests/parallel-test.php       # gelijktijdige verzoeken
 ```
 
 De laatste twee draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
-fake). `login-test.php` **wist daar alle klanten en bestellingen**.
+fake, eigen waarden voor `SLEEPSTORE_CORE_SECRET` en `SLEEPSTORE_WA_APP_SECRET`). `login-test.php` **wist daar alle klanten en bestellingen**.

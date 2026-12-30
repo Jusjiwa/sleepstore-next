@@ -25,6 +25,8 @@ final class SleepStore_Core {
 
     public static function init(): void {
         add_action('rest_api_init', [self::class, 'routes']);
+        // Bestellingen gaan overal via WooCommerce zelf, dus ook met de aparte besteltabellen (HPOS).
+        add_action('before_woocommerce_init', fn() => class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class) && \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true));
         // Ook na het bijwerken van de bestanden, waar WordPress geen activatie voor kent.
         add_action('init', fn() => get_option('ssc_db') === SSC_Store::DB_VERSION || SSC_Store::install(), 5);
         add_action('init', function () {
