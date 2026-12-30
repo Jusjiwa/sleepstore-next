@@ -1,0 +1,91 @@
+// De modules van SleepStore Core voor de site: koersen, voorraad, recensies, voorraadbericht, zoeklogboek en spaarpunten.
+// Openbare gegevens blijven vijf minuten in de cache (voorraad één minuut). Een module die uit staat of een winkel die niet
+// antwoordt mag nooit een pagina breken: lezen geeft dan null en de pagina laat dat blok weg.
+import "server-only";
+import { cacheLife } from "next/cache";
+import { z } from "zod";
+import { parseRates, type Rates } from "@/lib/money";
+import { core, type CoreSession } from "./core";
+
+export const ratesFrom = (d: unknown): Rates | null => {
+  const r = z.object({ srd: z.number(), eur: z.number() }).safeParse(d);
+  return r.success ? parseRates(r.data.srd, r.data.eur) : null;
+};
+
+const review = z.object({
+  id: z.number(),
+  name: z.string(),
+  text: z.string(),
+  source: z.enum(["google", "facebook", "overig"]),
+  month: z.string(),
+  featured: z.boolean(),
+  products: z.array(z.number()),
+  categories: z.array(z.string()),
+});
+export const reviewsSchema = z.object({ score: z.string(), count: z.number(), reviews: z.array(review) });
+
+const stockRow = z.object({ id: z.number(), inStock: z.boolean(), low: z.boolean() });
+export const stockSchema = z.object({ products: z.array(stockRow.extend({ variations: z.array(stockRow).optional() })) });
+
+async function read<T>(path: string, parse: (d: unknown) => T | null | undefined): Promise<T> {
+  const v = parse(await core<unknown>("GET", path));
+  // Een fout gooien houdt een mislukt antwoord uit de cache.
+  if (!v) throw new Error(`Onverwacht antwoord op ${path}`);
+  return v;
+}
+
+const FIVE_MINUTES = { stale: 300, revalidate: 300, expire: 86_400 };
+
+async function cachedRates() {
+  "use cache";
+  cacheLife(FIVE_MINUTES);
+  return read("/rates", ratesFrom);
+}
+async function cachedReviews() {
+  "use cache";
+  cacheLife(FIVE_MINUTES);
+  return read("/reviews", (d) => reviewsSchema.safeParse(d).data);
+}
+async function cachedStock() {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  return read("/stock", (d) => stockSchema.safeParse(d).data);
+}
+export const getShopRates = () => cachedRates().catch(() => null);
+export const getReviews = () => cachedReviews().catch(() => null);
+export const getStock = () => cachedStock().catch(() => null);
+
+export const stockAlertSchema = z.object({
+  productId: z.number().int().positive(),
+  variationId: z.number().int().nonnegative().default(0),
+  phone: z.string().min(6).max(40),
+  consent: z.literal(true),
+});
+export const addStockAlert = (input: z.infer<typeof stockAlertSchema>, ip: string) => core<{ ok: true }>("POST", "/stock-alert", { body: { ...input, ip } });
+
+export const searchLogSchema = z.object({ term: z.string().min(2).max(60), results: z.number().int().nonnegative(), clicked: z.boolean().default(false) });
+export const logSearch = (input: z.infer<typeof searchLogSchema>) => core<{ ok: true }>("POST", "/search-log", { body: input });
+
+export interface PointsBalance {
+  total: number;
+  available: number;
+  pending: number;
+  nextAt: number;
+  expiresAt: number;
+  cost: number;
+  value: number;
+}
+export interface PointsCoupon {
+  code: string;
+  amount: number;
+  used: boolean;
+  expires: number;
+}
+export interface PointsOverview extends PointsBalance {
+  coupons: PointsCoupon[];
+  history: { type: "earned" | "correction" | "redeemed" | "returned" | "expired" | "manual"; points: number; order: string; date: number; availableAt: number }[];
+}
+const who = (s: CoreSession) => ({ customer: s.customerId, v: s.sessionVersion });
+export const getPoints = (s: CoreSession) => core<PointsOverview>("GET", "/me/points", { query: who(s) });
+/** key: één keer maken per druk op de knop en bij opnieuw proberen hergebruiken; dan komt altijd dezelfde code terug. */
+export const redeemPoints = (s: CoreSession, key: string) => core<PointsBalance & PointsCoupon>("POST", "/me/points/redeem", { query: who(s), body: { key } });

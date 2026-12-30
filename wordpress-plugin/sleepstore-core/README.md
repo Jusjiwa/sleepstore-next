@@ -13,6 +13,40 @@ De ene eigen plugin naast WooCommerce. De site praat ermee via `/wp-json/sleepst
 | `includes/admin.php` | WooCommerce, SleepStore: instellingen, kosten, nummers inlezen, nummer koppelen |
 | `modules/<naam>/module.php` | Losse onderdelen, worden vanzelf geladen; schakelaar via `SSC_Store::enabled('<naam>')` |
 
+## Onderdelen (modules)
+
+Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt uit: geen haken in WooCommerce en geen routes.
+`modules/hulp.php` is de gedeelde basis: tabellen, routes, formulieren.
+
+| Module | Wat | Routes (`/sleepstore/v1`) |
+|---|---|---|
+| `koersen` | Hoeveel SRD en EUR één dollar is, voor site, kassa en berichten. Legt de koers per bestelling vast | `GET /rates` |
+| `voorraadmelding` | Klant laat een WhatsApp nummer achter en krijgt één bericht als een product weer binnen is | `POST /stock-alert` |
+| `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
+| `recensies` | Recensies zelf invoeren, met cijfer en aantal | `GET /reviews` |
+| `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
+| `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
+| `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
+
+### Andere eigen plugins op de shop
+
+| Plugin | Wat ermee |
+|---|---|
+| Woo SRD Display & Notes (Piralco) | Mag aan blijven tot de nieuwe site live is. Beide gebruiken dezelfde opties `pws_usd_to_srd` en `pws_usd_to_eur`, dus er is altijd één koers. Gaat hij uit, dan toont `koersen` de prijzen en bedragen zelf |
+| SleepStore POS Companion | Blijft aan. De code is besloten en deze repo openbaar, dus hij zit niet in deze map. Samenvoegen kan wel: leg `sleepstore-pos.php` uit de repo sleepstore-pos als `modules/kassa/companion.php` in de zip, zet module `kassa` aan en daarna de losse plugin uit. Zelfde tabel, dus de kassa merkt er niets van. Activeer de losse plugin daarna niet opnieuw: WordPress weigert dat met een foutmelding |
+| SleepStore Leads | Blijft aan zolang de december site draait. De aanmeldingen zijn over te nemen met een knop bij `voorraadmelding` |
+
+### De kassa
+
+De kassa gebruikt zijn eigen WooCommerce sleutel. In de repo sleepstore-pos zet `WOO_RATES=1` het overnemen van de koersen aan.
+
+### Spaarpunten, waar de regels vandaan komen
+
+Van Justin: 1 punt per betaalde dollar, 100 punten is 5 dollar, na 14 dagen te gebruiken, vervalt 12 maanden na de laatste
+aankoop, code 12 maanden geldig, iedereen begint op nul. Nog een voorstel: punten over de producten na korting, zonder
+verzendkosten, naar beneden afgerond, en een oudere bestelling is tot 12 maanden later te koppelen. "Op nul" is het moment
+waarop de module voor het eerst aan gaat.
+
 ## Instellen (wp-config.php, nooit in de repo)
 
 ```php
@@ -68,3 +102,12 @@ wp eval-file .../tests/parallel-test.php       # gelijktijdige verzoeken
 
 De laatste twee draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
 fake). `login-test.php` **wist daar alle klanten en bestellingen**.
+
+De modules hebben hun eigen test. De eerste keer zet het script de modules aan en stopt het; start het daarna nog een keer.
+
+```bash
+wp eval-file .../modules/test.php              # alle modules
+wp eval-file .../modules/test.php punten       # één module
+```
+
+Ook dit script **wist bestellingen, producten, coupons en punten** van de proefwinkel.

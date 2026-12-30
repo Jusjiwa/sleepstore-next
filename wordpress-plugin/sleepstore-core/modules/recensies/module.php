@@ -1,0 +1,86 @@
+<?php
+/**
+ * Recensies zelf invoeren, in plaats van Trustindex. Alleen echte recensies van Facebook of Google overnemen, met de datum en
+ * naam zoals ze daar staan. In WordPress staan ze onder WooCommerce, Recensies; de site haalt ze op via /reviews.
+ */
+
+if (!defined('ABSPATH')) exit;
+require_once __DIR__ . '/../hulp.php';
+
+final class SSC_Reviews {
+    const TYPE = 'ssc_review';
+    const SOURCES = ['google' => 'Google', 'facebook' => 'Facebook', 'overig' => 'Anders (zonder logo)'];
+
+    public static function all(): array {
+        $posts = get_posts(['post_type' => self::TYPE, 'post_status' => 'publish', 'numberposts' => 500, 'orderby' => ['menu_order' => 'ASC', 'date' => 'DESC']]);
+        $list = array_map(fn($p) => [
+            'id' => $p->ID,
+            'name' => $p->post_title,
+            'text' => trim(wp_strip_all_tags($p->post_content)),
+            'source' => (string) get_post_meta($p->ID, '_ssc_source', true),
+            'month' => (string) get_post_meta($p->ID, '_ssc_month', true),
+            'featured' => (bool) get_post_meta($p->ID, '_ssc_featured', true),
+            'products' => array_map('intval', array_filter(explode(',', (string) get_post_meta($p->ID, '_ssc_products', true)))),
+            'categories' => array_values(array_filter(explode(',', (string) get_post_meta($p->ID, '_ssc_categories', true)))),
+        ], $posts);
+        return ['score' => (string) SSC_Store::setting('review_score'), 'count' => (int) SSC_Store::setting('review_count'), 'reviews' => $list];
+    }
+
+    public static function box(WP_Post $p): void {
+        wp_nonce_field('ssc_review', 'ssc_review_nonce');
+        $v = fn(string $k) => (string) get_post_meta($p->ID, "_ssc_$k", true);
+        echo '<p>Zet de volledige naam in de titel en de tekst van de recensie in het tekstvak, precies zoals de klant het schreef.</p><p><label>Waar geplaatst <select name="ssc_source">';
+        foreach (self::SOURCES as $k => $label) echo '<option value="' . esc_attr($k) . '"' . selected($v('source') ?: 'google', $k, false) . '>' . esc_html($label) . '</option>';
+        echo '</select></label></p>';
+        echo '<p><label>Maand en jaar <input type="month" name="ssc_month" value="' . esc_attr($v('month')) . '" placeholder="2026-12"></label></p>';
+        echo '<p><label>Productnummers, met komma ertussen <input name="ssc_products" value="' . esc_attr($v('products')) . '"></label></p>';
+        $chosen = explode(',', $v('categories'));
+        echo '<p>Eerst tonen bij:<br>';
+        foreach (get_terms(['taxonomy' => 'product_cat', 'hide_empty' => false]) ?: [] as $t) echo '<label style="margin-right:12px"><input type="checkbox" name="ssc_categories[]" value="' . esc_attr($t->slug) . '"' . checked(in_array($t->slug, $chosen, true), true, false) . '> ' . esc_html($t->name) . '</label>';
+        echo '</p><p><label><input type="checkbox" name="ssc_featured" value="1"' . checked($v('featured'), '1', false) . '> Uitgelicht op de homepage</label></p>';
+    }
+
+    public static function save(int $id): void {
+        if (!isset($_POST['ssc_review_nonce']) || !wp_verify_nonce(sanitize_key($_POST['ssc_review_nonce']), 'ssc_review') || !current_user_can('edit_post', $id) || wp_is_post_revision($id)) return;
+        self::store($id, wp_unslash($_POST));
+    }
+
+    public static function store(int $id, array $in): void {
+        $source = SSC_Module::text($in['ssc_source'] ?? '', 20);
+        $month = SSC_Module::text($in['ssc_month'] ?? '', 7);
+        update_post_meta($id, '_ssc_source', isset(self::SOURCES[$source]) ? $source : 'overig');
+        update_post_meta($id, '_ssc_month', preg_match('/^20\d\d-(0[1-9]|1[0-2])$/D', $month) ? $month : '');
+        update_post_meta($id, '_ssc_products', implode(',', array_filter(array_map('absint', explode(',', SSC_Module::text($in['ssc_products'] ?? '', 200))))));
+        update_post_meta($id, '_ssc_categories', implode(',', array_filter(array_map('sanitize_title', array_filter((array) ($in['ssc_categories'] ?? []), 'is_string')))));
+        update_post_meta($id, '_ssc_featured', empty($in['ssc_featured']) ? '' : '1');
+    }
+
+    public static function admin(): void {
+        echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=' . self::TYPE)) . '">Recensies bekijken en toevoegen</a></p>';
+        echo SSC_Module::form('review_score', '<label>Cijfer <input name="score" size="4" value="' . esc_attr((string) SSC_Store::setting('review_score')) . '"></label> <label>Aantal recensies <input name="count" type="number" size="6" value="' . esc_attr((string) SSC_Store::setting('review_count')) . '"></label>', 'Opslaan');
+    }
+
+    public static function boot(): void {
+        add_filter('ssc_defaults', fn($d) => $d + ['review_score' => '4.8', 'review_count' => 19]); // opgegeven door Justin, 28 dec 2026
+        add_action('init', function () {
+            $caps = array_fill_keys(['edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts'], 'manage_woocommerce');
+            register_post_type(self::TYPE, [
+                'labels' => ['name' => 'Recensies', 'singular_name' => 'Recensie', 'add_new_item' => 'Recensie toevoegen', 'edit_item' => 'Recensie bewerken'],
+                'public' => false, 'show_ui' => true, 'show_in_menu' => 'woocommerce', 'show_in_rest' => false,
+                'supports' => ['title', 'editor', 'page-attributes'], 'capabilities' => $caps, 'map_meta_cap' => false,
+                'register_meta_box_cb' => fn() => add_meta_box('ssc_review', 'Gegevens', [self::class, 'box'], self::TYPE, 'normal', 'high'),
+            ]);
+        });
+        add_action('save_post_' . self::TYPE, [self::class, 'save']);
+        SSC_Module::route('GET', '/reviews', fn() => self::all());
+        SSC_Module::section('Recensies', [self::class, 'admin']);
+        SSC_Module::action('review_score', function (array $p) {
+            $score = str_replace(',', '.', SSC_Module::text($p['score'] ?? '', 4));
+            if (!preg_match('/^[0-5](\.\d)?$/D', $score) || (float) $score > 5) throw new SSC_Error('ssc_score', 'Vul een cijfer in van 0 tot 5, met hooguit één cijfer achter de komma.', 400);
+            SSC_Store::save(['review_score' => $score, 'review_count' => absint($p['count'] ?? 0)]);
+            return 'Opgeslagen.';
+        });
+    }
+}
+
+SSC_Module::register('recensies', 'Recensies', [SSC_Reviews::class, 'boot']);

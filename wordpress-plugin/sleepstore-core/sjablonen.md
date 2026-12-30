@@ -42,3 +42,14 @@ Voorbeeld: 7547, "Je kunt hem ophalen in Hermitage Mall, Unit 54." of "We bezorg
 > Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {{1}}. Heb jij dit niet gedaan? Bel dan meteen 468 000.
 
 Voorbeeld: 1177. Geen knop.
+
+## 6. `sleepstore_weer_op_voorraad`, categorie Marketing
+
+> Goed nieuws: {{1}} is weer op voorraad. Je vroeg ons om een bericht zodra het binnen was.
+>
+> We houden niets vast tot je bestelt, dus wacht niet te lang als je het graag wilt hebben.
+
+Knop, website met variabel eind: tekst "Bekijk het product", adres `https://sleepstore.sr/{{1}}`
+
+Voorbeeld: "Memory Foam hoofdkussen", knop `product/memory-foam-hoofdkussen`. Dit bericht gaat één keer, alleen naar wie zich zelf
+voor dit product heeft aangemeld (module voorraadmelding). Reken op het tarief voor marketing, ongeveer 6 dollarcent per bericht.
