@@ -3,7 +3,8 @@
  * Gelijktijdige verzoeken over HTTP: limieten, codes, dubbele bestellingen en de webhook. Alleen lokaal; ruimt op.
  *   wp eval-file wp-content/plugins/sleepstore-core/tests/parallel-test.php
  * Nodig: een lokale webserver met meerdere processen op home_url() (bijvoorbeeld PHP_CLI_SERVER_WORKERS=12 php -S), en
- * SLEEPSTORE_WA_MODE 'fake'. WooCommerce staat de sleutel alleen toe over https; stuur lokaal X-TLS door als HTTPS=on.
+ * SLEEPSTORE_WA_MODE 'fake', plus zelfbedachte waarden voor SLEEPSTORE_CORE_SECRET (32 tekens) en SLEEPSTORE_WA_APP_SECRET.
+ * WooCommerce staat de sleutel alleen toe over https; stuur lokaal X-TLS door als HTTPS=on.
  */
 if (!defined('ABSPATH') || wp_get_environment_type() !== 'local' || wp_parse_url(home_url(), PHP_URL_HOST) !== 'localhost' || SSC_WhatsApp::mode() !== 'fake') exit("Alleen in een lokale proefwinkel met nepverzending.\n");
 
@@ -99,7 +100,7 @@ $ok('onbekend id', $resolve($id) == ['orderId' => null, 'busy' => false, 'custom
 $r = $all(array_fill(0, 8, $buy($id, ['customer_id' => $ids[0]])));
 $ok('één bestelling zonder mailadres', $codes($r) == ['201' => 1, '409 ssc_duplicate' => 7] && count($orders($id)) === 1, $codes($r));
 $o = $orders($id)[0] ?? null;
-$ok('bestelling hangt aan de klant', $o && (int) $o->get_customer_id() === $ids[0] && $o->get_total() === '48.00');
+$ok('bestelling hangt aan de klant', $o && (int) $o->get_customer_id() === $ids[0] && (float) $o->get_total() === 48.0);
 $ok('site vindt hem terug', $o && $resolve($id)['orderId'] === $o->get_id());
 $ok('klant met geldige sessie', $resolve($id, ['customer' => $ids[1], 'v' => (int) get_user_meta($ids[1], '_ssc_session_version', true) ?: 1])['customerId'] === $ids[1] && $resolve($id, ['customer' => $ids[1], 'v' => 99])['customerId'] === null);
 if ($o) { $o->set_status('cancelled'); $o->save(); }
