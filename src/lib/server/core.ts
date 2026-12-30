@@ -5,7 +5,7 @@ import { createHmac } from "node:crypto";
 import { getEnv, type ServerEnv } from "./env";
 
 export class CoreError extends Error {
-  constructor(public code: string, message: string, public status: number) {
+  constructor(public code: string, message: string, public status: number, public data: Record<string, unknown> = {}) {
     super(message);
   }
 }
@@ -49,7 +49,7 @@ export async function core<T>(method: "GET" | "POST", path: string, opts: { quer
   } catch {
     throw new CoreError("network", "We konden de winkel nu niet bereiken. Probeer het zo opnieuw.", 503);
   }
-  const data = (await res.json().catch(() => null)) as (T & { code?: string; message?: string }) | null;
-  if (!res.ok || data === null) throw new CoreError(data?.code ?? `http_${res.status}`, data?.message ?? "Er ging iets mis. Probeer het opnieuw.", res.status);
+  const data = (await res.json().catch(() => null)) as (T & { code?: string; message?: string; data?: Record<string, unknown> }) | null;
+  if (!res.ok || data === null) throw new CoreError(data?.code ?? `http_${res.status}`, data?.message ?? "Er ging iets mis. Probeer het opnieuw.", res.status, data?.data ?? {});
   return data;
 }

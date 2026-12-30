@@ -7,6 +7,8 @@ import { variantText } from "@/lib/catalog/format";
 import type { Product } from "@/lib/catalog/types";
 import { checkoutRequestSchema, type CheckoutInfo, type CheckoutRequest, type CheckoutResponse, type OrderSummary } from "@/lib/checkout-schema";
 import { RATES, allCurrencies, centsToDecimalString, parseUsdToCents } from "@/lib/money";
+import { normalizePhone } from "@/lib/phone";
+import type { CoreSession } from "./core";
 import { getEnv, wooConfigured, type ServerEnv } from "./env";
 import { summaryFromWooOrder } from "./order-view";
 import { createWooClient, getMeta, type WooClient, type WooOrder } from "./woo";
@@ -16,10 +18,20 @@ export interface CheckoutContext {
   userAgent?: string;
   fbp?: string;
   fbc?: string;
+  /** Ingelogde klant, uit de ondertekende cookie. SleepStore Core controleert of de sessie nog geldig is. */
+  session?: CoreSession | null;
+}
+/** Bestaat deze bestelpoging al, wordt hij nu aangemaakt, en bij welke klant hoort hij. */
+export interface Resolved {
+  orderId: number | null;
+  busy: boolean;
+  customerId: number | null;
 }
 export interface CheckoutDeps {
   env: ServerEnv;
   woo: WooClient;
+  resolve: (checkoutId: string, session?: CoreSession | null) => Promise<Resolved>;
+  wait: (ms: number) => Promise<void>;
   catalog: () => Promise<Product[]>;
   now: () => number;
   /** Alleen order ID's en codes loggen, nooit persoonsgegevens. */
@@ -31,7 +43,6 @@ type Line = CheckoutRequest["lines"][number];
 const MIN_FORM_MS = 3_000;
 const PICKUP_TITLE = "Ophalen in de winkel, Hermitage Mall Unit 54";
 const DELIVERY_NOTE = "Bezorging uitsluitend op zaterdag binnen Paramaribo. Adres handmatig controleren.";
-const INACTIVE = new Set(["cancelled", "failed", "refunded", "trash", "checkout-draft"]);
 const NOT_LIVE = "Online bestellen is op dit moment nog niet mogelijk. Bestel via WhatsApp of kom langs in onze winkel.";
 const UNCONFIRMED =
   "We konden je bestelling niet bevestigen. Betaal nog niets. Druk opnieuw op bestellen: je bestelling wordt niet dubbel geplaatst. Lukt het niet, neem dan contact op via WhatsApp.";
@@ -40,8 +51,8 @@ const UNAVAILABLE = "We konden je bestelling nu niet verwerken. Er is niets best
 const fail = (code: Exclude<CheckoutResponse, { ok: true }>["code"], message: string, extra: { fields?: Record<string, string>; newTotalCents?: number } = {}): CheckoutResponse => ({ ok: false, code, message, ...extra });
 const priceChanged = (newTotalCents: number) => fail("price_changed", "Het totaalbedrag is gewijzigd. Controleer het nieuwe bedrag en bevestig je bestelling opnieuw.", { newTotalCents });
 
-/** Live bestellen kan alleen met sleutels, een bezorgmethode en de expliciete schakelaar. */
-export const liveReady = (env: ServerEnv) => !env.demoMode && env.liveCheckoutEnabled && wooConfigured(env);
+/** Live bestellen kan alleen met sleutels, SleepStore Core (tegen dubbele bestellingen) en de expliciete schakelaar. */
+export const liveReady = (env: ServerEnv) => !env.demoMode && env.liveCheckoutEnabled && wooConfigured(env) && env.core.secret.length >= 32;
 
 function mergeLines(lines: Line[]): Line[] | null {
   const map = new Map<string, Line>();
@@ -72,6 +83,10 @@ function deps(partial: Partial<CheckoutDeps>): CheckoutDeps {
     env,
     woo: partial.woo ?? createWooClient(env),
     catalog: partial.catalog ?? (async () => (await import("@/lib/catalog/source")).getCatalog()),
+    resolve:
+      partial.resolve ??
+      (async (checkoutId, session) => (await import("./core")).core<Resolved>("POST", "/checkout/resolve", { env, body: { checkoutId, ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } })),
+    wait: partial.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
     now: partial.now ?? Date.now,
     log: partial.log ?? ((msg, data) => console.warn(`[checkout] ${msg}`, data ?? "")),
   };
@@ -136,11 +151,10 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
   let orderMayExist = false;
   try {
     // (a) Dezelfde checkoutId levert dezelfde order op (een tweede druk op de knop of een nieuwe poging na een fout).
-    // ponytail: twee exact gelijktijdige verzoeken kunnen allebei niets vinden. Upgrade: SleepStore Core dwingt
-    // _ssh_checkout_id uniek af bij het aanmaken.
-    const recent = await woo.findRecentOrdersByEmail(req.customer.email);
-    const existing = recent.find((o) => getMeta(o, "_ssh_checkout_id") === req.checkoutId && !INACTIVE.has(o.status));
-    if (existing) return await finalize(existing, parseUsdToCents(existing.total) ?? -1, d);
+    // SleepStore Core laat per checkoutId maar één order toe, ook bij gelijktijdige verzoeken.
+    const known = await settled(req.checkoutId, ctx.session, d);
+    if (known.busy) return fail("unavailable", UNCONFIRMED);
+    if (known.orderId) return await finishExisting(known.orderId, d);
 
     // (b) Voorraad en prijs per regel, rechtstreeks uit WooCommerce: die prijs is leidend.
     const priced: { line: Line; priceCents: number }[] = [];
@@ -174,6 +188,8 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
 
     // (e) Order aanmaken: onbetaald, bankoverschrijving, prijzen van WooCommerce zelf.
     const { customer: c, fulfilment: f } = req;
+    const normalized = normalizePhone(c.phone);
+    const phone = normalized ? `+${normalized.digits}` : c.phone;
     const address = f.method === "delivery" ? { address_1: f.street, address_2: f.district, city: "Paramaribo", country: "SR" } : {};
     const meta: { key: string; value: string }[] = [
       { key: "_ssh_checkout_id", value: req.checkoutId },
@@ -191,22 +207,50 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       for (const [key, value] of Object.entries(extra)) if (value) meta.push({ key, value });
     }
     orderMayExist = true;
-    const created = await woo.createOrder({
+    const payload = {
       status: "pending",
       payment_method: "bacs",
       payment_method_title: "Bankoverschrijving",
       set_paid: false,
-      billing: { first_name: c.firstName, last_name: c.lastName, phone: c.phone, email: c.email, ...address },
+      ...(known.customerId ? { customer_id: known.customerId } : {}),
+      billing: { first_name: c.firstName, last_name: c.lastName, phone, email: c.email, ...address },
       ...(f.method === "delivery" ? { shipping: { first_name: c.firstName, last_name: c.lastName, ...address }, customer_note: DELIVERY_NOTE } : {}),
       line_items: priced.map((p) => ({ product_id: p.line.productId, ...(p.line.variationId ? { variation_id: p.line.variationId } : {}), quantity: p.line.qty })),
       shipping_lines: [shippingLine],
       meta_data: meta,
-    });
+    };
+    let created: WooOrder;
+    try {
+      created = await woo.createOrder(payload);
+    } catch (e) {
+      // Geen antwoord, of een ander verzoek was eerder. Kijk wat er echt staat voor we iets tegen de klant zeggen.
+      const now = await settled(req.checkoutId, null, d);
+      if (now.orderId) return await finishExisting(now.orderId, d);
+      orderMayExist = now.busy;
+      throw e;
+    }
     return await finalize(created, req.expectedTotalCents, d);
   } catch (e) {
     d.log("Woo fout tijdens checkout", { error: e instanceof Error ? e.message : "onbekend", orderMayExist });
     return fail("unavailable", orderMayExist ? UNCONFIRMED : UNAVAILABLE);
   }
+}
+
+/** Wacht even als een ander verzoek deze bestelling net aan het aanmaken is. */
+async function settled(checkoutId: string, session: CoreSession | null | undefined, d: CheckoutDeps): Promise<Resolved> {
+  let r = await d.resolve(checkoutId, session);
+  for (let i = 0; r.busy && i < 8; i++) {
+    await d.wait(1000);
+    r = await d.resolve(checkoutId, session);
+  }
+  return r;
+}
+
+async function finishExisting(orderId: number, d: CheckoutDeps): Promise<CheckoutResponse> {
+  const order = await d.woo.getOrder(orderId);
+  if (!order) return fail("unavailable", UNCONFIRMED);
+  // Zelfde regel als bij het aanmaken: het totaal moet zijn wat de klant toen bevestigde.
+  return finalize(order, parseUsdToCents(getMeta(order, "_ssh_expected_total_usd") ?? order.total) ?? -1, d);
 }
 
 const sourceUrl = (url?: string) => (url && /^https:\/\/[^\s]+$/.test(url) ? url : SITE.url);

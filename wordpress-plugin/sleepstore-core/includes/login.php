@@ -105,9 +105,18 @@ final class SSC_Login {
 
     // Stappen
 
+    /** Code via WhatsApp kan pas als de bestaande nummers zijn ingelezen: anders wordt een vaste klant een nieuwe klant. */
+    public static function wa_ready(): bool {
+        return SSC_WhatsApp::mode() !== 'off' && get_option('ssc_backfill');
+    }
+
     public static function start_login(array $in): array {
         $o = ['visitor' => $in['visitor'] ?? null, 'ip' => $in['ip'] ?? null];
-        if (($in['channel'] ?? '') === 'wa') return self::start('wa', self::whatsapp_number((string) ($in['target'] ?? '')), $o);
+        if (($in['channel'] ?? '') === 'wa') {
+            $phone = self::whatsapp_number((string) ($in['target'] ?? ''));
+            if (!self::wa_ready()) throw new SSC_Error('ssc_send', 'Een code via WhatsApp lukt nu niet. Gebruik je e-mailadres.', 503);
+            return self::start('wa', $phone, $o);
+        }
         $mail = self::mail_address((string) ($in['target'] ?? ''));
         // Mail als extra bewijs bij een nummer dat al met een code is bevestigd.
         if (!empty($in['parent'])) $o['parent'] = self::verified((string) $in['parent'], 'wa')->id;
@@ -148,18 +157,18 @@ final class SSC_Login {
         $cutoff = strtotime('-' . max(1, (int) SSC_Store::setting('months')) . ' months');
         $h = self::history($phone);
 
-        // 1. Al eens bevestigd bij een account, en dit nummer is daar kort geleden nog gebruikt.
+        global $wpdb;
+        // 1. Een medewerker heeft dit nummer in de winkel aan een klant gekoppeld (7 dagen geldig, werkt pas met de code).
+        $staff = $wpdb->get_col($wpdb->prepare('SELECT user_id FROM ' . SSC_Store::t('customer') . ' WHERE staff_phone=%s AND staff_at>%d', $phone, time() - 7 * DAY_IN_SECONDS));
+        if (count($staff) === 1 && get_userdata((int) $staff[0])) return self::open($row, (int) $staff[0], $phone);
+
+        // 2. Al eens bevestigd bij een account, en dit nummer is daar kort geleden nog gebruikt.
         $owner = SSC_Store::owner($phone);
         if ($owner && get_userdata($owner)) {
             $used = max((int) SSC_Store::customer($owner)->phone_at, 0, ...array_column(array_filter($h, fn($r) => $r['live'] && $r['customer'] === $owner), 'created'));
             // Alleen bestellingen van na het bevestigen: oudere met dit nummer kunnen van een vorige eigenaar zijn.
             return $used > $cutoff ? self::open($row, $owner, $phone, (int) SSC_Store::customer($owner)->phone_since) : self::set_state($row, 'proof');
         }
-
-        // 2. Een medewerker heeft dit nummer in de winkel aan een klant gekoppeld (7 dagen geldig, werkt pas met de code).
-        global $wpdb;
-        $staff = $wpdb->get_col($wpdb->prepare('SELECT user_id FROM ' . SSC_Store::t('customer') . ' WHERE staff_phone=%s AND staff_at>%d', $phone, time() - 7 * DAY_IN_SECONDS));
-        if (count($staff) === 1 && get_userdata((int) $staff[0])) return self::open($row, (int) $staff[0], $phone);
 
         // 3. Nog niets bekend: een nieuwe klant.
         $users = array_values(array_unique(array_filter(array_merge(self::indexed_users($phone), array_column($h, 'customer')))));
@@ -169,15 +178,16 @@ final class SSC_Login {
         $emails = array_unique(array_filter(array_column($h, 'email')));
         $names = array_unique(array_filter(array_column($h, 'last')));
 
-        // 4. Precies één bestaand account dat er kort geleden zelf mee bestelde. Alleen accounts van vóór deze plugin: later
-        //    kan iemand een account maken met andermans nummer erin en wachten tot die inlogt.
+        // 4. Precies één bestaand account dat er kort geleden zelf mee bestelde. Alleen accounts van vóór deze plugin of met
+        //    een aankoop in de winkel: online kan iemand een account maken met andermans nummer erin en wachten tot die inlogt.
         if (count($users) === 1) {
             $u = get_userdata($users[0]);
             $c = $u ? new WC_Customer($u->ID) : null;
-            $own = (bool) array_filter($h, fn($r) => $r['live'] && $r['customer'] === ($u->ID ?? -1) && $r['created'] > $cutoff);
+            $own = array_filter($h, fn($r) => $r['live'] && $r['customer'] === ($u->ID ?? -1) && $r['created'] > $cutoff);
+            $trusted = $u && (strtotime($u->user_registered . ' UTC') < (int) get_option('ssc_since') || array_filter(array_column($own, 'kassa')));
             $mine = $c ? array_filter([strtolower($u->user_email), strtolower($c->get_billing_email())]) : [];
             $lasts = $c ? array_unique(array_filter([...$names, self::last_key($c->get_last_name() ?: $c->get_billing_last_name())])) : [];
-            if ($u && $own && strtotime($u->user_registered . ' UTC') < (int) get_option('ssc_since') && !SSC_Store::customer($u->ID)->phone && !array_diff($emails, $mine) && count($lasts) <= 1) {
+            if ($own && $trusted && !SSC_Store::customer($u->ID)->phone && !array_diff($emails, $mine) && count($lasts) <= 1) {
                 return self::open($row, $u->ID, $phone);
             }
         }
@@ -198,6 +208,7 @@ final class SSC_Login {
             $last = wc_get_orders(['billing_email' => $row->target, 'limit' => 1, 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order']);
             return $last ? $out + ['firstName' => $last[0]->get_billing_first_name(), 'lastName' => $last[0]->get_billing_last_name()] : $out;
         }
+        self::no_staff($u->ID);
         self::must_consume($row);
         self::mail_proven($u->ID);
         $c = SSC_Store::customer($u->ID);
@@ -233,6 +244,7 @@ final class SSC_Login {
         if ($hit['customer']) {
             $known = SSC_Store::customer($hit['customer'])->phone;
             if (!get_userdata($hit['customer']) || ($known && $known !== $phone)) throw $use_mail;
+            self::no_staff($hit['customer']);
             self::must_consume($row);
             self::attach_phone($hit['customer'], $phone, 'order');
             self::link_by_phone($hit['customer'], $phone);
@@ -271,7 +283,17 @@ final class SSC_Login {
 
     // Accounts
 
+    /** Beheerders en medewerkers loggen hier niet in: via een code zou iemand hun mailadres en zo de winkel kunnen overnemen. */
+    public static function is_staff(int $user_id): bool {
+        return user_can($user_id, 'edit_posts') || user_can($user_id, 'manage_woocommerce');
+    }
+
+    public static function no_staff(int $user_id): void {
+        if (self::is_staff($user_id)) throw new SSC_Error('ssc_staff', 'Dit is een account van de winkel zelf. Gebruik een gewoon klantaccount.', 403);
+    }
+
     private static function open(object $row, int $user_id, string $phone, int $since = 0): array {
+        self::no_staff($user_id);
         self::must_consume($row);
         self::attach_phone($user_id, $phone, 'code');
         self::link_by_phone($user_id, $phone, $since);
@@ -322,6 +344,8 @@ final class SSC_Login {
             if ($mine->phone !== $phone) SSC_Store::log('phone_verified', $phone, $user_id, $mine->phone ? "$how, was {$mine->phone}" : $how);
             return ['user' => $previous && $previous !== $user_id ? $previous : 0, 'old' => $mine->phone && $mine->phone !== $phone ? $mine->phone : ''];
         });
+        // Voor de kassa en WooCommerce, alleen als er nog niets stond.
+        if ((string) get_user_meta($user_id, 'billing_phone', true) === '') update_user_meta($user_id, 'billing_phone', SSC_Phone::display($phone));
         // Meldingen na het slot: een trage mail mag niemand tegenhouden.
         if ($lost['user']) self::notify_mail($lost['user'], 'Je WhatsApp nummer hoort niet meer bij je account', "Iemand heeft het nummer dat eindigt op " . substr($phone, -4) . " met een code bevestigd voor een ander account bij SleepStore. Je bestellingen en gegevens zijn niet zichtbaar voor die persoon.\n\nLog in met je e-mailadres om je nieuwe nummer toe te voegen.");
         if ($lost['old'] !== '') SSC_WhatsApp::deliver($lost['old'], 'phone_changed', [substr($phone, -4)]);
@@ -379,6 +403,7 @@ final class SSC_Login {
                 'last' => self::last_key((string) $o->get_billing_last_name()),
                 'created' => $o->get_date_created() ? $o->get_date_created()->getTimestamp() : 0,
                 'live' => !$o->has_status(['cancelled', 'failed']),
+                'kassa' => (bool) $o->get_meta('_sspos_order'),
             ];
         }
         return $out;
@@ -505,6 +530,8 @@ final class SSC_Login {
             SSC_Store::set_customer($u->ID, ['email_set' => time()]);
             SSC_Store::log('email_changed', '', $u->ID);
         }
+        // De ingelogde klant bewijst zelf zijn adres: hier hoeft niemand buitengesloten te worden, zie mail_proven.
+        delete_user_meta($u->ID, '_ssc_email_unproven');
         self::mail_proven($u->ID);
         $c = new WC_Customer($u->ID);
         $c->set_billing_email($row->target);

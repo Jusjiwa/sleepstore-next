@@ -9,7 +9,12 @@ export interface Me {
   firstName: string;
   lastName: string;
   email: string;
+  /** Het bevestigde nummer, of anders het nummer dat ooit is ingevuld. */
   phone: string;
+  verifiedPhone: string | null;
+  emailVerified: boolean;
+  waMarketing: boolean;
+  mailMarketing: boolean;
   address: { street: string; district: string };
 }
 export interface OrderListItem {

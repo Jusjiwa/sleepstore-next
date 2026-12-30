@@ -1,0 +1,70 @@
+# SleepStore Core
+
+De ene eigen plugin naast WooCommerce. De site praat ermee via `/wp-json/sleepstore/v1`, elk verzoek ondertekend.
+
+| Bestand | Wat |
+|---|---|
+| `sleepstore-core.php` | Start, routes, handtekening, Mijn account |
+| `includes/phone.php` | Eén schrijfwijze voor nummers; zelfde regels als `src/lib/phone.ts`, samen getest op `tests/phone-cases.json` |
+| `includes/store.php` | Eigen tabellen, instellingen, slot, index van nummers, opruimen |
+| `includes/login.php` | Inloggen met een code, bestaande klanten herkennen, nummer en mailadres wijzigen |
+| `includes/whatsapp.php` | Versturen via Meta, limieten, kosten, webhook |
+| `includes/checkout.php` | Hooguit één bestelling per checkout id |
+| `includes/admin.php` | WooCommerce, SleepStore: instellingen, kosten, nummers inlezen, nummer koppelen |
+| `modules/<naam>/module.php` | Losse onderdelen, worden vanzelf geladen; schakelaar via `SSC_Store::enabled('<naam>')` |
+
+## Instellen (wp-config.php, nooit in de repo)
+
+```php
+define('SLEEPSTORE_CORE_SECRET', '...');      // minstens 32 tekens, zelfde als bij de site
+define('SLEEPSTORE_WA_MODE', '');             // leeg = uit, 'live' = echt, 'fake' = alleen lokaal
+define('SLEEPSTORE_WA_TOKEN', '...');
+define('SLEEPSTORE_WA_PHONE_ID', '...');
+define('SLEEPSTORE_WA_APP_SECRET', '...');
+define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
+```
+
+Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
+
+## Aanzetten, in deze volgorde
+
+1. Plugin op staging, eerst met WhatsApp uit. Inloggen gaat dan met een code per mail.
+2. WooCommerce, SleepStore: proefronde. Dat telt alleen. Kloppen de aantallen, dan echt vullen.
+3. Sjablonen goedgekeurd, sleutels ingevuld, `SLEEPSTORE_WA_MODE` op `live`, zelf een code aanvragen.
+4. Bestelberichten één voor één aanzetten. Pas als die werken mag het mailadres bij afrekenen vrij worden.
+
+Zolang stap 2 niet is gedaan, stuurt de plugin geen codes via WhatsApp: vaste klanten zouden dan niet herkend worden.
+
+## Hoe een nummer bij een klant komt
+
+Het vaste kenmerk is het klantnummer van WooCommerce. Een nummer is pas bevestigd na een code, en hoort bij hooguit één
+account. `billing_phone` wordt nooit overschreven, behalve als de klant zelf zijn nummer wijzigt (oude waarde in `_ssc_phone_before`).
+
+| Situatie na een goede code | Wat er gebeurt |
+|---|---|
+| Eerder bevestigd en in 6 maanden gebruikt | Ingelogd |
+| Door de winkel gekoppeld, hooguit 7 dagen geleden | Ingelogd |
+| Eén account, zelf besteld in 6 maanden, nergens een andere naam of mail | Ingelogd |
+| Alleen gastbestellingen van één persoon, kort geleden | Vraagt de naam; klopt de achternaam, dan komen de bestellingen mee |
+| Langer stil, gedeeld, of iets wat niet past | Eén keer extra bewijs: code per mail of een oud bestelnummer |
+| Onbekend | Vraagt de naam, nieuw account |
+
+Bij extra bewijs krijgt de site alleen `proof` terug, geen naam of andere hint. Wie het bewijs niet heeft, kan een nieuw
+account maken; de oude bestellingen blijven dan bij het oude account. Accounts van medewerkers kunnen hier niet inloggen.
+
+## Routes voor inloggen
+
+`GET /auth/methods`, `POST /auth/start`, `/auth/verify`, `/auth/order`, `/auth/complete`, `/me/phone/start`,
+`/me/phone/confirm`, `/me/email/start`, `/me/email/confirm`, `/checkout/resolve`. De browser gebruikt alleen
+`POST /api/account/login` van de site; de stappen staan in `src/lib/server/login.ts`.
+
+## Testen
+
+```bash
+php tests/phone-test.php                       # nummers, zonder WordPress
+wp eval-file .../tests/login-test.php          # alle inlogsituaties
+wp eval-file .../tests/parallel-test.php       # gelijktijdige verzoeken
+```
+
+De laatste twee draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
+fake). `login-test.php` **wist daar alle klanten en bestellingen**.

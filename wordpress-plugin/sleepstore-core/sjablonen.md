@@ -1,0 +1,44 @@
+# Sjablonen voor WhatsApp
+
+Deze teksten moeten bij Meta worden aangemeld en goedgekeurd voordat er echt iets verstuurd kan worden. Taal: Nederlands
+(`nl`). De naam moet precies zo zijn als hieronder. `{{1}}` en `{{2}}` vult de plugin in.
+
+In geen enkel bericht staat een naam of adres: met een typefout in het nummer komt het bij een vreemde aan.
+
+## 1. `sleepstore_inlogcode`, categorie Authentication
+
+Meta bepaalt de tekst zelf. Kies bij het aanmaken:
+
+- Beveiligingsadvies aan ("Deel deze code niet met anderen").
+- Vervaltijd aan: 10 minuten.
+- Knop: code kopiëren.
+
+## 2. `sleepstore_bestelling_ontvangen`, categorie Utility
+
+> We hebben je bestelling {{1}} ontvangen. Hij is nog niet betaald.
+>
+> Te betalen: {{2}}. Zet het bestelnummer in de omschrijving van je overboeking.
+>
+> Je bestelling is definitief zodra je betaling binnen is.
+
+Knop, website met variabel eind: tekst "Bekijk hoe je betaalt", adres `https://sleepstore.sr/bestelling/{{1}}`
+
+Voorbeeld: 7547, "SRD 1.482 of USD 38,00 of EUR 35", knop `7547?key=wc_order_voorbeeld`
+
+## 3. `sleepstore_betaling_ontvangen`, categorie Utility
+
+> Je betaling voor bestelling {{1}} is binnen. Dank je wel. We maken je bestelling klaar en sturen je een bericht zodra hij zover is.
+
+Knop: tekst "Bekijk je bestelling", adres `https://sleepstore.sr/bestelling/{{1}}`
+
+## 4. `sleepstore_bestelling_klaar`, categorie Utility
+
+> Je bestelling {{1}} is klaar. {{2}} Vragen? Bel 468 000.
+
+Voorbeeld: 7547, "Je kunt hem ophalen in Hermitage Mall, Unit 54." of "We bezorgen hem zaterdag." Geen knop.
+
+## 5. `sleepstore_nummer_gewijzigd`, categorie Utility
+
+> Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {{1}}. Heb jij dit niet gedaan? Bel dan meteen 468 000.
+
+Voorbeeld: 1177. Geen knop.

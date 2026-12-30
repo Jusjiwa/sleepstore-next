@@ -129,11 +129,6 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
       }
       return { methodId: m.method_id, instanceId: m.instance_id, title: m.title, enabled: m.enabled, costCents, totalCents };
     },
-    findRecentOrdersByEmail(email: string, minutes = 30) {
-      const after = new Date(Date.now() - minutes * 60_000).toISOString();
-      const q = new URLSearchParams({ search: email, after, per_page: "20" });
-      return call<WooOrder[]>("GET", `/orders?${q}`) as Promise<WooOrder[]>;
-    },
     async listPaidCandidates(days = 14) {
       const after = new Date(Date.now() - days * 86_400_000).toISOString();
       const all: WooOrder[] = [];

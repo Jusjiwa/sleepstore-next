@@ -69,10 +69,14 @@ final class SSC_WhatsApp {
         return gmmktime(0, 0, 0, (int) gmdate('n', $local), $what === 'month' ? 1 : (int) gmdate('j', $local), (int) gmdate('Y', $local)) + 3 * HOUR_IN_SECONDS;
     }
 
-    /** Kosten van deze maand in dollars. Niet aangenomen (error) of niet bezorgd (failed) rekent Meta niet. */
-    public static function month_usd(): float {
+    /** Kosten van deze maand in miljoensten. Niet aangenomen (error) of niet bezorgd (failed) rekent Meta niet. */
+    private static function month_cost(): int {
         global $wpdb;
-        return (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(SUM(cost),0) FROM ' . SSC_Store::t('message') . " WHERE channel='wa' AND created>=%d AND status NOT IN ('error','failed')", self::start_of('month'))) / 1e6;
+        return (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(SUM(cost),0) FROM ' . SSC_Store::t('message') . " WHERE channel='wa' AND created>=%d AND status NOT IN ('error','failed')", self::start_of('month')));
+    }
+
+    public static function month_usd(): float {
+        return self::month_cost() / 1e6;
     }
 
     /** Aantallen en kosten per soort bericht, deze maand. */
@@ -82,7 +86,7 @@ final class SSC_WhatsApp {
     }
 
     private static function within_budget(string $phone, string $kind = 'code'): bool {
-        return self::month_usd() + self::cost($phone, $kind) / 1e6 <= (float) SSC_Store::setting('month_usd');
+        return self::month_cost() + self::cost($phone, $kind) <= (int) round((float) SSC_Store::setting('month_usd') * 1e6);
     }
 
     /**
@@ -258,6 +262,9 @@ final class SSC_WhatsApp {
         };
         add_action('woocommerce_order_status_processing', $paid);
         add_action('woocommerce_order_status_completed', $paid);
+        // Knop bij de bestelling in WooCommerce.
+        add_filter('woocommerce_order_actions', fn($actions) => self::mode() !== 'off' && in_array('order_ready', (array) SSC_Store::setting('send'), true) ? $actions + ['ssc_order_ready' => 'WhatsApp: bestelling klaar of onderweg'] : $actions);
+        add_action('woocommerce_order_action_ssc_order_ready', fn($o) => self::queue_order($o->get_id(), 'order_ready'));
     }
 
     // Webhook van Meta: bezorgstatus. Aanmelden met GET, meldingen met POST en een handtekening over de ruwe body.

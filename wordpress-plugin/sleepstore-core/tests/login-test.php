@@ -1,10 +1,11 @@
 <?php
 /**
- * Loopt alle inlogsituaties na in een echte WordPress met WooCommerce. Alleen lokaal, en alles wordt weer opgeruimd:
+ * Loopt alle inlogsituaties na in een echte WordPress met WooCommerce.
+ * WIST ALLE KLANTEN EN BESTELLINGEN van die winkel; daarom alleen op localhost:
  *   wp eval-file wp-content/plugins/sleepstore-core/tests/login-test.php
  * Nodig in wp-config.php: WP_ENVIRONMENT_TYPE 'local' en SLEEPSTORE_WA_MODE 'fake'. Er gaat niets naar WhatsApp of mail.
  */
-if (!defined('ABSPATH') || wp_get_environment_type() !== 'local' || SSC_WhatsApp::mode() !== 'fake') exit("Alleen in een lokale proefwinkel met nepverzending.\n");
+if (!defined('ABSPATH') || wp_get_environment_type() !== 'local' || wp_parse_url(home_url(), PHP_URL_HOST) !== 'localhost' || SSC_WhatsApp::mode() !== 'fake') exit("Alleen in een lokale proefwinkel met nepverzending.\n");
 
 $bad = 0; $good = 0;
 $GLOBALS['box'] = [];
@@ -29,6 +30,7 @@ $reset = function () use ($wpdb) {
 $reset();
 $since = get_option('ssc_since');
 update_option('ssc_since', time() - DAY_IN_SECONDS);
+delete_option('ssc_backfill');
 $old = gmdate('Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS);
 $n = 0;
 $user = function (string $mail, string $phone, string $first = 'Anil', string $last = 'Ramdin', bool $before = true) use (&$n, $old) {
@@ -60,6 +62,9 @@ $mail = function (string $to, string $parent = '') use ($last_code, $later) {
     return [$s['token'], SSC_Login::verify($s['token'], $last_code($to))];
 };
 $error = function (callable $fn): string { try { $fn(); return ''; } catch (SSC_Error $e) { return $e->slug; } };
+
+$ok('zonder ingelezen nummers geen code via WhatsApp', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811100'])) === 'ssc_send');
+update_option('ssc_backfill', time());
 
 // 1. Direct open: account van vroeger, eigen recente bestelling, nummer in een andere schrijfwijze.
 $u = $user('een@voorbeeld.test', '(+597) 881-1101');
@@ -152,6 +157,23 @@ $ok('koppeling van de winkel bevestigt nog niets', !SSC_Store::customer($u)->pho
 [, $r] = $wa('8811109');
 $ok('met de code wel', $r['customerId'] === $u && SSC_Store::owner('5978811109') === $u);
 
+SSC_Store::set_customer($new, ['phone_at' => time() - 300 * DAY_IN_SECONDS]);
+$v = $user('', '', 'Neef', 'Kartosen'); SSC_Login::staff_link($v, '8811103', 1);
+[, $r2] = $wa('8811103');
+$ok('winkel gaat voor op een stil account', $r2['customerId'] === $v && !SSC_Store::customer($new)->phone);
+
+// 9b. Klant uit de kassa, van na de installatie: direct open. En nooit een account van de winkel zelf.
+$k = $user('', '8811160', 'Kas', 'Klant', false); $o = $order($k, '8811160', '', 20, 'Klant');
+[, $r2] = $wa('8811160');
+$ok('nieuw account met alleen online bestelling: bewijs', $r2 === ['status' => 'proof']);
+$x = wc_get_order($o); $x->update_meta_data('_sspos_order', '1'); $x->save();
+[, $r2] = $wa('8811160');
+$ok('aankoop in de winkel: direct open', ($r2['customerId'] ?? 0) === $k);
+$boss = $user('baas@voorbeeld.test', '8811161', 'Baas', 'Baas'); (new WP_User($boss))->set_role('shop_manager'); $o = $order($boss, '8811161', 'baas@voorbeeld.test', 5, 'Baas');
+$ok('winkelaccount niet met een code op het nummer', $error(fn() => $wa('8811161')) === 'ssc_staff');
+$ok('en niet per mail', $error(fn() => $mail('baas@voorbeeld.test')) === 'ssc_staff');
+wp_delete_user($boss);
+
 // 10. Nummer wijzigen.
 $later();
 $x = SSC_Login::phone_start(get_userdata($u), ['phone' => '8811110']);
@@ -172,6 +194,9 @@ $ok('mailadres bevestigd', get_userdata($u)->user_email === 'oma@voorbeeld.test'
 $ok('vers mailadres mag het nummer niet wijzigen', $error(fn() => SSC_Login::phone_start(get_userdata($u), ['phone' => '8811111', 'via' => 'mail'])) === 'ssc_mail_new');
 [$t] = $wa('8811112'); [, $r] = $mail('oma@voorbeeld.test', $t);
 $ok('ook niet via inloggen', $r['customerId'] === $u && SSC_Store::customer($u)->phone === '5978811110');
+$x = $user('zelf@voorbeeld.test', '', 'Zelf', 'Klant', false); update_user_meta($x, '_ssc_email_unproven', 1); SSC_Login::attach_phone($x, '5978811170', 'new'); $later();
+$s = SSC_Login::mail_start(get_userdata($x), ['email' => 'zelf@voorbeeld.test']); SSC_Login::mail_confirm(get_userdata($x), ['token' => $s['token'], 'code' => $last_code('zelf@voorbeeld.test')]);
+$ok('eigen adres bevestigen houdt nummer en wachtwoord', SSC_Store::customer($x)->phone === '5978811170' && wp_check_password('geheim123', get_userdata($x)->user_pass, $x));
 $x = $user('bezet@voorbeeld.test', ''); $later(); $s = SSC_Login::mail_start(get_userdata($u), ['email' => 'bezet@voorbeeld.test']);
 $ok('mailadres van een ander account', $error(fn() => SSC_Login::mail_confirm(get_userdata($u), ['token' => $s['token'], 'code' => $last_code('bezet@voorbeeld.test')])) === 'ssc_exists');
 

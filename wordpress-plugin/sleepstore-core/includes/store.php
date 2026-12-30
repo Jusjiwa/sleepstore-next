@@ -281,6 +281,7 @@ final class SSC_Store {
         self::run('DELETE FROM ' . self::t('challenge') . ' WHERE created<%d', $now - 2 * DAY_IN_SECONDS);
         self::run('DELETE FROM ' . self::t('checkout') . ' WHERE created<%d', $now - 30 * DAY_IN_SECONDS);
         self::run('DELETE FROM ' . self::t('log') . " WHERE type='order_proof' AND created<%d", $now - 31 * DAY_IN_SECONDS);
+        self::run('UPDATE ' . self::t('log') . " SET subject='', note='' WHERE created<%d AND subject<>''", $now - 365 * DAY_IN_SECONDS);
         self::run('UPDATE ' . self::t('message') . " SET target='', visitor=NULL, ip=NULL WHERE created<%d AND target<>''", $now - 30 * DAY_IN_SECONDS);
     }
 }
