@@ -108,7 +108,7 @@ final class SSC_Messages {
         }
         SSC_Module::split('Limieten', 'Beschermt tegen misbruik en een hoge rekening.');
         $html = '';
-        foreach (self::LIMITS as $k => [$label, $step]) $html .= '<label class="naast">' . esc_html($label) . ' <input name="' . $k . '" type="number" min="0" step="' . $step . '" value="' . esc_attr((string) SSC_Store::setting($k)) . '"></label>';
+        foreach (self::LIMITS as $k => [$label, $step]) $html .= '<label class="naast">' . esc_html($label) . ' <input name="' . $k . '" type="number" min="' . ($step < 1 ? 0 : 1) . '" step="' . $step . '" value="' . esc_attr((string) SSC_Store::setting($k)) . '"></label>';
         echo SSC_Module::form('limits', $html, 'Opslaan', true);
     }
 
@@ -137,9 +137,11 @@ final class SSC_Messages {
 
     public static function save_limits(array $in): string {
         $save = [];
-        foreach (self::LIMITS as $key => [, $step]) {
+        foreach (self::LIMITS as $key => [$label, $step]) {
             $v = str_replace(',', '.', (string) (is_scalar($in[$key] ?? null) ? $in[$key] : ''));
             if (!is_numeric($v) || $v < 0) throw new SSC_Error('ssc_field', 'Vul bij elke limiet een getal in.');
+            // Nul codes zou iedereen buitensluiten, ook per mail. Alleen de maandlimiet mag op nul.
+            if ($step >= 1 && $v < 1) throw new SSC_Error('ssc_field', "Vul minstens 1 in bij: $label.");
             $save[$key] = $step < 1 ? round((float) $v, 2) : (int) $v;
         }
         SSC_Store::save($save);
@@ -155,7 +157,7 @@ final class SSC_Messages {
         $list = [];
         if ($site && $o->has_status(['pending', 'on-hold'])) $list['order_received'] = 'Hoe je betaalt';
         if ($site && $o->is_paid() && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
-        if (!$o->has_status(['cancelled', 'refunded', 'failed', 'trash', 'checkout-draft'])) $list['order_ready'] = 'Klaar of onderweg';
+        if (SSC_WhatsApp::fulfilment($o) !== '' && !$o->has_status(['cancelled', 'refunded', 'failed', 'trash', 'checkout-draft'])) $list['order_ready'] = 'Klaar of onderweg';
         if (function_exists('wcpdf_get_document') && $o->is_paid()) $list['invoice'] = 'Factuur als PDF';
         if (SSC_Store::enabled('recensies') && $o->has_status('completed')) $list['review_ask'] = 'Vraag om recensie';
         return $list;
@@ -192,7 +194,7 @@ final class SSC_Messages {
         $doc = null;
         if ($kind === 'invoice') {
             // Op de factuur staan naam en adres. Een typefout in het nummer mag die niet bij een vreemde brengen.
-            if (!self::confirmed($o, $phone) && empty($in['sure'])) throw new SSC_Error('ssc_sure', 'Kijk eerst het nummer na met de klant en vink dat aan. Op de factuur staan naam en adres.');
+            if (!self::confirmed($o, $phone) && ($in['sure'] ?? '') !== $phone) throw new SSC_Error('ssc_sure', 'Kijk eerst het nummer op de bestelling na met de klant en vink dat aan. Op de factuur staan naam en adres.');
             $doc = self::pdf($o);
         }
         if ($kind === 'review_ask' && (!self::confirmed($o, $phone) || !SSC_Store::customer($user)->wa_ok)) throw new SSC_Error('ssc_consent', 'Deze klant gaf geen toestemming voor dit soort berichten. Je kunt het wel zelf vragen, met de knop Open WhatsApp.');
@@ -252,8 +254,8 @@ final class SSC_Messages {
                 if ($off && $k === 'invoice') continue; // een PDF kan niet mee in een link
                 $html = '<p class="ssc-tekst">' . nl2br(esc_html(strtr(self::KINDS[$k][2], ['{1}' => self::content($o, $k)[0][0] ?? '', '{2}' => self::content($o, $k)[0][1] ?? '']))) . '</p>';
                 if (!$off) $html .= SSC_Module::form('message_send', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '">'
-                    . ($k === 'invoice' && !self::confirmed($o, $phone) ? '<label><input type="checkbox" name="sure" value="1" required> Ik heb het nummer nagekeken met de klant. Op de factuur staan naam en adres.</label>' : ''), 'Versturen', true);
-                if ($k !== 'invoice') $html .= '<p><a href="' . esc_url(self::by_hand($o, $k, $phone)) . '" target="_blank" rel="noopener">Open WhatsApp</a> en stuur het zelf, vanaf je eigen nummer.</p>';
+                    . ($k === 'invoice' && !self::confirmed($o, $phone) ? '<label><input type="checkbox" name="sure" value="' . $phone . '" required> Ik heb het nummer ' . esc_html(SSC_Phone::display($phone)) . ' nagekeken met de klant. Op de factuur staan naam en adres.</label>' : ''), 'Versturen', true);
+                if ($k !== 'invoice') $html .= '<p><a href="' . esc_attr(self::by_hand($o, $k, $phone)) . '" target="_blank" rel="noopener">Open WhatsApp</a> en stuur het zelf, vanaf je eigen nummer.</p>';
                 [$button, $pop] = SSC_Module::popup_parts($label, $label, $html, 'button');
                 echo $button;
                 $popups .= $pop;

@@ -9,15 +9,20 @@ if (!function_exists('wcpdf_get_document')) {
 }
 $u = T::customer();
 SSC_Store::set_customer($u, ['phone' => '5978680101', 'phone_at' => time()]);
-$make = function (string $phone, int $user, string $status, bool $site = true) { $o = new WC_Order(); $o->set_customer_id($user); $o->add_product(T::product('48'), 1); $o->set_billing_phone($phone); if ($site) $o->update_meta_data('_ssh_source', 'proef'); $o->calculate_totals(); $o->save(); $o->set_status($status); if (in_array($status, ['processing', 'completed'], true)) $o->set_date_paid(time()); $o->save(); return $o; };
+$make = function (string $phone, int $user, string $status, bool $site = true) { $o = new WC_Order(); $o->set_customer_id($user); $o->add_product(T::product('48'), 1); $o->set_billing_phone($phone); if ($site) { $o->update_meta_data('_ssh_source', 'proef'); $o->update_meta_data('_ssh_fulfilment', 'pickup'); } $o->calculate_totals(); $o->save(); $o->set_status($status); if (in_array($status, ['processing', 'completed'], true)) $o->set_date_paid(time()); $o->save(); return $o; };
 $send = fn(WC_Order $o, string $kind, array $more = []) => SSC_Messages::send($more + ['order' => (string) $o->get_id(), 'kind' => $kind, 'key' => wp_generate_uuid4()]);
 
 // Wat er te kiezen is
 $new = $make('8680101', $u, 'on-hold'); $done = $make('8680101', $u, 'completed'); $shop = $make('8680101', $u, 'completed', false); $off = $make('8680101', $u, 'cancelled');
 T::same('onbetaald', ['order_received', 'order_ready'], array_keys(SSC_Messages::choices($new)));
 T::same('afgerond', ['order_paid', 'order_ready', 'invoice', 'review_ask'], array_keys(SSC_Messages::choices($done)));
-T::same('uit de winkel: geen link naar de nieuwe site', ['order_ready', 'invoice', 'review_ask'], array_keys(SSC_Messages::choices($shop)));
+T::same('uit de winkel: geen link naar de nieuwe site, ophalen of bezorgen onbekend', ['invoice', 'review_ask'], array_keys(SSC_Messages::choices($shop)));
 T::same('geannuleerd', [], SSC_Messages::choices($off));
+
+// Bezorgen of ophalen: ook bij de december site en de gewone winkel
+$ship = function (string $method, string $meta = '') use ($make, $u) { $o = $make('8680101', $u, 'processing', false); if ($method) { $i = new WC_Order_Item_Shipping(); $i->set_method_id($method); $o->add_item($i); } if ($meta) $o->update_meta_data('_ssd_fulfilment', $meta); $o->save(); return wc_get_order($o->get_id()); };
+T::same('bezorgen of ophalen', ['delivery', 'pickup', 'delivery', ''], array_map(['SSC_WhatsApp', 'fulfilment'], [$ship('flat_rate'), $ship('local_pickup'), $ship('', 'delivery'), $ship('')]));
+T::ok('bezorgen in de tekst', str_contains(SSC_WhatsApp::order_params($ship('flat_rate'), 'order_ready')[0][1], 'bezorgen'));
 
 // Sturen en opnieuw sturen
 T::$sent = [];
@@ -40,7 +45,8 @@ $send($done, 'invoice');
 T::ok('PDF gaat mee', str_starts_with($doc['data'] ?? '', '%PDF') && str_ends_with($doc['name'], '.pdf'));
 $guest = $make('8680102', 0, 'processing');
 T::throws('nummer niet bevestigd: eerst nakijken', 'ssc_sure', fn() => $send($guest, 'invoice'));
-$send($guest, 'invoice', ['sure' => '1']);
+T::throws('nummer wijzigde na het nakijken', 'ssc_sure', fn() => $send($guest, 'invoice', ['sure' => '5978680199']));
+$send($guest, 'invoice', ['sure' => '5978680102']);
 $other = $make('8680101', T::customer(), 'processing');
 T::throws('nummer bevestigd door een ander telt niet', 'ssc_sure', fn() => $send($other, 'invoice'));
 $GLOBALS['ssc_pdf'] = '<html>fout'; $before = count(T::$sent);
@@ -62,7 +68,10 @@ add_filter('pre_http_request', $catch, 10, 3);
 T::same('id van Meta', '123456', $up->invoke(null, ['name' => "fac\"tuur\r\n1.pdf", 'data' => '%PDF-1']));
 T::ok('PDF in het verzoek, naam zonder rare tekens', str_ends_with($call[0], '/media') && str_contains($call[1]['body'], "\r\n\r\n%PDF-1\r\n--") && str_contains($call[1]['body'], 'filename="fac_tuur__1.pdf"'));
 $answer['response']['code'] = 400;
-T::same('Meta weigert: geen id', '', $up->invoke(null, ['name' => 'a.pdf', 'data' => '%PDF-1']));
+$answer['body'] = '{"error":{"code":190}}';
+T::same('Meta weigert de PDF', ['ok' => false, 'code' => 'http_4xx', 'meta' => 190], $up->invoke(null, ['name' => 'a.pdf', 'data' => '%PDF-1']));
+$answer['response']['code'] = 503;
+T::same('Meta even weg', 'network', $up->invoke(null, ['name' => 'a.pdf', 'data' => '%PDF-1'])['code']);
 remove_filter('pre_http_request', $catch, 10);
 
 // Blok bij de bestelling
@@ -71,7 +80,9 @@ $box = function (WC_Order $o) { remove_all_actions('admin_footer'); ob_start(); 
 T::ok('geen formulier in het formulier van WooCommerce', !str_contains($a, '<form') && substr_count($b, 'value="ssc_message_send"') === 4);
 T::ok('geschiedenis van deze bestelling', substr_count($a, '<li>') === 2 && !str_contains($a, 'Bestelling ontvangen'));
 [, $b] = $box($guest);
-T::ok('vinkje bij onbevestigd nummer', str_contains($b, 'name="sure"') && str_contains($b, 'https://wa.me/5978680102?text='));
+T::ok('vinkje bij onbevestigd nummer', str_contains($b, 'name="sure"') && str_contains($b, '+5978680102 nagekeken') && str_contains($b, 'https://wa.me/5978680102?text='));
+[, $b] = $box($new);
+T::ok('regeleinden blijven in de link', str_contains($b, '%0A%0ATe%20betalen') && str_contains($b, '%0A%0Ahttps%3A%2F%2F'));
 
 // Schakelaars, namen en limieten
 SSC_Messages::save_switch(['send' => ['order_paid', 'review_ask', 'code', 'verzonnen']]);
@@ -82,6 +93,10 @@ T::same('eigen naam', ['sleepstore_factuur_2', 'sleepstore_factuur'], [SSC_Whats
 SSC_Messages::save_name(['kind' => 'invoice', 'name' => '']);
 T::same('leeg is weer standaard', 'sleepstore_factuur', SSC_WhatsApp::template_name('invoice'));
 T::throws('limiet zonder getal', 'ssc_field', fn() => SSC_Messages::save_limits(['month_usd' => 'veel']));
+$lim = array_fill_keys(array_keys(SSC_Messages::LIMITS), '5');
+T::throws('nul codes per uur', 'ssc_field', fn() => SSC_Messages::save_limits(['code_hour' => '0'] + $lim));
+$was = get_option('ssc_settings'); SSC_Messages::save_limits(['month_usd' => '0'] + $lim);
+T::same('maandlimiet mag nul zijn', 0.0, (float) SSC_Store::setting('month_usd')); update_option('ssc_settings', $was);
 foreach (array_keys(SSC_Messages::KINDS) as $k) T::ok("sjabloon bestaat: $k", SSC_WhatsApp::template_name($k) !== '');
 
 // Aantallen

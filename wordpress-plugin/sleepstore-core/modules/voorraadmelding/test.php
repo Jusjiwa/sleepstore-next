@@ -84,10 +84,17 @@ T::same('vergeten', '1 aanmeldingen verwijderd.', SSC_Alerts::forget('+324701234
 foreach ([['2026-12-30T14:00Z', '2026-12-30T14:00Z'], ['2026-12-30T03:00Z', '2026-12-30T11:00Z'], ['2026-12-30T01:00Z', '2026-12-30T11:00Z'], ['2026-12-31T00:00Z', '2026-12-31T11:00Z'], ['2026-12-30T10:59Z', '2026-12-30T11:00Z'], ['2026-12-30T23:59Z', '2026-12-30T23:59Z']] as [$x, $y]) T::same("overdag $x", gmdate('c', strtotime($y)), gmdate('c', SSC_Alerts::daytime(strtotime($x))));
 
 // December lijst
+delete_option('ssc_leads_last');
 $leads = $wpdb->prefix . 'sleepstore_leads';
 $wpdb->query("CREATE TABLE IF NOT EXISTS $leads (id bigint AUTO_INCREMENT PRIMARY KEY, first_name varchar(80), phone varchar(20), product_sku varchar(64), consent_text text, status varchar(20), created_at datetime)");
 $sell->set_sku('ORTHI'); $sell->set_stock_status('outofstock'); $sell->save();
 $wpdb->query("INSERT INTO $leads (first_name,phone,product_sku,consent_text,status,created_at) VALUES ('A','+5978709999','ORTHI','ok','active','2026-12-01 10:00:00'),('B','+5978709998','WEG','ok','active','2026-12-01 10:00:00'),('C','+5978709997','ORTHI','ok','unsubscribed','2026-12-01 10:00:00')");
-T::ok('overnemen', str_starts_with(SSC_Alerts::import_leads(), '1 overgenomen, 1 overgeslagen'));
-T::ok('nog eens doet niets', str_starts_with(SSC_Alerts::import_leads(), '0 overgenomen'));
+T::ok('overnemen', str_starts_with(SSC_Alerts::import_leads(), '1 nieuw overgenomen, 1 overgeslagen'));
+T::ok('nog eens doet niets', str_starts_with(SSC_Alerts::import_leads(), '0 nieuw overgenomen'));
+(new ReflectionMethod('SSC_WhatsApp', 'apply_stop'))->invoke(null, ['from' => '5978709999', 'text' => ['body' => 'STOP']]);
+$wpdb->query("INSERT INTO $leads (first_name,phone,product_sku,consent_text,status,created_at) VALUES ('A','+5978709999','ORTHI','ok','active','2026-12-02 10:00:00'),('D','+5978709996','ORTHI','ok','active','2026-12-02 10:00:00')");
+T::ok('na STOP komt het nummer niet terug, een nieuwe klant wel', str_starts_with(SSC_Alerts::import_leads(), '1 nieuw overgenomen, 1 overgeslagen'));
+delete_option('ssc_leads_last');
+T::ok('ook niet als alles opnieuw wordt gelezen', str_starts_with(SSC_Alerts::import_leads(), '0 nieuw overgenomen'));
+delete_option('ssc_leads_last');
 $wpdb->query("DROP TABLE $leads");

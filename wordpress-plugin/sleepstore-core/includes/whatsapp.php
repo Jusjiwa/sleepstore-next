@@ -164,7 +164,7 @@ final class SSC_WhatsApp {
         $components = [];
         if ($doc) {
             $media = self::upload($doc);
-            if (!$media) return ['ok' => false, 'code' => 'network'];
+            if (is_array($media)) return $media;
             $components[] = ['type' => 'header', 'parameters' => [['type' => 'document', 'document' => ['id' => $media, 'filename' => $doc['name']]]]];
         }
         if ($params) $components[] = ['type' => 'body', 'parameters' => array_map($text, array_values($params))];
@@ -195,8 +195,8 @@ final class SSC_WhatsApp {
         return 'https://graph.facebook.com/' . (self::conf('SLEEPSTORE_WA_VERSION') ?: self::GRAPH_VERSION) . '/' . self::conf('SLEEPSTORE_WA_PHONE_ID') . "/$what";
     }
 
-    /** Zet een PDF bij Meta klaar en geeft het id. Zo komt er nooit een openbare link naar een factuur. */
-    private static function upload(array $doc): string {
+    /** Zet een PDF bij Meta klaar en geeft het id, of de fout zoals send_template. Zo komt er nooit een openbare link naar een factuur. */
+    private static function upload(array $doc): string|array {
         $b = wp_generate_password(24, false);
         $name = preg_replace('/[^A-Za-z0-9._-]/', '_', $doc['name']);
         $res = wp_remote_post(self::url('media'), [
@@ -206,12 +206,12 @@ final class SSC_WhatsApp {
             'body' => "--$b\r\nContent-Disposition: form-data; name=\"messaging_product\"\r\n\r\nwhatsapp\r\n--$b\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\napplication/pdf\r\n"
                 . "--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$name\"\r\nContent-Type: application/pdf\r\n\r\n{$doc['data']}\r\n--$b--\r\n",
         ]);
-        $id = is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200 ? '' : (json_decode((string) wp_remote_retrieve_body($res), true)['id'] ?? '');
-        if (!is_string($id) || !ctype_digit($id)) {
-            error_log('[sleepstore-core] whatsapp pdf http ' . (int) wp_remote_retrieve_response_code($res));
-            return '';
-        }
-        return $id;
+        $status = (int) wp_remote_retrieve_response_code($res);
+        $body = is_wp_error($res) ? null : json_decode((string) wp_remote_retrieve_body($res), true);
+        if ($status === 200 && is_string($body['id'] ?? null) && ctype_digit($body['id'])) return $body['id'];
+        $meta = is_int($body['error']['code'] ?? null) ? $body['error']['code'] : 0;
+        error_log("[sleepstore-core] whatsapp pdf http $status meta $meta");
+        return ['ok' => false, 'code' => $status >= 400 && $status < 500 && $status !== 429 ? 'http_4xx' : 'network', 'meta' => $meta];
     }
 
     /**
@@ -267,6 +267,13 @@ final class SSC_WhatsApp {
         if ($result === 'retry' && $attempt < 4) self::queue_order($order_id, $kind, 300 * $attempt * $attempt, $attempt + 1);
     }
 
+    /** 'delivery', 'pickup' of leeg als dat niet uit de bestelling blijkt. Ook voor de december site en de gewone winkel. */
+    public static function fulfilment(WC_Order $o): string {
+        foreach (['_ssh_fulfilment', '_ssd_fulfilment'] as $k) if (in_array($o->get_meta($k), ['delivery', 'pickup'], true)) return $o->get_meta($k);
+        foreach ($o->get_shipping_methods() as $s) return in_array($s->get_method_id(), ['local_pickup', 'pickup_location'], true) ? 'pickup' : ($s->get_method_id() ? 'delivery' : '');
+        return '';
+    }
+
     /** Variabelen per sjabloon. Nooit een naam of adres: een typefout in het nummer stuurt het bericht naar een vreemde. */
     public static function order_params(WC_Order $o, string $kind): array {
         $number = self::param((string) $o->get_order_number(), 20);
@@ -282,8 +289,7 @@ final class SSC_WhatsApp {
             return [[$number, self::param(implode(' of ', $amounts), 80)], $link];
         }
         if ($kind === 'order_ready') {
-            $delivery = $o->get_meta('_ssh_fulfilment') === 'delivery';
-            return [[$number, $delivery ? 'We bezorgen hem zaterdag.' : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.'], null];
+            return [[$number, self::fulfilment($o) === 'delivery' ? 'We bezorgen hem zaterdag.' : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.'], null];
         }
         return [[$number], $link];
     }
@@ -340,6 +346,7 @@ final class SSC_WhatsApp {
         if (!ctype_digit($from) || !is_string($text) || !preg_match('/^\W*stop(\s+a\.?u\.?b\.?)?\W*$/iu', $text)) return;
         do_action('ssc_stop', $from);
         $user = SSC_Store::owner($from);
+        SSC_Store::log('wa_stop', $from, $user);
         if ($user) SSC_Login::consent($user, ['waMarketing' => false]);
     }
 

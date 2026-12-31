@@ -158,11 +158,15 @@ final class SSC_Alerts {
         $leads = $wpdb->prefix . 'sleepstore_leads';
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($leads))) !== $leads) throw new SSC_Error('ssc_leads', 'De lijst van de december site is hier niet gevonden.', 404);
         $new = $skip = 0;
-        foreach ($wpdb->get_results("SELECT * FROM $leads WHERE status='active' ORDER BY id") as $l) {
+        // Elke aanmelding hooguit één keer overnemen: wie daarna STOP stuurde of is verwijderd, komt niet terug.
+        $last = (int) get_option('ssc_leads_last');
+        foreach ($wpdb->get_results($wpdb->prepare("SELECT * FROM $leads WHERE status='active' AND id>%d ORDER BY id", $last)) as $l) {
+            $last = (int) $l->id;
             $phone = SSC_Phone::normalize((string) $l->phone);
             $id = (int) wc_get_product_id_by_sku($l->product_sku);
             $p = $id ? wc_get_product($id) : null;
-            if (!$phone || !$phone['whatsapp'] || !$p) {
+            $stop = $phone && $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . SSC_Store::t('log') . " WHERE type='wa_stop' AND subject=%s LIMIT 1", $phone['digits']));
+            if (!$phone || !$phone['whatsapp'] || !$p || $stop) {
                 $skip++;
                 continue;
             }
@@ -170,7 +174,8 @@ final class SSC_Alerts {
                 $p->get_parent_id() ?: $id, $p->get_parent_id() ? $id : 0, $phone['digits'], $l->consent_text, strtotime($l->created_at . ' UTC'));
             $n ? $new++ : $skip++;
         }
-        return "$new overgenomen, $skip overgeslagen (stonden er al, of nummer of product onbekend).";
+        update_option('ssc_leads_last', $last, false);
+        return "$new nieuw overgenomen, $skip overgeslagen (stonden er al, stuurden STOP, of nummer of product onbekend).";
     }
 
     // Beheer
