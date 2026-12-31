@@ -49,14 +49,15 @@ account. `billing_phone` wordt nooit overschreven, behalve als de klant zelf zij
 |---|---|
 | Eerder bevestigd en in 6 maanden gebruikt | Ingelogd |
 | Door de winkel gekoppeld, hooguit 7 dagen geleden | Ingelogd |
-| Eén account, zelf besteld in 6 maanden, nergens een andere naam of mail | Ingelogd |
+| Eén account, zelf besteld in 6 maanden, nergens een andere naam, mail of ander nummer | Ingelogd |
 | Alleen gastbestellingen van één persoon, hoe lang geleden ook | Vraagt de naam; klopt de achternaam, dan komen de bestellingen mee. Eén kans per nummer |
 | Account dat langer stil was, gedeeld nummer, of iets wat niet past | Eén keer extra bewijs: code per mail of een oud bestelnummer |
 | Onbekend | Vraagt de naam, nieuw account |
 
 Bij extra bewijs krijgt de site alleen `proof` terug, geen naam of andere hint. Wie het bewijs niet heeft, kan een nieuw
 account maken; de oude bestellingen blijven dan bij het oude account. Accounts van medewerkers kunnen hier niet inloggen.
-Maakt de winkel een nummer los (logregel `staff_unlink`), dan opent dat nummer het account niet meer, tot de winkel het opnieuw
+Een bestelling die later aan een klant is gekoppeld (`_ssc_linked`: winkel, samenvoegen, mail) is nooit bewijs dat het nummer
+daarop van die klant is. Maakt de winkel een nummer los (logregel `staff_unlink`), dan opent dat nummer het account niet meer, tot de winkel het opnieuw
 koppelt of de klant het zelf bevestigt. Die regel blijft bewaard; andere logregels verliezen na een jaar het nummer.
 
 ## Routes voor inloggen

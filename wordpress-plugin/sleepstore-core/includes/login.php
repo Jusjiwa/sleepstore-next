@@ -190,11 +190,11 @@ final class SSC_Login {
         if (count($users) === 1) {
             $u = get_userdata($users[0]);
             $c = $u ? new WC_Customer($u->ID) : null;
-            $own = array_filter($h, fn($r) => $r['live'] && $r['customer'] === ($u->ID ?? -1) && $r['created'] > $cutoff);
+            $own = array_filter($h, fn($r) => $r['live'] && !$r['linked'] && $r['customer'] === ($u->ID ?? -1) && $r['created'] > $cutoff);
             $trusted = $u && (strtotime($u->user_registered . ' UTC') < (int) get_option('ssc_since') || array_filter(array_column($own, 'kassa')));
             $mine = $c ? array_filter([strtolower($u->user_email), strtolower($c->get_billing_email())]) : [];
             $lasts = $c ? array_unique(array_filter([...$names, self::last_key($c->get_last_name() ?: $c->get_billing_last_name())])) : [];
-            if ($own && $trusted && !SSC_Store::customer($u->ID)->phone && !array_diff($emails, $mine) && count($lasts) <= 1) {
+            if ($own && $trusted && !SSC_Store::customer($u->ID)->phone && !array_diff($emails, $mine) && count($lasts) <= 1 && !self::other_number($u->ID, $phone)) {
                 return [$u->ID, 0];
             }
         }
@@ -251,7 +251,7 @@ final class SSC_Login {
         $use_mail = new SSC_Error('ssc_use_mail', 'Voor deze bestelling hebben we een code per mail nodig. Vul je e-mailadres in.', 409);
         if ($hit['customer']) {
             $known = SSC_Store::customer($hit['customer'])->phone;
-            if (!get_userdata($hit['customer']) || ($known && $known !== $phone) || in_array($hit['customer'], SSC_Store::unlinked($phone), true)) throw $use_mail;
+            if (!get_userdata($hit['customer']) || ($known !== $phone && ($known || $hit['linked'])) || in_array($hit['customer'], SSC_Store::unlinked($phone), true)) throw $use_mail;
             self::no_staff($hit['customer']);
             self::must_consume($row);
             self::attach_phone($hit['customer'], $phone, 'order');
@@ -343,6 +343,8 @@ final class SSC_Login {
         $lost = SSC_Store::lock('phone:' . $phone, function () use ($user_id, $phone, $how) {
             $previous = SSC_Store::owner($phone);
             $mine = SSC_Store::customer($user_id);
+            // De winkel kan het nummer net hebben losgemaakt terwijl de code al goed was.
+            if ($how === 'code' && in_array($user_id, SSC_Store::unlinked($phone), true)) throw new SSC_Error('ssc_expired', 'Vraag een nieuwe code aan.', 401);
             if ($previous && $previous !== $user_id) {
                 SSC_Store::set_customer($previous, ['phone' => null, 'phone_at' => 0, 'phone_since' => 0]);
                 SSC_Store::log('phone_released', $phone, $previous, "nu bij $user_id");
@@ -350,14 +352,14 @@ final class SSC_Login {
             SSC_Store::set_customer($user_id, ['phone' => $phone, 'phone_at' => time(), 'staff_phone' => null, 'staff_at' => 0] + ($mine->phone === $phone ? [] : ['phone_since' => time()]));
             SSC_Store::relink($user_id, $phone);
             if ($mine->phone !== $phone) SSC_Store::log('phone_verified', $phone, $user_id, $mine->phone ? "$how, was {$mine->phone}" : $how);
-            return ['user' => $previous && $previous !== $user_id ? $previous : 0, 'old' => $mine->phone && $mine->phone !== $phone ? $mine->phone : ''];
+            return ['user' => $previous && $previous !== $user_id ? $previous : 0, 'old' => $mine->phone && $mine->phone !== $phone ? $mine->phone : '', 'staff' => $mine->staff_phone === $phone];
         });
         // Voor de kassa en WooCommerce, alleen als er nog niets stond.
         if ((string) get_user_meta($user_id, 'billing_phone', true) === '') update_user_meta($user_id, 'billing_phone', SSC_Phone::display($phone));
         // Meldingen na het slot: een trage mail mag niemand tegenhouden.
         if ($lost['user']) self::notify_mail($lost['user'], 'Je WhatsApp nummer hoort niet meer bij je account', "Iemand heeft het nummer dat eindigt op " . substr($phone, -4) . " met een code bevestigd voor een ander account bij SleepStore. Je bestellingen en gegevens zijn niet zichtbaar voor die persoon.\n\nLog in met je e-mailadres om je nieuwe nummer toe te voegen.");
         if ($lost['old'] !== '') SSC_WhatsApp::deliver($lost['old'], 'phone_changed', [substr($phone, -4)]);
-        if ($lost['old'] !== '' || $how === 'change') self::notify_mail($user_id, 'Je WhatsApp nummer is gewijzigd', 'Het WhatsApp nummer van je account bij SleepStore eindigt nu op ' . substr($phone, -4) . ".\n\nHeb je dit niet zelf gedaan? Neem dan meteen contact op met onze klantenservice.");
+        if ($lost['old'] !== '' || $lost['staff'] || $how === 'change') self::notify_mail($user_id, 'Je WhatsApp nummer is gewijzigd', 'Het WhatsApp nummer van je account bij SleepStore eindigt nu op ' . substr($phone, -4) . ".\n\nHeb je dit niet zelf gedaan? Neem dan meteen contact op met onze klantenservice.");
     }
 
     private static function notify_mail(int $user_id, string $subject, string $text): void {
@@ -403,8 +405,15 @@ final class SSC_Login {
      */
     private static function may_link(int $user_id, string $phone, string $state, string $mail): bool {
         if ($state === 'name' && self::first_owner($phone) === $user_id) return true;
-        $own = fn($r) => ($r['customer'] === $user_id || ($mail !== '' && $r['email'] === strtolower($mail))) && ($r['kassa'] || $r['created'] < (int) get_option('ssc_since'));
+        $own = fn($r) => (($r['customer'] === $user_id && !$r['linked']) || ($mail !== '' && $r['email'] === strtolower($mail))) && ($r['kassa'] || $r['created'] < (int) get_option('ssc_since'));
         return (bool) array_filter(self::history($phone), $own);
+    }
+
+    /** Gebruikt deze klant ook een ander nummer? Dan kan dit het nummer van een ander zijn: een typefout, of besteld voor familie. */
+    private static function other_number(int $user_id, string $phone): bool {
+        global $wpdb;
+        $ids = implode(',', array_map('intval', wc_get_orders(['customer_id' => $user_id, 'type' => 'shop_order', 'limit' => 100, 'return' => 'ids']))) ?: '0';
+        return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . SSC_Store::t('phone') . " WHERE phone<>'' AND phone<>%s AND ((source='user' AND ref_id=%d) OR (source='order' AND ref_id IN ($ids))) LIMIT 1", $phone, $user_id));
     }
 
     private static function indexed_users(string $phone): array {
@@ -429,6 +438,8 @@ final class SSC_Login {
                 'created' => $o->get_date_created() ? $o->get_date_created()->getTimestamp() : 0,
                 'live' => !$o->has_status(['cancelled', 'failed']),
                 'kassa' => (bool) $o->get_meta('_sspos_order'),
+                // Later aan de klant gekoppeld (winkel, samenvoegen, mail): zegt niet dat dit nummer van die klant is.
+                'linked' => (bool) $o->get_meta('_ssc_linked'),
             ];
         }
         return $out;
