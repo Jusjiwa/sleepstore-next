@@ -24,7 +24,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
-      - run: npm run typecheck
+      - run: npx next typegen && npm run typecheck
       - run: npm test
       - run: npm run build
 
@@ -44,6 +44,7 @@ jobs:
       WINKEL: ${{ github.workspace }}/../winkel/www
       WP: ${{ github.workspace }}/../wp
       PHP_CLI_SERVER_WORKERS: 6
+      XDEBUG_MODE: "off"
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false, fetch-depth: 0 } # de hele geschiedenis, voor de vorige versie

@@ -22,7 +22,7 @@ final class SSC_Help {
     public static function search(string $q): array {
         global $wpdb;
         $q = trim($q);
-        if (mb_strlen($q) < 2) return ['users' => [], 'orders' => []];
+        if (mb_strlen($q) < 2 && !ctype_digit($q)) return ['users' => [], 'orders' => []];
         $users = $orders = [];
         $p = SSC_Phone::normalize($q);
         if ($p) {
