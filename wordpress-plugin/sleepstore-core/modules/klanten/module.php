@@ -375,7 +375,7 @@ final class SSC_Help {
             // Per klant de laatste keer: heeft de winkel daarna iets gekoppeld, dan is het afgehandeld.
             $t = SSC_Store::t('log');
             $rows = $wpdb->get_results($wpdb->prepare("SELECT l.user_id, MAX(l.id) id FROM $t l WHERE l.type='orders_left' AND l.created>%d AND NOT EXISTS (SELECT 1 FROM $t s WHERE s.user_id=l.user_id AND s.type='staff_order' AND s.id>l.id) GROUP BY l.user_id ORDER BY id DESC LIMIT 3", time() - 30 * DAY_IN_SECONDS));
-            return array_map(fn($r) => ['Bestellingen die niet zeker van ' . (($u = get_userdata((int) $r->user_id)) ? self::name($u) : "klant {$r->user_id}") . ' zijn', 'Het nummer klopt, de naam of het mailadres niet.', 'Nakijken', self::url(['klant' => (int) $r->user_id])], $rows);
+            return array_map(fn($r) => ['Bestellingen die niet zeker van ' . (($u = get_userdata((int) $r->user_id)) ? self::name($u) : "klant {$r->user_id}") . ' zijn', 'Het nummer klopt, de naam of het mailadres niet.', 'Nakijken', self::url(['klant' => (int) $r->user_id]), 'kort' => "Klant {$r->user_id} heeft bestellingen die niet zeker van die klant zijn"], $rows);
         });
         $on = function (string $name, callable $fn, bool $sure = false) {
             SSC_Module::action($name, function (array $p) use ($fn, $sure) {

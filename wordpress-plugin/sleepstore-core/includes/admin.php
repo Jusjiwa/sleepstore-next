@@ -84,7 +84,7 @@ final class SSC_Admin {
         SSC_Store::log('error', $where);
     }
 
-    /** Problemen eerst, daarna wat de modules melden. Elke regel: [titel, uitleg, knop, adres]. */
+    /** Problemen eerst, daarna wat de modules melden. Elke regel: [titel, uitleg, knop, adres], met 'kort' als er tekst van een klant in staat (modules/claude). */
     public static function attention(): array {
         global $wpdb;
         $week = time() - WEEK_IN_SECONDS;

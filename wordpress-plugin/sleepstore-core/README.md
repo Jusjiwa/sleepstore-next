@@ -46,13 +46,15 @@ PDF mee (geüpload bij Meta, nooit een openbare link) en alleen naar een bevesti
 
 ### Claude koppelen
 
-Module `claude` maakt van SleepStore Core een connector voor claude.ai. Aanzetten bij Instellingen, het adres daar kopiëren naar
-Claude, Connectors, eigen connector, en als beheerder kiezen voor alleen meekijken of ook aanpassen.
+Module `claude` maakt van SleepStore Core een connector voor claude.ai. Aanzetten bij Instellingen, daar op Koppelen
+klikken (geldt 15 minuten), het adres plakken in Claude, Connectors, eigen connector, en als beheerder kiezen voor alleen meekijken of ook aanpassen.
 
 - Een vaste lijst hulpmiddelen, die dezelfde functies gebruiken als de knoppen in het scherm. Geen SQL, bestanden, wachtwoorden,
   terugbetalingen of verwijderen. Een nieuw hulpmiddel hoort in `SSC_Claude::tools()` met een `do_` functie en een test.
 - Alles wat naar Claude gaat, loopt door `mask()`: telefoonnummers en mailadressen deels verborgen. Namen wel, adressen nooit.
-- Een wijziging vertelt eerst wat er gebeurt en doet pas iets met `uitvoeren`. Hooguit 30 per uur, in het logboek met "Claude".
+- Een wijziging vertelt eerst wat er gebeurt en geeft een code; pas met die code en dezelfde velden gebeurt het. Hooguit 30 per uur,
+  in het logboek met "Claude". Een koers wijkt hooguit 20 procent af van gisteren.
+- `status` bevat nooit tekst van klanten; een todo waar die in staat geeft ook `'kort'` mee.
 - Eén koppeling tegelijk, alleen met claude.ai. Sleutels staan gehasht in `ssc_claude`. Verbreken of module uit werkt meteen.
 - De webserver moet `/.well-known/oauth-authorization-server` en `/sleepstore-claude` aan WordPress doorgeven, zonder cache.
 

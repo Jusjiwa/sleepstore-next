@@ -24,14 +24,15 @@ final class SSC_Messages {
     ];
     /** Soorten met een schakelaar. De rest hoort bij inloggen of gaat alleen met de hand. */
     const SWITCH = ['order_received', 'order_paid', 'back_in_stock', 'review_ask'];
+    /** Naam, stap en hoogste waarde. Zonder bovengrens zet een typefout de bescherming uit. */
     const LIMITS = [
-        'month_usd' => ['Maandlimiet voor WhatsApp berichten (dollar)', 0.01],
-        'day_cap' => ['Inlogcodes per dag, alles samen', 1],
-        'code_hour' => ['Codes per nummer per uur', 1],
-        'code_day' => ['Codes per nummer per dag', 1],
-        'visitor_day' => ['Verschillende nummers per bezoeker per dag', 1],
-        'ip_hour' => ['Verschillende nummers per internetadres per uur', 1],
-        'months' => ['Extra bewijs vragen na zoveel maanden stilte', 1],
+        'month_usd' => ['Maandlimiet voor WhatsApp berichten (dollar)', 0.01, 500],
+        'day_cap' => ['Inlogcodes per dag, alles samen', 1, 3000],
+        'code_hour' => ['Codes per nummer per uur', 1, 10],
+        'code_day' => ['Codes per nummer per dag', 1, 20],
+        'visitor_day' => ['Verschillende nummers per bezoeker per dag', 1, 50],
+        'ip_hour' => ['Verschillende nummers per internetadres per uur', 1, 200],
+        'months' => ['Extra bewijs vragen na zoveel maanden stilte', 1, 24],
     ];
     const STATUS = ['reserved' => 'Bezig', 'sent' => 'Verstuurd', 'delivered' => 'Aangekomen', 'read' => 'Gelezen', 'failed' => 'Niet aangekomen', 'error' => 'Niet verstuurd'];
 
@@ -108,7 +109,7 @@ final class SSC_Messages {
         }
         SSC_Module::split('Limieten', 'Beschermt tegen misbruik en een hoge rekening.');
         $html = '';
-        foreach (self::LIMITS as $k => [$label, $step]) $html .= '<label class="naast">' . esc_html($label) . ' <input name="' . $k . '" type="number" min="' . ($step < 1 ? 0 : 1) . '" step="' . $step . '" value="' . esc_attr((string) SSC_Store::setting($k)) . '"></label>';
+        foreach (self::LIMITS as $k => [$label, $step, $max]) $html .= '<label class="naast">' . esc_html($label) . ' <input name="' . $k . '" type="number" min="' . ($step < 1 ? 0 : 1) . '" max="' . $max . '" step="' . $step . '" value="' . esc_attr((string) SSC_Store::setting($k)) . '"></label>';
         echo SSC_Module::form('limits', $html, 'Opslaan', true);
     }
 
@@ -136,16 +137,18 @@ final class SSC_Messages {
     }
 
     public static function save_limits(array $in): string {
-        $save = [];
-        foreach (self::LIMITS as $key => [$label, $step]) {
+        $save = $diff = [];
+        foreach (self::LIMITS as $key => [$label, $step, $max]) {
             $v = str_replace(',', '.', (string) (is_scalar($in[$key] ?? null) ? $in[$key] : ''));
             if (!is_numeric($v) || $v < 0) throw new SSC_Error('ssc_field', 'Vul bij elke limiet een getal in.');
             // Nul codes zou iedereen buitensluiten, ook per mail. Alleen de maandlimiet mag op nul.
             if ($step >= 1 && $v < 1) throw new SSC_Error('ssc_field', "Vul minstens 1 in bij: $label.");
+            if ($v > $max) throw new SSC_Error('ssc_field', "Vul hooguit $max in bij: $label.");
             $save[$key] = $step < 1 ? round((float) $v, 2) : (int) $v;
+            if ((float) $save[$key] !== (float) SSC_Store::setting($key)) $diff[] = [$label, SSC_Store::setting($key), $save[$key]];
         }
         SSC_Store::save($save);
-        SSC_Store::log('settings', '', 0, 'limieten gewijzigd', get_current_user_id());
+        foreach ($diff as [$label, $old, $new]) SSC_Store::log('settings', '', 0, "$label: $old naar $new", get_current_user_id());
         return 'Opgeslagen.';
     }
 

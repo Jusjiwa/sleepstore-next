@@ -62,7 +62,7 @@ final class SSC_Search {
         SSC_Module::section('zoeken', '', [self::class, 'admin']);
         SSC_Module::todo(function () {
             $r = self::top(true)[0] ?? null;
-            return $r && $r->n >= 5 ? [["Klanten zoeken naar \"{$r->term}\" en vinden niets", "{$r->n} keer in de afgelopen 30 dagen.", 'Zoekwoorden', SSC_Admin::url('zoeken')]] : [];
+            return $r && $r->n >= 5 ? [["Klanten zoeken naar \"{$r->term}\" en vinden niets", "{$r->n} keer in de afgelopen 30 dagen.", 'Zoekwoorden', SSC_Admin::url('zoeken'), 'kort' => 'Klanten zoeken vaak naar iets dat ze niet vinden, zie winkel_bekijken']] : [];
         });
     }
 }
