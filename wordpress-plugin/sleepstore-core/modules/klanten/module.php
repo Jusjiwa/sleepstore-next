@@ -129,7 +129,7 @@ final class SSC_Help {
         if ($other && !$sure) throw new SSC_Error('ssc_other', 'Er is nog niets gewijzigd. ' . SSC_Phone::display($phone) . " staat ook bij $other. Klopt het nummer toch? Zet dan ook het tweede vinkje.", 409);
         SSC_Login::staff_link($id, $raw, $staff);
         // staff_link schrijft de regel zelf; hier komt alleen de reden erbij.
-        SSC_Store::run('UPDATE ' . SSC_Store::t('log') . " SET note=%s WHERE user_id=%d AND type='staff_link' ORDER BY id DESC LIMIT 1", $note, $id);
+        SSC_Store::run('UPDATE ' . SSC_Store::t('log') . " SET note=%s WHERE user_id=%d AND type='staff_link' ORDER BY id DESC LIMIT 1", SSC_Store::$via . $note, $id);
         $other = SSC_Store::owner($phone);
         return 'Klaar. Laat de klant binnen 7 dagen inloggen met een code op ' . SSC_Phone::display($phone) . '.' . ($other && $other !== $id ? " Let op: dit nummer hoort nu nog bij klant $other. Na het inloggen gaat het over." : '');
     }
@@ -240,6 +240,13 @@ final class SSC_Help {
                 . (is_email($new) ? " De klant logt voortaan in met $new, niet meer met het oude mailadres." : '')
                 . ($moved ? ' Het nummer ' . SSC_Phone::display($phone) . ' gaat mee zodra de klant er binnen 7 dagen een code op invult.' : '');
         });
+    }
+
+    public static function points(int $id, int $points, string $note, int $staff, string $key): string {
+        if (!class_exists('SSC_Points') || !SSC_Store::enabled('punten')) throw new SSC_Error('ssc_points', 'Spaarpunten staan uit.');
+        self::customer($id);
+        if ($points > 0) self::proven($id);
+        return SSC_Points::manual((string) $id, $points, $note, $staff, $key);
     }
 
     // Scherm
@@ -388,9 +395,7 @@ final class SSC_Help {
         });
         $on('help_merge', fn($id, $note, $me, $p) => self::merge(absint($p['from'] ?? 0), $id, $note, $me), true);
         $on('help_points', function ($id, $note, $me, $p) {
-            if (!class_exists('SSC_Points') || !SSC_Store::enabled('punten')) throw new SSC_Error('ssc_points', 'Spaarpunten staan uit.');
-            if (($p['way'] ?? '') !== 'min') self::proven($id);
-            return SSC_Points::manual((string) self::customer($id)->ID, (($p['way'] ?? '') === 'min' ? -1 : 1) * absint($p['points'] ?? 0), $note, $me, SSC_Module::text($p['key'] ?? '', 36));
+            return self::points($id, (($p['way'] ?? '') === 'min' ? -1 : 1) * absint($p['points'] ?? 0), $note, $me, SSC_Module::text($p['key'] ?? '', 36));
         });
     }
 }

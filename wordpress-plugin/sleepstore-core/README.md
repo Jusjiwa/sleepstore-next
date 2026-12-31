@@ -29,6 +29,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
+| `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
 
 ### Het scherm in WordPress
 
@@ -42,6 +43,18 @@ die niet aankwamen, onverwachte fouten (alleen de plek in de code), mislukte ach
 Tab WhatsApp en het blok "WhatsApp naar de klant" bij een bestelling staan in `includes/messages.php`: per soort bericht aan of
 uit, de naam van het sjabloon bij Meta, aantallen, kosten en opnieuw sturen. De tekst zelf staat bij Meta vast. De factuur gaat als
 PDF mee (geüpload bij Meta, nooit een openbare link) en alleen naar een bevestigd nummer, of nadat de medewerker het nummer nakeek.
+
+### Claude koppelen
+
+Module `claude` maakt van SleepStore Core een connector voor claude.ai. Aanzetten bij Instellingen, het adres daar kopiëren naar
+Claude, Connectors, eigen connector, en als beheerder kiezen voor alleen meekijken of ook aanpassen.
+
+- Een vaste lijst hulpmiddelen, die dezelfde functies gebruiken als de knoppen in het scherm. Geen SQL, bestanden, wachtwoorden,
+  terugbetalingen of verwijderen. Een nieuw hulpmiddel hoort in `SSC_Claude::tools()` met een `do_` functie en een test.
+- Alles wat naar Claude gaat, loopt door `mask()`: telefoonnummers en mailadressen deels verborgen. Namen wel, adressen nooit.
+- Een wijziging vertelt eerst wat er gebeurt en doet pas iets met `uitvoeren`. Hooguit 30 per uur, in het logboek met "Claude".
+- Eén koppeling tegelijk, alleen met claude.ai. Sleutels staan gehasht in `ssc_claude`. Verbreken of module uit werkt meteen.
+- De webserver moet `/.well-known/oauth-authorization-server` en `/sleepstore-claude` aan WordPress doorgeven, zonder cache.
 
 ### Andere eigen plugins op de shop
 

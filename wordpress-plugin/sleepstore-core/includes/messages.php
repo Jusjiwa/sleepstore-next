@@ -35,7 +35,7 @@ final class SSC_Messages {
     ];
     const STATUS = ['reserved' => 'Bezig', 'sent' => 'Verstuurd', 'delivered' => 'Aangekomen', 'read' => 'Gelezen', 'failed' => 'Niet aangekomen', 'error' => 'Niet verstuurd'];
 
-    private static function auto(string $kind): bool {
+    public static function auto(string $kind): bool {
         return match ($kind) {
             'back_in_stock' => (bool) SSC_Store::setting('stock_send'),
             'review_ask' => (bool) SSC_Store::setting('review_ask'),
@@ -44,7 +44,7 @@ final class SSC_Messages {
     }
 
     /** Soorten van modules die uit staan, doen niet mee. */
-    private static function kinds(): array {
+    public static function kinds(): array {
         $needs = ['back_in_stock' => 'voorraadmelding', 'review_ask' => 'recensies'];
         return array_filter(self::KINDS, fn($k) => !isset($needs[$k]) || SSC_Store::enabled($needs[$k]), ARRAY_FILTER_USE_KEY);
     }
@@ -227,7 +227,7 @@ final class SSC_Messages {
         return 'https://wa.me/' . $phone . '?text=' . rawurlencode($text);
     }
 
-    private static function history(WC_Order $o): array {
+    public static function history(WC_Order $o): array {
         global $wpdb;
         $where = [];
         foreach (array_keys(self::KINDS) as $k) $where[] = $wpdb->prepare('dedupe=%s OR dedupe LIKE %s', "$k:{$o->get_id()}", $wpdb->esc_like("$k:{$o->get_id()}:") . '%');

@@ -23,6 +23,9 @@ final class SSC_Error extends Exception {
 }
 
 final class SSC_Store {
+    /** Staat voor elke logregel zolang iemand anders dan een medewerker zelf wijzigt, zie modules/claude. */
+    public static string $via = '';
+
     const DB_VERSION = '1';
 
     const DEFAULTS = [
@@ -170,7 +173,7 @@ final class SSC_Store {
     }
 
     public static function log(string $type, string $subject = '', int $user_id = 0, string $note = '', int $staff_id = 0): void {
-        self::run('INSERT INTO ' . self::t('log') . ' (type, subject, user_id, staff_id, note, created) VALUES (%s,%s,%d,%d,%s,%d)', $type, mb_substr($subject, 0, 190), $user_id, $staff_id, mb_substr($note, 0, 190), time());
+        self::run('INSERT INTO ' . self::t('log') . ' (type, subject, user_id, staff_id, note, created) VALUES (%s,%s,%d,%d,%s,%d)', $type, mb_substr($subject, 0, 190), $user_id, $staff_id, mb_substr(self::$via . $note, 0, 190), time());
     }
 
     // Klanten

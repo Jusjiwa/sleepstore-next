@@ -269,7 +269,7 @@ final class SSC_Points {
             if ($wpdb->get_var($wpdb->prepare('SELECT id FROM ' . self::t() . ' WHERE unique_key=%s', $key))) return 'Deze punten waren al geboekt.';
             $total = self::sums($user)['total'];
             if ($points < 0 && $total + $points < 0) throw new SSC_Error('ssc_points', "Deze klant heeft $total punten. Je kunt er niet meer afhalen dan dat.", 409);
-            self::add(['user_id' => $user, 'type' => 'manual', 'points' => $points, 'key' => $key, 'note' => $note, 'staff_id' => $staff]);
+            self::add(['user_id' => $user, 'type' => 'manual', 'points' => $points, 'key' => $key, 'note' => SSC_Store::$via . $note, 'staff_id' => $staff]);
             return ($points > 0 ? "$points punten erbij" : abs($points) . ' punten eraf') . '. Nieuw saldo: ' . ($total + $points) . '.';
         });
     }

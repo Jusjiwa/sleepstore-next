@@ -15,7 +15,7 @@ final class SSC_Admin {
         'staff_link' => 'Nummer gekoppeld, wacht op code', 'staff_unlink' => 'Nummer losgemaakt', 'staff_unlink_oud' => 'Nummer was losgemaakt, nu weer gekoppeld', 'staff_mail' => 'Mailadres aangepast',
         'staff_order' => 'Bestelling verplaatst', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'staff_message' => 'WhatsApp gestuurd', 'account' => 'Account gemaakt',
         'phone_verified' => 'Nummer bevestigd', 'phone_released' => 'Nummer ging naar een ander account', 'orders_linked' => 'Bestellingen gekoppeld', 'orders_left' => 'Bestellingen niet gekoppeld',
-        'order_proof' => 'Bestelnummer geprobeerd', 'email_changed' => 'Mailadres gewijzigd', 'wa_ok' => 'Aanbiedingen via WhatsApp', 'wa_stop' => 'Klant stuurde STOP', 'mail_ok' => 'Aanbiedingen per mail', 'settings' => 'Instellingen', 'rate' => 'Koers aangepast', 'error' => 'Fout in SleepStore',
+        'order_proof' => 'Bestelnummer geprobeerd', 'email_changed' => 'Mailadres gewijzigd', 'wa_ok' => 'Aanbiedingen via WhatsApp', 'wa_stop' => 'Klant stuurde STOP', 'mail_ok' => 'Aanbiedingen per mail', 'settings' => 'Instellingen', 'rate' => 'Koers aangepast', 'error' => 'Fout in SleepStore', 'claude' => 'Claude',
     ];
 
     public static function hooks(): void {
@@ -67,7 +67,7 @@ final class SSC_Admin {
         return ($write ? 'Nummers ingelezen. ' : 'Proefronde, er is niets gewijzigd. ') . $line('Accounts', $n['user']) . ' ' . $line('Bestellingen', $n['order']);
     }
 
-    private static function modules(): array {
+    public static function modules(): array {
         return ['login' => 'Inloggen met een code via WhatsApp of mail'] + (array) apply_filters('ssc_modules', []);
     }
 
@@ -167,7 +167,7 @@ final class SSC_Admin {
     }
 
     /** Wat er via de nieuwe site binnenkwam. Alleen aantallen: de bestellingen zelf staan in WooCommerce. */
-    private static function site_numbers(): array {
+    public static function site_numbers(): array {
         global $wpdb;
         $since = time() - 30 * DAY_IN_SECONDS;
         $orders = fn(array $status) => (int) wc_get_orders(['type' => 'shop_order', 'status' => $status, 'date_created' => ">$since", 'meta_key' => '_ssh_source', 'meta_compare' => 'EXISTS', 'limit' => 1, 'paginate' => true, 'return' => 'ids'])->total;
