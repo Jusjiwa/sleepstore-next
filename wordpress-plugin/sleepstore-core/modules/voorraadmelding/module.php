@@ -60,6 +60,11 @@ final class SSC_Alerts {
         return SSC_Store::run('DELETE FROM ' . self::t() . ' WHERE phone=%s', $phone['digits']) . ' aanmeldingen verwijderd.';
     }
 
+    /** WhatsApp aan, en de schakelaar op de tab WhatsApp ook. */
+    private static function auto(): bool {
+        return SSC_WhatsApp::mode() !== 'off' && SSC_Store::setting('stock_send');
+    }
+
     // Versturen
 
     /** Volgend moment tussen 8 en 21 uur in Suriname (het hele jaar UTC min 3): niemand 's nachts wakker maken. */
@@ -72,7 +77,7 @@ final class SSC_Alerts {
     }
 
     public static function schedule(int $product_id, int $delay = self::DELAY): void {
-        if (SSC_WhatsApp::mode() === 'off' || !function_exists('as_schedule_single_action')) return;
+        if (!self::auto() || !function_exists('as_schedule_single_action')) return;
         global $wpdb;
         if (!$wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . self::t() . " WHERE product_id=%d AND status='waiting' LIMIT 1", $product_id))) return;
         if (as_next_scheduled_action('ssc_alert_run', [$product_id], 'sleepstore-core') && $delay === self::DELAY) return;
@@ -87,7 +92,7 @@ final class SSC_Alerts {
 
     /** Eén ronde voor een product. */
     public static function run(int $product_id): void {
-        if (SSC_WhatsApp::mode() === 'off') return;
+        if (!self::auto()) return;
         global $wpdb;
         $done = 0;
         $after = 0;
@@ -173,14 +178,14 @@ final class SSC_Alerts {
     public static function admin(): void {
         global $wpdb;
         echo '<p>Klanten die een bericht willen als een product weer binnen is.</p>';
-        if (SSC_WhatsApp::mode() === 'off') echo '<p>WhatsApp versturen staat uit. Aanmeldingen blijven bewaard. Is een product binnen, dan kun je hieronder zelf een bericht openen en daarna op Verstuurd klikken.</p>';
+        if (!self::auto()) echo '<p>Vanzelf versturen staat uit. Aanmeldingen blijven bewaard. Is een product binnen, dan kun je hieronder zelf een bericht openen en daarna op Verstuurd klikken.</p>';
         $sum = $wpdb->get_results('SELECT product_id, variation_id, SUM(status=\'waiting\') wacht, SUM(status=\'manual\') zelf, SUM(status=\'sent\') weg FROM ' . self::t() . ' GROUP BY product_id, variation_id ORDER BY wacht DESC LIMIT 100');
         SSC_Module::table(['Product', 'Wachten', 'Zelf versturen', 'Verstuurd', 'Nu op voorraad'], array_map(function ($r) {
             $p = wc_get_product((int) $r->variation_id ?: (int) $r->product_id);
             return [$p ? $p->get_name() : "Product {$r->product_id}", $r->wacht, $r->zelf, $r->weg, self::in_stock((int) $r->product_id, (int) $r->variation_id) ? 'ja' : 'nee'];
         }, $sum), 'Er heeft zich nog niemand aangemeld.');
         $hand = [];
-        $where = SSC_WhatsApp::mode() === 'off' ? "'waiting','manual'" : "'manual'";
+        $where = !self::auto() ? "'waiting','manual'" : "'manual'";
         foreach ($wpdb->get_results('SELECT * FROM ' . self::t() . " WHERE status IN ($where) ORDER BY id LIMIT 300") as $a) {
             if (!self::in_stock((int) $a->product_id, (int) $a->variation_id)) continue;
             $p = wc_get_product((int) $a->variation_id ?: (int) $a->product_id);
@@ -192,10 +197,11 @@ final class SSC_Alerts {
             ];
         }
         if ($hand) {
-            echo '<h2>Zelf een bericht sturen</h2>';
+            SSC_Module::split('Zelf een bericht sturen');
             SSC_Module::table(['Product', 'Nummer', 'Aangemeld', '', ''], $hand);
         }
-        echo '<h2>Beheer</h2><div class="ssc-knoppen">' . SSC_Module::popup('Nummer verwijderen', 'Aanmeldingen van een nummer verwijderen', SSC_Module::form('alert_forget', '<label>Nummer <input type="tel" name="phone" required></label>', 'Verwijderen', true), 'button')
+        SSC_Module::split('Beheer');
+        echo '<div class="ssc-knoppen">' . SSC_Module::popup('Nummer verwijderen', 'Aanmeldingen van een nummer verwijderen', SSC_Module::form('alert_forget', '<label>Nummer <input type="tel" name="phone" required></label>', 'Verwijderen', true), 'button')
             . SSC_Module::form('alert_import', '', 'Aanmeldingen van de december site overnemen') . '</div>';
     }
 
@@ -220,6 +226,8 @@ final class SSC_Alerts {
         add_action('woocommerce_product_set_stock_status', [self::class, 'stock_changed'], 10, 3);
         add_action('woocommerce_variation_set_stock_status', [self::class, 'stock_changed'], 10, 3);
         add_action('ssc_alert_run', [self::class, 'run']);
+        // Klant stuurt STOP: ook de aanmeldingen van dat nummer weg.
+        add_action('ssc_stop', fn($phone) => SSC_Store::run('DELETE FROM ' . self::t() . " WHERE phone=%s AND status IN ('waiting','manual')", $phone));
         add_action('ssc_daily', [self::class, 'daily']);
         SSC_Module::route('POST', '/stock-alert', fn($req) => self::add(SSC_Module::body($req), 'site'));
         SSC_Module::section('voorraad', '', [self::class, 'admin']);

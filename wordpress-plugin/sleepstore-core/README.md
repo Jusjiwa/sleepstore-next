@@ -10,7 +10,8 @@ De ene eigen plugin naast WooCommerce. De site praat ermee via `/wp-json/sleepst
 | `includes/login.php` | Inloggen met een code, bestaande klanten herkennen, nummer en mailadres wijzigen |
 | `includes/whatsapp.php` | Versturen via Meta, limieten, kosten, webhook |
 | `includes/checkout.php` | Hooguit één bestelling per checkout id |
-| `includes/admin.php` | WooCommerce, SleepStore: instellingen, kosten, nummers inlezen, nummer koppelen |
+| `includes/admin.php` | Het SleepStore scherm: tabs, overzicht, instellingen, nummers inlezen |
+| `includes/messages.php` | Tab WhatsApp en berichten sturen vanuit een bestelling |
 | `modules/<naam>/module.php` | Losse onderdelen, worden vanzelf geladen; schakelaar via `SSC_Store::enabled('<naam>')` |
 
 ## Onderdelen (modules)
@@ -37,6 +38,10 @@ De stijl is één klein bestand, `assets/admin.css`, dat alleen op dit scherm la
 
 Het overzicht laat zien of alles werkt: laatste contact van de site en de kassa (hooguit elke 5 minuten bewaard), berichten
 die niet aankwamen, onverwachte fouten (alleen de plek in de code), mislukte achtergrondtaken en of de dagelijkse controle draait.
+
+Tab WhatsApp en het blok "WhatsApp naar de klant" bij een bestelling staan in `includes/messages.php`: per soort bericht aan of
+uit, de naam van het sjabloon bij Meta, aantallen, kosten en opnieuw sturen. De tekst zelf staat bij Meta vast. De factuur gaat als
+PDF mee (geüpload bij Meta, nooit een openbare link) en alleen naar een bevestigd nummer, of nadat de medewerker het nummer nakeek.
 
 ### Andere eigen plugins op de shop
 

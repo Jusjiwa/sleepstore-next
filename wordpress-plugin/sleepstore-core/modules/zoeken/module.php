@@ -42,9 +42,9 @@ final class SSC_Search {
     }
 
     public static function admin(): void {
-        echo '<p>De afgelopen 30 dagen, zonder te bewaren wie er zocht.</p><h2>Meest gezocht</h2>';
+        SSC_Module::split('Meest gezocht', 'De afgelopen 30 dagen, zonder te bewaren wie er zocht.');
         SSC_Module::table(['Zoekwoord', 'Keer gezocht', 'Keer doorgeklikt'], array_map(fn($r) => [$r->term, $r->n, $r->clicks], self::top(false)));
-        echo '<h2>Niets gevonden</h2>';
+        SSC_Module::split('Niets gevonden');
         SSC_Module::table(['Zoekwoord', 'Keer gezocht'], array_map(fn($r) => [$r->term, $r->n], self::top(true)));
     }
 

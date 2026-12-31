@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -17,7 +17,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-foreach (['phone', 'store', 'whatsapp', 'login', 'checkout', 'admin'] as $ssc_file) require_once __DIR__ . "/includes/$ssc_file.php";
+foreach (['phone', 'store', 'whatsapp', 'login', 'checkout', 'admin', 'messages'] as $ssc_file) require_once __DIR__ . "/includes/$ssc_file.php";
 
 final class SleepStore_Core {
     const NS = 'sleepstore/v1';
@@ -38,6 +38,8 @@ final class SleepStore_Core {
         SSC_WhatsApp::hooks();
         SSC_Checkout::hooks();
         SSC_Admin::hooks();
+        require_once __DIR__ . '/modules/hulp.php';
+        SSC_Messages::hooks();
         foreach (glob(__DIR__ . '/modules/*/module.php') ?: [] as $file) require_once $file;
     }
 
@@ -45,7 +47,7 @@ final class SleepStore_Core {
         return defined('SLEEPSTORE_CORE_SECRET') ? (string) SLEEPSTORE_CORE_SECRET : '';
     }
 
-    private static function site_url(): string {
+    public static function site_url(): string {
         return defined('SLEEPSTORE_SITE_URL') ? rtrim((string) SLEEPSTORE_SITE_URL, '/') : 'https://sleepstore.sr';
     }
 

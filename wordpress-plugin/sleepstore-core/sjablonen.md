@@ -63,3 +63,12 @@ voor dit product heeft aangemeld (module voorraadmelding). Reken op het tarief v
 Knop, website met vast adres: tekst "Schrijf een recensie", adres: de pagina op Facebook of Google waar klanten een recensie
 schrijven (nog te kiezen). Geen variabelen. Dit bericht gaat hooguit eens per jaar, alleen naar wie aanbiedingen via WhatsApp
 goed vindt (module recensies). Bied er nooit iets voor aan: dat mag niet van Google en Facebook.
+
+## 8. `sleepstore_factuur`, categorie Utility
+
+Kop: document (PDF).
+
+> Hier is je factuur van bestelling {{1}}. Vragen? Bel 468 000.
+
+Voorbeeld: 7547. Geen knop. Gaat alleen als een medewerker hem vanuit de bestelling stuurt. Op de factuur staan naam en adres, dus
+is het nummer niet door de klant zelf bevestigd, dan moet de medewerker aanvinken dat het is nagekeken.

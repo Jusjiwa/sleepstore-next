@@ -290,16 +290,16 @@ final class SSC_Points {
         foreach (['Klanten' => $r->klanten, 'Punten verdiend' => $r->verdiend, 'Codes gemaakt' => (int) $r->codes, 'Punten open' => $r->open] as $k => $v) echo '<div><dt>' . $k . '</dt><dd>' . esc_html(number_format((float) $v, 0, ',', '.')) . '</dd></div>';
         echo '</dl>';
         if (SSC_Store::enabled('klanten')) {
-            echo '<h2>Punten van een klant bekijken of aanpassen</h2>';
+            SSC_Module::split('Punten van een klant bekijken of aanpassen');
             SSC_Help::searchbox('');
         } else {
             echo SSC_Module::form('points_manual', '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label>Klant (nummer, mail of klantnummer) <input type="text" name="who" required></label><label>Punten, met een min ervoor om af te halen <input name="points" type="number" required></label><label>Reden <input type="text" name="note" required></label>', 'Boeken', true);
         }
-        echo '<h2>Laatste boekingen</h2>';
+        SSC_Module::split('Laatste boekingen');
         self::ledger(0);
         $odd = $wpdb->get_results($wpdb->prepare('SELECT user_id, COUNT(*) n FROM ' . self::t() . " WHERE type='earned' AND created>%d GROUP BY user_id HAVING n>=%d ORDER BY n DESC LIMIT 20", time() - 30 * DAY_IN_SECONDS, self::SUSPICIOUS));
         if ($odd) {
-            echo '<h2>Opvallend veel bestellingen in 30 dagen</h2>';
+            SSC_Module::split('Opvallend veel bestellingen in 30 dagen');
             SSC_Module::table(['Klant', 'Bestellingen'], array_map(fn($l) => [(get_userdata((int) $l->user_id)->display_name ?? 'onbekend') . " ({$l->user_id})", $l->n], $odd));
         }
     }

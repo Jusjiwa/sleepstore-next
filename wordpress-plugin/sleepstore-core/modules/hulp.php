@@ -57,9 +57,16 @@ final class SSC_Module {
     /** Blok op een tab van het SleepStore scherm (SSC_Admin::TABS). De tab verschijnt vanzelf. Zonder titel: alleen de inhoud. */
     public static function section(string $tab, string $title, callable $render): void {
         add_action("ssc_tab_$tab", function () use ($title, $render) {
+            echo '<section class="ssc-paneel">';
             if ($title !== '') echo '<h2>' . esc_html($title) . '</h2>';
             $render();
+            echo '</section>';
         });
+    }
+
+    /** Begint binnen een blok een nieuw vlak met een eigen kop. $side is HTML naast de kop, zoals een knop. */
+    public static function split(string $title, string $text = '', string $side = ''): void {
+        echo '</section><section class="ssc-paneel"><div class="ssc-kop"><div><h2>' . esc_html($title) . '</h2>' . ($text !== '' ? '<p>' . esc_html($text) . '</p>' : '') . '</div>' . $side . '</div>';
     }
 
     /** Regel bij 'Dit vraagt je aandacht' op het overzicht. $fn geeft een lijst [titel, uitleg, knop, adres]. */
@@ -104,10 +111,15 @@ final class SSC_Module {
 
     /** Knop die een venstertje opent, zonder JavaScript (popover). $html is het formulier. */
     public static function popup(string $label, string $title, string $html, string $class = 'link', string $text = ''): string {
+        return implode('', self::popup_parts($label, $title, $html, $class, $text));
+    }
+
+    /** Knop en venster apart, voor als het venster ergens anders op de pagina moet staan. */
+    public static function popup_parts(string $label, string $title, string $html, string $class = 'link', string $text = ''): array {
         $id = wp_unique_id('ssc-pop-');
-        return '<button type="button" class="' . ($class === 'link' ? 'ssc-link' : 'button') . '" popovertarget="' . $id . '">' . esc_html($label) . '</button>'
-            . '<div id="' . $id . '" class="ssc-pop" popover role="dialog" aria-label="' . esc_attr($title) . '"><div class="ssc-pop-kop"><h2>' . esc_html($title) . '</h2><button type="button" class="ssc-link" popovertarget="' . $id . '" popovertargetaction="hide">Sluiten</button></div>'
-            . ($text ? '<p>' . esc_html($text) . '</p>' : '') . $html . '</div>';
+        return ['<button type="button" class="' . ($class === 'link' ? 'ssc-link' : 'button') . '" popovertarget="' . $id . '">' . esc_html($label) . '</button>',
+            '<div id="' . $id . '" class="ssc-pop" popover role="dialog" aria-label="' . esc_attr($title) . '"><div class="ssc-pop-kop"><h2>' . esc_html($title) . '</h2><button type="button" class="ssc-link" popovertarget="' . $id . '" popovertargetaction="hide">Sluiten</button></div>'
+            . ($text ? '<p>' . esc_html($text) . '</p>' : '') . $html . '</div>'];
     }
 
     public static function date(int $ts): string {
@@ -117,6 +129,11 @@ final class SSC_Module {
     /** Altijd Nederlands, ook als WordPress zelf in het Engels staat. */
     public static function day(int $ts): string {
         return wp_date('j ', $ts) . ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][(int) wp_date('n', $ts) - 1] . wp_date(' Y', $ts);
+    }
+
+    /** '2026-12' wordt 'dec 2026'. */
+    public static function month(string $ym): string {
+        return preg_replace('/^\d+ /', '', self::day((int) strtotime("$ym-15 12:00 UTC")));
     }
 
     public static function ago(int $ts): string {

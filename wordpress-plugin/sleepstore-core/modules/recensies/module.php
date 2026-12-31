@@ -81,9 +81,9 @@ final class SSC_Reviews {
 
     public static function admin(): void {
         echo SSC_Module::form('review_score', '<label>Cijfer <input type="text" name="score" size="4" value="' . esc_attr((string) SSC_Store::setting('review_score')) . '"></label> <label>Aantal recensies <input name="count" type="number" size="6" value="' . esc_attr((string) SSC_Store::setting('review_count')) . '"></label>', 'Opslaan', true);
-        echo '<h2>Automatisch vragen via WhatsApp</h2><p>Eén bericht per klant per jaar, nadat een bestelling is afgerond. Alleen aan klanten die aanbiedingen via WhatsApp goed vinden.' . (SSC_WhatsApp::mode() === 'off' ? ' WhatsApp staat nu uit, dus er gaat nog niets weg.' : '') . '</p>'
-            . SSC_Module::form('review_ask', '<label><input type="checkbox" name="on" value="1"' . checked((bool) SSC_Store::setting('review_ask'), true, false) . '> Vraag klanten om een recensie</label><label class="naast">Dagen na het afronden <input type="number" name="days" min="1" max="60" value="' . (int) SSC_Store::setting('review_days') . '"></label>', 'Opslaan');
-        echo '<div class="ssc-kop"><h2>Recensies op de site</h2><a class="button" href="' . esc_url(admin_url('post-new.php?post_type=' . self::TYPE)) . '">Recensie toevoegen</a></div>';
+        SSC_Module::split('Automatisch vragen via WhatsApp', 'Eén bericht per klant per jaar, nadat een bestelling is afgerond. Alleen aan klanten die aanbiedingen via WhatsApp goed vinden.' . (SSC_WhatsApp::mode() === 'off' ? ' WhatsApp staat nu uit, dus er gaat nog niets weg.' : ''));
+        echo SSC_Module::form('review_ask', '<label><input type="checkbox" name="on" value="1"' . checked((bool) SSC_Store::setting('review_ask'), true, false) . '> Vraag klanten om een recensie</label><label class="naast">Dagen na het afronden <input type="number" name="days" min="1" max="60" value="' . (int) SSC_Store::setting('review_days') . '"></label><label>Pagina waar klanten een recensie schrijven <input type="url" name="url" placeholder="https://" value="' . esc_attr((string) SSC_Store::setting('review_url')) . '"></label>', 'Opslaan', true);
+        SSC_Module::split('Recensies op de site', '', '<a class="button" href="' . esc_url(admin_url('post-new.php?post_type=' . self::TYPE)) . '">Recensie toevoegen</a>');
         SSC_Module::table(['Naam', 'Recensie', 'Status', ''], array_map(fn($p) => [
             $p->post_title, wp_trim_words($p->post_content, 18, '...'), $p->post_status === 'publish' ? 'Zichtbaar' : 'Niet zichtbaar',
             ['html' => '<a href="' . esc_url((string) get_edit_post_link($p->ID)) . '">Aanpassen</a>'],
@@ -108,7 +108,9 @@ final class SSC_Reviews {
         SSC_Module::action('review_ask', function (array $p) {
             $days = absint($p['days'] ?? 0);
             if ($days < 1 || $days > 60) throw new SSC_Error('ssc_days', 'Kies 1 tot 60 dagen.', 400);
-            SSC_Store::save(['review_ask' => !empty($p['on']), 'review_days' => $days]);
+            $url = trim(SSC_Module::text($p['url'] ?? '', 300));
+            if ($url !== '' && !(str_starts_with($url, 'https://') && wp_http_validate_url($url))) throw new SSC_Error('ssc_url', 'Plak het hele adres, met https:// ervoor.', 400);
+            SSC_Store::save(['review_ask' => !empty($p['on']), 'review_days' => $days, 'review_url' => $url]);
             return empty($p['on']) ? 'Opgeslagen. Er wordt niet om recensies gevraagd.' : 'Opgeslagen. Geldt voor bestellingen die vanaf nu worden afgerond.';
         });
         SSC_Module::route('GET', '/reviews', fn() => self::all());

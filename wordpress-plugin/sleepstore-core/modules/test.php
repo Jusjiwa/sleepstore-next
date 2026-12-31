@@ -7,6 +7,7 @@
  */
 if (!defined('ABSPATH') || wp_get_environment_type() !== 'local' || wp_parse_url(home_url(), PHP_URL_HOST) !== 'localhost' || SSC_WhatsApp::mode() !== 'fake') exit("Alleen in een lokale proefwinkel met nepverzending.\n");
 $names = array_map(fn($f) => basename(dirname($f)), glob(__DIR__ . '/*/test.php'));
+$names[] = 'berichten'; // tab WhatsApp en het blok bij een bestelling, zie includes/messages.php
 $modules = array_fill_keys(array_map(fn($f) => basename(dirname($f)), glob(__DIR__ . '/*/module.php')), true) + ['login' => true];
 if ((array) SSC_Store::setting('modules') != $modules || !did_action('woocommerce_init')) {
     delete_option('ssc_settings');
@@ -74,7 +75,7 @@ foreach ($names as $name) {
     T::$sent = [];
     $before = T::$bad;
     $n = T::$good;
-    (function () use ($name) { global $wpdb; require __DIR__ . "/$name/test.php"; })();
+    (function () use ($name) { global $wpdb; require $name === 'berichten' ? __DIR__ . '/../tests/messages.php' : __DIR__ . "/$name/test.php"; })();
     echo str_pad($name, 18), T::$good - $n, ' goed, ', T::$bad - $before, " fout\n";
 }
 echo 'Samen: ', T::$good, ' goed, ', T::$bad, " fout\n";

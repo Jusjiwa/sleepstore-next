@@ -118,7 +118,7 @@ final class SSC_Rates {
         echo SSC_Module::form('rates', $field('srd') . $field('eur') . '<label><input type="checkbox" name="force" value="1"> De koers verandert veel, dat klopt</label>', 'Opslaan', true);
         global $wpdb;
         $rows = $wpdb->get_results('SELECT * FROM ' . SSC_Store::t('log') . " WHERE type='rate' ORDER BY id DESC LIMIT 20");
-        echo '<h2>Eerdere wijzigingen</h2>';
+        SSC_Module::split('Eerdere wijzigingen');
         SSC_Module::table(['Wanneer', 'Munt', 'Wijziging', 'Door'], array_map(fn($l) => [SSC_Module::date((int) $l->created), $l->subject, $l->note, $l->staff_id ? (get_userdata((int) $l->staff_id)->display_name ?? 'onbekend') : 'systeem'], $rows), 'Nog geen wijzigingen.');
     }
 

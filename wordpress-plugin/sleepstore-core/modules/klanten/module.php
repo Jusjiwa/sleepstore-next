@@ -279,7 +279,9 @@ final class SSC_Help {
     public static function page(): void {
         $q = SSC_Module::text(wp_unslash($_GET['zoek'] ?? ''), 100);
         $id = absint($_GET['klant'] ?? 0);
+        echo '<div class="ssc-los">';
         self::searchbox($q);
+        echo '</div>';
         if ($q !== '') self::results($q);
         elseif ($id) self::detail($id);
         else echo '<p class="leeg">Zoek een klant om een nummer te koppelen, punten aan te passen of te helpen met inloggen.</p>';
@@ -287,13 +289,13 @@ final class SSC_Help {
 
     private static function results(string $q): void {
         $r = self::search($q);
-        echo '<h2>Accounts</h2>';
+        SSC_Module::split('Accounts');
         SSC_Module::table(['Naam', 'Klantnummer', 'Bevestigd nummer', 'Mailadres'], array_map(function ($id) {
             $u = get_userdata($id);
             return [self::link(self::url(['klant' => $id]), self::name($u)), "Klant $id", SSC_Phone::display((string) SSC_Store::customer($id)->phone), $u->user_email];
         }, $r['users']), 'Geen account gevonden.');
         if (!$r['orders']) return;
-        echo '<h2>Bestellingen zonder account</h2><p>Heeft de klant nog geen account? Laat de klant inloggen op de site met een code. Bestellingen met hetzelfde nummer en dezelfde achternaam komen dan vanzelf mee.</p>';
+        SSC_Module::split('Bestellingen zonder account', 'Heeft de klant nog geen account? Laat de klant inloggen op de site met een code. Bestellingen met hetzelfde nummer en dezelfde achternaam komen dan vanzelf mee.');
         SSC_Module::table(['Bestelling', 'Datum', 'Status', 'Totaal', 'Naam', 'Telefoon', 'Mail'], array_map([self::class, 'order_row'], $r['orders']));
     }
 
@@ -309,9 +311,9 @@ final class SSC_Help {
         $check = fn(string $name, string $text, bool $need = true) => '<label><input type="checkbox" name="' . $name . '" value="1"' . ($need ? ' required' : '') . '> ' . $text . '</label>';
         $sure = $check('sure', 'Ik heb gecontroleerd dat dit echt de klant is');
         $number = '<label>Bestelnummer <input name="order" type="number" min="1" required></label>';
-        echo '<div class="ssc-kop ssc-klant"><div><h2>' . esc_html(self::name($u)) . '</h2><p>Klant ' . $id . ', sinds ' . esc_html(SSC_Module::day(strtotime($u->user_registered . ' UTC'))) . '</p></div><div class="ssc-knoppen"><a class="button" href="' . esc_url($orders) . '">Bestellingen in WooCommerce</a>';
+        echo '</section><div class="ssc-kop ssc-klant"><div><h2>' . esc_html(self::name($u)) . '</h2><p>Klant ' . $id . ', sinds ' . esc_html(SSC_Module::day(strtotime($u->user_registered . ' UTC'))) . '</p></div><div class="ssc-knoppen"><a class="button" href="' . esc_url($orders) . '">Bestellingen in WooCommerce</a>';
         if ($staff) {
-            echo '</div></div><p>Dit is een account van een medewerker. Dat kun je hier niet wijzigen.</p>';
+            echo '</div></div><p>Dit is een account van een medewerker. Dat kun je hier niet wijzigen.</p><section>';
             return;
         }
         echo self::button('help_merge', $id, 'Samenvoegen', 'Twee accounts samenvoegen', "Alle bestellingen en punten van het andere account komen bij klant $id.", '<label>Klantnummer van het andere account <input name="from" type="number" min="1" required></label>' . $check('sure', 'Ik weet zeker dat dit dezelfde persoon is'), 'button') . '</div></div>';
@@ -323,7 +325,7 @@ final class SSC_Help {
         $tag = fn(bool $ok, string $text) => ' <span class="ssc-tag' . ($ok ? ' ok' : '') . '">' . esc_html($text) . '</span>';
         $row = fn(string $label, string $value, string $buttons = '') => print('<div class="ssc-rij"><span>' . $label . '</span><div>' . $value . '</div><div class="ssc-knoppen">' . $buttons . '</div></div>');
 
-        echo '<div class="ssc-twee"><div>';
+        echo '<div class="ssc-twee"><div><section class="ssc-paneel">';
         $row('WhatsApp nummer',
             ($c->phone ? '<strong>' . esc_html(SSC_Phone::display($c->phone)) . '</strong>' . $tag(true, 'Bevestigd') : 'Nog geen bevestigd nummer')
             . ($wait ? '<p>' . esc_html(SSC_Phone::display($c->staff_phone) . ' wacht op een code van de klant, tot ' . SSC_Module::date((int) $c->staff_at + 7 * DAY_IN_SECONDS)) . '</p>' : '')
@@ -345,18 +347,18 @@ final class SSC_Help {
                 . SSC_Module::form('help_order', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="note" value="Zelfde nummer of mailadres">', 'Koppelen') . '</div>';
         }
         if ($points) {
-            echo '<h2>Boekingen van punten</h2>';
+            SSC_Module::split('Boekingen van punten');
             SSC_Points::ledger($id);
         }
-        echo '<h2>Logboek</h2>';
+        SSC_Module::split('Logboek');
         SSC_Admin::log($wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('log') . ' WHERE user_id=%d ORDER BY id DESC LIMIT 50', $id)), false);
-        echo '</div>';
+        echo '</section></div>';
         if ($points) {
             $s = SSC_Points::sums($id);
-            echo '<aside class="ssc-vak"><h2>Spaarpunten</h2><p class="ssc-groot">' . number_format($s['total'], 0, ',', '.') . '</p><p>' . esc_html($s['available'] . ' nu te gebruiken.' . ($s['total'] > 0 && $s['expires'] ? ' Ze vervallen op ' . SSC_Module::day($s['expires']) . '.' : '')) . '</p>'
+            echo '<aside class="ssc-paneel"><h2>Spaarpunten</h2><p class="ssc-groot">' . number_format($s['total'], 0, ',', '.') . '</p><p>' . esc_html($s['available'] . ' nu te gebruiken.' . ($s['total'] > 0 && $s['expires'] ? ' Ze vervallen op ' . SSC_Module::day($s['expires']) . '.' : '')) . '</p>'
                 . SSC_Module::form('help_points', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><fieldset class="ssc-keuze"><legend class="screen-reader-text">Erbij of eraf</legend><label><input type="radio" name="way" value="plus" checked> Erbij</label><label><input type="radio" name="way" value="min"> Eraf</label></fieldset><label>Aantal punten <input name="points" type="number" min="1" max="10000" required></label><label>Reden <input type="text" name="note" required minlength="3" maxlength="150"></label>', 'Punten boeken', true) . '</aside>';
         }
-        echo '</div>';
+        echo '</div><section>'; // sluit het blok van SSC_Module::section
     }
 
     public static function boot(): void {

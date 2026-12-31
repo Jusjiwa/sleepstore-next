@@ -13,31 +13,24 @@ final class SSC_Admin {
     const TABS = ['overzicht' => 'Overzicht', 'klanten' => 'Klanten', 'punten' => 'Spaarpunten', 'voorraad' => 'Weer op voorraad', 'recensies' => 'Recensies', 'zoeken' => 'Zoekwoorden', 'koersen' => 'Koersen', 'whatsapp' => 'WhatsApp', 'instellingen' => 'Instellingen'];
     const LOG = [
         'staff_link' => 'Nummer gekoppeld, wacht op code', 'staff_unlink' => 'Nummer losgemaakt', 'staff_unlink_oud' => 'Nummer was losgemaakt, nu weer gekoppeld', 'staff_mail' => 'Mailadres aangepast',
-        'staff_order' => 'Bestelling verplaatst', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'account' => 'Account gemaakt',
+        'staff_order' => 'Bestelling verplaatst', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'staff_message' => 'WhatsApp gestuurd', 'account' => 'Account gemaakt',
         'phone_verified' => 'Nummer bevestigd', 'phone_released' => 'Nummer ging naar een ander account', 'orders_linked' => 'Bestellingen gekoppeld', 'orders_left' => 'Bestellingen niet gekoppeld',
         'order_proof' => 'Bestelnummer geprobeerd', 'email_changed' => 'Mailadres gewijzigd', 'wa_ok' => 'Aanbiedingen via WhatsApp', 'mail_ok' => 'Aanbiedingen per mail', 'settings' => 'Instellingen', 'rate' => 'Koers aangepast', 'error' => 'Fout in SleepStore',
-    ];
-    const MESSAGES = ['order_received' => 'Bestelling ontvangen, met betaalinstructies', 'order_paid' => 'Betaling ontvangen', 'order_ready' => 'Klaar of onderweg: een medewerker stuurt hem vanuit de bestelling, bij Bestelling acties'];
-    const LIMITS = [
-        'month_usd' => ['Maandlimiet voor WhatsApp berichten (dollar)', 0.01],
-        'day_cap' => ['Inlogcodes per dag, alles samen', 1],
-        'code_hour' => ['Codes per nummer per uur', 1],
-        'code_day' => ['Codes per nummer per dag', 1],
-        'visitor_day' => ['Verschillende nummers per bezoeker per dag', 1],
-        'ip_hour' => ['Verschillende nummers per internetadres per uur', 1],
-        'months' => ['Extra bewijs vragen na zoveel maanden stilte', 1],
     ];
 
     public static function hooks(): void {
         add_action('admin_menu', fn() => add_menu_page('SleepStore', 'SleepStore', self::CAP, self::PAGE, [self::class, 'page'], 'dashicons-store', 56));
         add_action('admin_enqueue_scripts', function ($hook) {
-            if ($hook === 'toplevel_page_' . self::PAGE) wp_enqueue_style('sleepstore', plugins_url('assets/admin.css', __DIR__), [], (string) filemtime(dirname(__DIR__) . '/assets/admin.css'));
+            if ($hook === 'toplevel_page_' . self::PAGE) self::style();
         });
         add_action('ssc_tab_overzicht', fn() => self::overview());
-        add_action('ssc_tab_whatsapp', fn() => self::whatsapp());
         add_action('ssc_tab_instellingen', fn() => self::settings());
         add_action('ssc_tab_instellingen', fn() => self::events(), 99);
         foreach (['settings', 'index'] as $a) add_action("admin_post_ssc_$a", fn() => self::handle($a));
+    }
+
+    public static function style(): void {
+        wp_enqueue_style('sleepstore', plugins_url('assets/admin.css', __DIR__), [], (string) filemtime(dirname(__DIR__) . '/assets/admin.css'));
     }
 
     private static function handle(string $action): void {
@@ -57,14 +50,7 @@ final class SSC_Admin {
     private static function do_settings(array $in): string {
         // Elke tab heeft een eigen formulier; sla alleen op wat daarop staat.
         $save = [];
-        if (($in['part'] ?? '') === 'messages') {
-            $save['send'] = array_values(array_intersect(array_keys(self::MESSAGES), (array) ($in['send'] ?? [])));
-            foreach (self::LIMITS as $key => [, $step]) {
-                $v = str_replace(',', '.', (string) ($in[$key] ?? ''));
-                if (!is_numeric($v) || $v < 0) throw new SSC_Error('ssc_field', 'Vul bij elke limiet een getal in.');
-                $save[$key] = $step < 1 ? round((float) $v, 2) : (int) $v;
-            }
-        } elseif (($in['part'] ?? '') === 'modules') {
+        if (($in['part'] ?? '') === 'modules') {
             foreach (array_keys(self::modules()) as $m) $save['modules'][$m] = !empty($in['modules'][$m]);
         } else {
             throw new SSC_Error('ssc_field', 'Ververs de pagina en probeer het opnieuw.');
@@ -129,7 +115,7 @@ final class SSC_Admin {
         $tabs = array_filter(self::TABS, fn($t) => has_action("ssc_tab_$t"), ARRAY_FILTER_USE_KEY);
         $tab = sanitize_key($_GET['tab'] ?? '');
         if (!isset($tabs[$tab])) $tab = 'overzicht';
-        echo '<div class="wrap ssc"><header><img src="' . esc_url(plugins_url('assets/logo.png', __DIR__)) . '" alt="SleepStore" width="144" height="36"><nav aria-label="SleepStore">';
+        echo '<div class="wrap ssc"><header><img src="' . esc_url(plugins_url('assets/logo.png', __DIR__)) . '" alt="SleepStore" width="120" height="30"><nav aria-label="SleepStore">';
         foreach ($tabs as $t => $label) echo '<a href="' . esc_url(self::url($t)) . '"' . ($t === $tab ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
         // WordPress zet meldingen onder deze lijn.
         echo '</nav></header><main><hr class="wp-header-end">';
@@ -138,19 +124,28 @@ final class SSC_Admin {
             delete_transient($key);
             echo '<div class="notice notice-info"><p>' . esc_html($note) . '</p></div>';
         }
-        if ($tab !== 'overzicht') echo '<h1>' . esc_html($tabs[$tab]) . '</h1>';
+        echo '<h1>' . esc_html($tabs[$tab]) . '</h1>';
         do_action("ssc_tab_$tab");
         echo '</main></div>';
     }
 
     private static function overview(): void {
         global $wpdb;
-        $hour = (int) wp_date('G');
-        $name = wp_get_current_user()->first_name ?: wp_get_current_user()->display_name;
-        echo '<h1>' . ($hour < 12 ? 'Goedemorgen ' : ($hour < 18 ? 'Goedemiddag ' : 'Goedenavond ')) . esc_html($name) . '</h1>';
-        if (SSC_Store::enabled('klanten')) SSC_Help::searchbox('');
+        $tag = fn(bool $ok, string $text) => '<span class="ssc-tag' . ($ok ? ' ok' : '') . '">' . $text . '</span>';
+        $contact = function (string $who) use ($tag): string {
+            $at = (int) get_option("ssc_seen_$who");
+            if (!$at) return $tag(false, 'Nog geen contact');
+            return $at > time() - HOUR_IN_SECONDS ? $tag(true, 'Werkt') : $tag(false, 'Laatst ' . SSC_Module::ago($at) . ' geleden');
+        };
+        $ready = defined('SLEEPSTORE_CORE_SECRET') && strlen((string) SLEEPSTORE_CORE_SECRET) >= 32;
+        $mode = SSC_WhatsApp::mode();
+        $daily = (int) get_option('ssc_seen_dagtaak');
+        echo '<dl class="ssc-tegels status"><div><dt>Nieuwe site</dt><dd>' . ($ready ? $contact('site') : $tag(false, 'Niet ingesteld')) . '</dd></div>'
+            . '<div><dt>Kassa</dt><dd>' . (SSC_Store::enabled('kassa') ? $contact('kassa') : $tag(false, 'Uit')) . '</dd></div>'
+            . '<div><dt>WhatsApp</dt><dd>' . $tag($mode === 'live', ['live' => 'Aan', 'fake' => 'Alleen proef', 'off' => 'Uit'][$mode]) . '</dd></div>'
+            . '<div><dt>Dagelijkse controle</dt><dd>' . ($daily ? $tag($daily > time() - 2 * DAY_IN_SECONDS, SSC_Module::ago($daily) . ' geleden') : $tag(false, 'Nog niet gedraaid')) . '</dd></div></dl>';
 
-        echo '<div class="ssc-twee"><div><h2>Dit vraagt je aandacht</h2>';
+        echo '<div class="ssc-twee"><div><section class="ssc-paneel"><h2>Dit vraagt je aandacht</h2>';
         $todo = self::attention();
         if (!$todo) echo '<p class="leeg">Alles werkt. Er is nu niets te doen.</p>';
         else {
@@ -158,51 +153,28 @@ final class SSC_Admin {
             foreach ($todo as [$title, $text, $button, $url]) echo '<li><div><strong>' . esc_html($title) . '</strong><p>' . esc_html($text) . '</p></div><a class="button" href="' . esc_url($url) . '">' . esc_html($button) . '</a></li>';
             echo '</ul>';
         }
-        echo '<h2>Laatst aangepast door medewerkers</h2>';
+        SSC_Module::split('Laatst aangepast door medewerkers');
         self::log($wpdb->get_results('SELECT * FROM ' . SSC_Store::t('log') . ' WHERE staff_id>0 ORDER BY id DESC LIMIT 8'));
-        echo '</div><aside>';
-
+        echo '</section></div><aside><section class="ssc-paneel"><h2>De nieuwe site, 30 dagen</h2><dl class="ssc-lijst">';
+        foreach (self::site_numbers() as $label => $n) echo '<div><dt>' . esc_html($label) . '</dt><dd><strong>' . number_format($n, 0, ',', '.') . '</strong></dd></div>';
+        echo '</dl></section>';
         if (class_exists('SSC_Rates') && SSC_Store::enabled('koersen') && ($r = SSC_Rates::current())) {
-            echo '<section><div class="ssc-kop"><h2>Koersen</h2><a href="' . esc_url(self::url('koersen')) . '">Aanpassen</a></div><dl class="ssc-lijst">';
+            echo '<section class="ssc-paneel"><div class="ssc-kop"><h2>Koersen</h2><a href="' . esc_url(self::url('koersen')) . '">Aanpassen</a></div><dl class="ssc-lijst">';
             foreach (['srd' => '1 dollar in SRD', 'eur' => '1 dollar in euro'] as $k => $label) echo '<div><dt>' . $label . '</dt><dd><strong>' . esc_html(str_replace('.', ',', SSC_Rates::decimal($r[$k]))) . '</strong></dd></div>';
             echo '</dl></section>';
         }
-        $used = SSC_WhatsApp::month_usd();
-        $max = (float) SSC_Store::setting('month_usd');
-        echo '<section><h2>WhatsApp deze maand</h2><p><strong>$' . number_format($used, 2, ',', '.') . '</strong> van $' . number_format($max, 2, ',', '.') . ' gebruikt</p><progress max="100" value="' . ($max > 0 ? min(100, (int) round($used / $max * 100)) : 0) . '"></progress></section>';
-        $tag = fn(bool $ok, string $text) => '<span class="ssc-tag' . ($ok ? ' ok' : '') . '">' . $text . '</span>';
-        echo '<section><h2>Verbindingen</h2><dl class="ssc-lijst">';
-        $contact = function (string $who) use ($tag): string {
-            $at = (int) get_option("ssc_seen_$who");
-            if (!$at) return $tag(false, 'Nog geen contact');
-            return $at > time() - HOUR_IN_SECONDS ? $tag(true, 'Werkt') : $tag(false, 'Laatst ' . SSC_Module::ago($at) . ' geleden');
-        };
-        $ready = defined('SLEEPSTORE_CORE_SECRET') && strlen((string) SLEEPSTORE_CORE_SECRET) >= 32;
-        echo '<div><dt>Nieuwe site</dt><dd>' . ($ready ? $contact('site') : $tag(false, 'Niet ingesteld')) . '</dd></div>';
-        echo '<div><dt>Kassa</dt><dd>' . (SSC_Store::enabled('kassa') ? $contact('kassa') : $tag(false, 'Uit')) . '</dd></div>';
-        $mode = SSC_WhatsApp::mode();
-        echo '<div><dt>WhatsApp</dt><dd>' . $tag($mode === 'live', ['live' => 'Aan', 'fake' => 'Alleen proef', 'off' => 'Uit'][$mode]) . '</dd></div></dl></section></aside></div>';
+        echo '</aside></div>';
     }
 
-    private static function whatsapp(): void {
+    /** Wat er via de nieuwe site binnenkwam. Alleen aantallen: de bestellingen zelf staan in WooCommerce. */
+    private static function site_numbers(): array {
         global $wpdb;
-        $mode = ['live' => 'Aan. Berichten gaan echt naar klanten.', 'fake' => 'Alleen proef. Er gaat niets naar WhatsApp.', 'off' => 'Uit. Klanten krijgen hun code per mail.'][SSC_WhatsApp::mode()];
-        echo '<p>' . esc_html($mode) . '</p><h2>Verstuurd deze maand</h2>';
-        $labels = ['code' => 'Inlogcode', 'order_received' => 'Bestelling ontvangen', 'order_paid' => 'Betaling ontvangen', 'order_ready' => 'Klaar of onderweg', 'phone_changed' => 'Nummer gewijzigd', 'back_in_stock' => 'Weer op voorraad', 'review_ask' => 'Vraag om recensie'];
-        SSC_Module::table(['Bericht', 'Via', 'Aantal', 'Niet aangekomen', 'Kosten'], array_map(fn($r) => [$labels[$r->kind] ?? $r->kind, $r->channel === 'wa' ? 'WhatsApp' : 'Mail', $r->aantal, $r->mislukt, '$' . number_format($r->kosten / 1e6, 2, ',', '.')], SSC_WhatsApp::month_report()), 'Deze maand is er nog niets verstuurd.');
-        echo '<p>Samen $' . number_format(SSC_WhatsApp::month_usd(), 2, ',', '.') . ' van maximaal $' . number_format((float) SSC_Store::setting('month_usd'), 2, ',', '.') . '. Dit is een berekening, de rekening van Meta is leidend.</p>';
-
-        $bad = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('message') . " WHERE status IN ('error','failed') AND created>%d ORDER BY id DESC LIMIT 20", time() - WEEK_IN_SECONDS));
-        if ($bad) {
-            echo '<h2>Niet aangekomen, laatste 7 dagen</h2>';
-            SSC_Module::table(['Wanneer', 'Bericht', 'Naar', 'Reden'], array_map(fn($r) => [SSC_Module::date((int) $r->created), $labels[$r->kind] ?? $r->kind, $r->channel === 'wa' ? SSC_Phone::display($r->target) : $r->target, $r->error ? "Fout $r->error van Meta" : ($r->channel === 'wa' ? 'Geen antwoord van Meta' : 'De mail kon niet weg')], $bad));
-        }
-
-        $html = '<input type="hidden" name="part" value="messages"><h2>Berichten over bestellingen</h2>';
-        foreach (self::MESSAGES as $k => $label) $html .= self::box('send[]', $k, $label, in_array($k, (array) SSC_Store::setting('send'), true));
-        $html .= '<h2>Limieten</h2>';
-        foreach (self::LIMITS as $k => [$label, $step]) $html .= '<label class="naast">' . esc_html($label) . ' <input name="' . $k . '" type="number" min="0" step="' . $step . '" value="' . esc_attr((string) SSC_Store::setting($k)) . '"></label>';
-        echo SSC_Module::form('settings', $html, 'Opslaan', true);
+        $since = time() - 30 * DAY_IN_SECONDS;
+        $orders = fn(array $status) => (int) wc_get_orders(['type' => 'shop_order', 'status' => $status, 'date_created' => ">$since", 'meta_key' => '_ssh_source', 'meta_compare' => 'EXISTS', 'limit' => 1, 'paginate' => true, 'return' => 'ids'])->total;
+        $log = fn(string $type) => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SSC_Store::t('log') . ' WHERE type=%s AND created>%d', $type, $since));
+        $list = ['Bestellingen' => $orders(array_keys(wc_get_order_statuses())), 'Waarvan betaald' => $orders(wc_get_is_paid_statuses()), 'Nieuwe accounts' => $log('account'), 'Nummers bevestigd' => $log('phone_verified')];
+        if (SSC_Store::enabled('zoeken')) $list['Zoekopdrachten'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(SUM(searches),0) FROM ' . SSC_Store::t('search') . ' WHERE day>=%s', wp_date('Y-m-d', $since)));
+        return $list;
     }
 
     private static function box(string $name, string $value, string $label, bool $on): string {
@@ -213,18 +185,20 @@ final class SSC_Admin {
         global $wpdb;
         $html = '<input type="hidden" name="part" value="modules">';
         foreach (self::modules() as $m => $label) $html .= self::box("modules[$m]", '1', $label, SSC_Store::enabled($m));
-        echo '<h2>Onderdelen aan of uit</h2>' . SSC_Module::form('settings', $html, 'Opslaan', true);
+        echo '<section class="ssc-paneel"><h2>Onderdelen aan of uit</h2>' . SSC_Module::form('settings', $html, 'Opslaan', true);
 
         $filled = (int) get_option('ssc_backfill');
-        echo '<h2>Nummers van bestaande klanten</h2><p>SleepStore zet elk nummer in één schrijfwijze in een eigen lijst. Het nummer bij de klant en de bestelling blijft precies zoals het is.</p><p>'
+        SSC_Module::split('Nummers van bestaande klanten');
+        echo '<p>SleepStore zet elk nummer in één schrijfwijze in een eigen lijst. Het nummer bij de klant en de bestelling blijft precies zoals het is.</p><p>'
             . ($filled ? 'Laatst ingelezen op ' . SSC_Module::date($filled) . '.' : 'Nog niet ingelezen. Tot dan gaat inloggen alleen per mail, anders worden bestaande klanten niet herkend.') . '</p>';
-        echo SSC_Module::form('index', '<label><input type="radio" name="mode" value="dry" checked> Proefronde: alleen tellen</label><label><input type="radio" name="mode" value="write"> Echt inlezen</label>', 'Uitvoeren');
+        echo SSC_Module::form('index', '<label><input type="radio" name="mode" value="dry" checked> Proefronde: alleen tellen</label><label><input type="radio" name="mode" value="write"> Echt inlezen</label>', 'Uitvoeren') . '</section>';
     }
 
     private static function events(): void {
         global $wpdb;
-        echo '<h2>Laatste gebeurtenissen</h2>';
+        echo '<section class="ssc-paneel"><h2>Laatste gebeurtenissen</h2>';
         self::log($wpdb->get_results('SELECT * FROM ' . SSC_Store::t('log') . ' ORDER BY id DESC LIMIT 30'));
+        echo '</section>';
     }
 
     public static function log(array $rows, bool $customer = true): void {
