@@ -11,7 +11,7 @@ boekhouding, geen tracking. Op `sleepstore.sr` zelf doet het bestand niets.
 
 ```php
 define('WP_ENVIRONMENT_TYPE', 'staging');   // zonder deze regel denkt WordPress dat dit de echte winkel is
-define('SLEEPSTORE_TEST_MAIL', '');         // eigen adressen die wel mail krijgen
+define('SLEEPSTORE_TEST_MAIL', '');         // eigen adressen die wel mail krijgen, ook via Elastic Email
 define('SLEEPSTORE_WA_ONLY', '');           // eigen nummers met landcode die wel WhatsApp krijgen
 define('SLEEPSTORE_CORE_SECRET', '');       // minstens 32 tekens, anders dan op de echte winkel
 // SLEEPSTORE_WA_MODE weglaten tot het nieuwe nummer er is

@@ -21,6 +21,14 @@ $ok('lijkt op wordpress dicht', $http('https://api.wordpress.org.example.com/') 
 $ok('updates open', $http('https://api.wordpress.org/plugins/') === true);
 $ok('eigen winkel open', $http(home_url('/wp-cron.php')) === true);
 
+$ee = fn($to, $pad = '/v4/emails/transactional') => $http("https://api.elasticemail.com$pad", ['body' => wp_json_encode(['Recipients' => $to, 'Content' => ['From' => 'winkel@example.org']])]);
+$ok('elastic testadres open', $ee(['To' => ['Test <test@example.org>']]) === true);
+$ok('elastic klant dicht', $ee(['To' => ['klant@example.com']]) === false);
+$ok('elastic klant in bcc dicht', $ee(['To' => ['test@example.org'], 'BCC' => ['klant@example.com']]) === false);
+$ok('elastic genest adres dicht', $ee(['To' => ['test@example.org', ['Email' => 'klant@example.com']]]) === false);
+$ok('elastic zonder ontvanger dicht', $ee([]) === false && $http('https://api.elasticemail.com/v4/emails/transactional') === false);
+$ok('elastic massamail en contacten dicht', $ee(['To' => ['test@example.org']], '/v4/emails') === false && $ee(['To' => ['test@example.org']], '/v4/contacts') === false);
+
 add_filter('wp_mail_from', fn() => 'winkel@example.org'); // wordpress@localhost keurt PHPMailer af
 $weg = null; // null = tegengehouden voor PHPMailer; anders de ontvangers die overblijven
 add_action('phpmailer_init', function ($m) use (&$weg) { $weg = array_keys($m->getAllRecipientAddresses()); $m->clearAllRecipients(); }, PHP_INT_MAX);

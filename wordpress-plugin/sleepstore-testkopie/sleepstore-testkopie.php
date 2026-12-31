@@ -2,11 +2,11 @@
 /**
  * Plugin Name: SleepStore Testkopie slot
  * Description: Houdt een kopie van de winkel binnen: geen mail, geen WhatsApp, geen webhooks, geen tracking. Doet niets op sleepstore.sr zelf.
- * Version: 1.1.0
+ * Version: 1.2.0
  *
  * Hoort in wp-content/mu-plugins/ van de KOPIE, voordat iemand de kopie voor het eerst opent.
  * Uitzonderingen, alleen in wp-config.php van de kopie en gescheiden door komma's:
- *   SLEEPSTORE_TEST_MAIL     adressen die wel mail mogen krijgen
+ *   SLEEPSTORE_TEST_MAIL     adressen die wel mail mogen krijgen, ook via Elastic Email
  *   SLEEPSTORE_WA_ONLY       proefnummers met landcode; dezelfde regel die SleepStore Core gebruikt
  *   SLEEPSTORE_TEST_HOSTS    extra hosts waar de kopie mee mag praten
  *
@@ -63,7 +63,21 @@ final class SleepStore_Testkopie {
         $eigen = array_merge(self::OPEN, self::lijst('SLEEPSTORE_TEST_HOSTS'), [self::host((string) get_option('home')), 'localhost', '127.0.0.1']);
         if ($host !== 'graph.facebook.com' && in_array($host, $eigen, true)) return $pre;
         if ($host === 'graph.facebook.com' && self::mag_appen($args['body'] ?? null)) return $pre;
+        if ($host === 'api.elasticemail.com' && self::mag_elastic((string) parse_url((string) $url, PHP_URL_PATH), $args)) return $pre;
         return new WP_Error('sleepstore_testkopie', "Tegengehouden op de testkopie: $host");
+    }
+
+    /** Alleen versturen (v4), en alleen als elke ontvanger op de lijst staat. Contacten en campagnes blijven dicht. */
+    private static function mag_elastic(string $path, array $args): bool {
+        $data = is_string($args['body'] ?? null) ? json_decode($args['body'], true) : null;
+        $to = $data['Recipients'] ?? null;
+        if (strtoupper((string) ($args['method'] ?? '')) !== 'POST' || rtrim($path, '/') !== '/v4/emails/transactional' || !is_array($to) || array_diff(array_keys($to), ['To', 'CC', 'BCC'])) return false;
+        $all = [];
+        foreach ($to as $list) foreach ((array) $list as $a) {
+            if (!is_string($a)) return false;
+            $all[] = $a;
+        }
+        return self::mag_mailen($all);
     }
 
     private static function mag_appen($body): bool {

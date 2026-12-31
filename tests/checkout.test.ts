@@ -108,6 +108,15 @@ describe("afrekenen live", () => {
     const { live } = shop({ states: [{ ...none, orderId: 77 }], found: order({ total: "1.00" }) });
     expect((await processCheckout(base, {}, live)).ok).toBe(false);
   });
+  it("wacht niet op een trage catalogus en neemt een verborgen product niet aan", async () => {
+    const { created, live } = shop();
+    const slow = { ...live, catalog: () => new Promise<Product[]>(() => {}) };
+    expect((await processCheckout(base, {}, slow)).ok).toBe(true);
+    const hidden = { ...live, woo: { ...live.woo, getStockItem: async () => ({ ...(await live.woo.getStockItem(1)), status: "private" }) } };
+    const r = await processCheckout(base, {}, hidden);
+    expect(r.ok ? "" : r.code).toBe("out_of_stock");
+    expect(created).toHaveLength(1);
+  });
   it("is dicht zonder SleepStore Core", async () => {
     const r = await processCheckout(base, {}, { ...shop().live, env: { ...env, core: { secret: "" } } });
     expect(!r.ok && r.code).toBe("not_live");
