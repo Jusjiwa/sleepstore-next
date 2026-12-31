@@ -40,28 +40,33 @@ T::throws('onleesbaar nummer', 'ssc_phone', fn() => SSC_Help::link_phone($a, '12
 T::throws('vast nummer', 'ssc_phone', fn() => SSC_Help::link_phone($a, '468000', 'proef', $staff));
 T::throws('medewerker niet te wijzigen', 'ssc_staff', fn() => SSC_Help::link_phone($staff, '8123456', 'proef', $staff));
 T::throws('onbekende klant', 'ssc_customer', fn() => SSC_Help::link_phone(99999999, '8123456', 'proef', $staff));
-SSC_Help::link_phone($a, '8123456', 'bon getoond', $staff);
+T::throws('nummer staat op een andere achternaam', 'ssc_other', fn() => SSC_Help::link_phone($a, '8123456', 'proef', $staff));
+T::same('dan nog niets gewijzigd', null, SSC_Store::customer($a)->staff_phone);
+SSC_Help::link_phone($a, '8123456', 'bon getoond', $staff, true);
 T::same('nummer telt nog niet', [null, '5978123456'], [SSC_Store::customer($a)->phone, SSC_Store::customer($a)->staff_phone]);
 T::same('wie en waarom in het logboek', [(string) $staff, 'bon getoond', '5978123456'], [$log('staff_link', $a)->staff_id, $log('staff_link', $a)->note, $log('staff_link', $a)->subject]);
 SSC_Login::attach_phone($b, '5978123456', 'code');
-T::ok('waarschuwt als het nummer van een ander is', str_contains(SSC_Help::link_phone($a, '8123456', 'proef', $staff), "klant $b"));
+T::throws('nummer van een andere klant', 'ssc_other', fn() => SSC_Help::link_phone($a, '8123456', 'proef', $staff));
+T::ok('waarschuwt als het nummer van een ander is', str_contains(SSC_Help::link_phone($a, '8123456', 'proef', $staff, true), "klant $b"));
 T::same('en verandert daar niets', '5978123456', SSC_Store::customer($b)->phone);
 $v = $ver($b);
 SSC_Help::unlink_phone($b, 'telefoon kwijt', $staff);
 T::same('losgemaakt en uitgelogd', [null, 0, true], [SSC_Store::customer($b)->phone, SSC_Store::owner('5978123456'), $ver($b) > $v]);
 T::same('regel voor het inloggen', '5978123456', $log('staff_unlink', $b)->subject);
 T::same('nummer opent het account niet meer', [$b], array_map('intval', SSC_Store::unlinked('5978123456')));
-SSC_Help::link_phone($b, '8123456', 'toch terug', $staff);
+SSC_Help::link_phone($b, '8123456', 'toch terug', $staff, true);
 T::same('opnieuw koppelen heft dat op', [], SSC_Store::unlinked('5978123456'));
 SSC_Help::unlink_phone($b, 'proef', $staff);
 T::throws('niets om los te maken', 'ssc_phone', fn() => SSC_Help::unlink_phone($b, 'proef', $staff));
 
 // Mailadres
+wp_set_password('oud wachtwoord', $a);
 $old = get_userdata($a)->user_email; $v = $ver($a);
 SSC_Store::set_customer($a, ['email_at' => 5]);
 $fresh = 'nieuw' . strtolower(wp_generate_password(8, false)) . '@example.test';
 SSC_Help::set_mail($a, ' ' . strtoupper($fresh) . ' ', 'typefout', $staff);
 T::same('nieuw adres, nog niet bevestigd', [$fresh, '0', true], [get_userdata($a)->user_email, SSC_Store::customer($a)->email_at, SSC_Store::customer($a)->email_set > time() - 60]);
+T::same('oude wachtwoord werkt niet meer', false, wp_check_password('oud wachtwoord', get_userdata($a)->user_pass, $a));
 T::same('overal uitgelogd', true, $ver($a) > $v);
 T::ok('oude adres in het logboek', str_contains($log('staff_mail', $a)->note, strtolower($old)));
 T::throws('adres van een ander account', 'ssc_exists', fn() => SSC_Help::set_mail($a, get_userdata($b)->user_email, 'proef', $staff));
@@ -72,7 +77,8 @@ $worth = SSC_Points::worth(wc_get_order($guest));
 T::ok('proefbestelling is punten waard', $worth > 0);
 SSC_Help::move_order($guest, $a, 'eigen bon', $staff); SSC_Points::flush();
 T::same('gastbestelling gekoppeld, met punten', [$a, $worth], [$owner($guest), $sum($a)]);
-SSC_Help::move_order($guest, $b, 'toch van Doekhie', $staff); SSC_Points::flush();
+T::throws('staat bij een ander: eerst vragen', 'ssc_other', fn() => SSC_Help::move_order($guest, $b, 'proef', $staff));
+SSC_Help::move_order($guest, $b, 'toch van Doekhie', $staff, true); SSC_Points::flush();
 T::same('verplaatst, punten mee', [$b, 0, $worth], [$owner($guest), $sum($a), $sum($b)]);
 T::same('bij beide klanten in het logboek', true, $log('staff_order', $a) && $log('staff_order', $b));
 T::throws('staat er al', 'ssc_same', fn() => SSC_Help::move_order($guest, $b, 'proef', $staff));
@@ -83,10 +89,20 @@ $o = wc_get_order($guest); $o->set_customer_id($a); $o->save(); SSC_Points::flus
 T::same('later door de klant zelf gekoppeld: punten terug', $worth, $sum($a));
 T::same('nooit dubbel geboekt', 1, (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('points') . " WHERE order_id=$guest"));
 SSC_Points::manual((string) $a, -$worth, 'gebruikt', $staff);
-T::throws('punten al gebruikt', 'ssc_points', fn() => SSC_Help::move_order($guest, $b, 'proef', $staff));
+T::throws('punten al gebruikt', 'ssc_points', fn() => SSC_Help::move_order($guest, $b, 'proef', $staff, true));
 T::same('dan blijft de bestelling staan', $a, $owner($guest));
 T::throws('onbekende bestelling', 'ssc_order', fn() => SSC_Help::move_order(99999999, $b, 'proef', $staff));
 T::throws('niet naar een medewerker', 'ssc_staff', fn() => SSC_Help::move_order($guest, $staff, 'proef', $staff));
+
+update_user_meta($b, '_ssc_email_unproven', 1);
+$free = $order(0);
+T::throws('niets naar een onbevestigd account', 'ssc_unproven', fn() => SSC_Help::move_order($free, $b, 'proef', $staff));
+T::throws('ook niet door samenvoegen', 'ssc_unproven', fn() => SSC_Help::merge($a, $b, 'proef', $staff));
+SSC_Store::set_customer($b, ['phone' => '5978777777']);
+SSC_Help::move_order($free, $b, 'proef', $staff);
+T::same('wel met een bevestigd nummer', $b, $owner($free));
+SSC_Help::move_order($free, 0, 'proef', $staff); SSC_Points::flush();
+delete_user_meta($b, '_ssc_email_unproven');
 
 // Punten met de hand
 $key = wp_generate_uuid4();
@@ -106,15 +122,20 @@ $n = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('message'));
 SSC_Help::unblock($p, 'belde de winkel', $staff);
 T::same('blokkade weg, telling voor kosten blijft', $n, (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('message')));
 T::ok('nieuwe code mag', $code() > 0);
+SSC_Store::log('order_proof', '5978555555', $p);
+SSC_Help::unblock($p, 'proef', $staff);
+T::ok('grens op bestelnummers blijft', (bool) $wpdb->get_var('SELECT 1 FROM ' . SSC_Store::t('log') . " WHERE type='order_proof' AND subject='5978555555'"));
 
 // Samenvoegen
 $x = $person('Rita', 'Dubbel'); $y = $person('Rita', 'Dubbel');
 $o1 = $order($x); $o2 = $order($y, '', 'Proef', '', false);
 $px = $sum($x); SSC_Points::manual((string) $y, 7, 'proef', $staff);
+SSC_Login::attach_phone($x, '5978666666', 'code');
 $v = $ver($x);
 SSC_Help::merge($x, $y, 'zelfde persoon', $staff); SSC_Points::flush();
 T::same('alles bij één account', [$y, $y, 0, $px + 7], [$owner($o1), $owner($o2), $sum($x), $sum($y)]);
 T::same('oude account blijft, uitgelogd', true, get_userdata($x) && $ver($x) > $v);
+T::same('nummer verhuist, telt pas na een code', [null, null, '5978666666', [$x]], [SSC_Store::customer($x)->phone, SSC_Store::customer($y)->phone, SSC_Store::customer($y)->staff_phone, SSC_Store::unlinked('5978666666')]);
 T::throws('met zichzelf', 'ssc_same', fn() => SSC_Help::merge($y, $y, 'proef', $staff));
 T::throws('niet met een medewerker', 'ssc_staff', fn() => SSC_Help::merge($staff, $y, 'proef', $staff));
 

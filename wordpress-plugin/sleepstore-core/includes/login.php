@@ -446,7 +446,7 @@ final class SSC_Login {
     }
 
     /** Laatste woord van de achternaam zonder accenten: "van der Berg" en "Berg" zijn dezelfde. */
-    private static function last_key(string $name): string {
+    public static function last_key(string $name): string {
         $words = preg_split('/[^a-z]+/', strtolower(remove_accents($name)), -1, PREG_SPLIT_NO_EMPTY);
         return $words ? end($words) : '';
     }

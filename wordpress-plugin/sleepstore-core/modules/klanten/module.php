@@ -5,8 +5,10 @@
  *
  * Regels:
  *   Elke wijziging vraagt een reden en komt in het logboek met de medewerker erbij.
- *   Een nummer of mailadres dat de winkel invult telt pas als de klant er zelf een code op ontvangt. Een typefout of een
- *   beller die zich voordoet als een ander opent dus nooit een account.
+ *   Een nummer of mailadres dat de winkel invult telt pas als iemand er een code op ontvangt. Dat vangt een typefout op, maar
+ *   geen beller die zich voordoet als een ander: die krijgt de code op zijn eigen nummer. Alleen de controle door de
+ *   medewerker houdt dat tegen.
+ *   Naar een account dat nog niets heeft bevestigd gaan geen bestellingen of punten: een vreemde kan het hebben gemaakt.
  *   Accounts van medewerkers zijn hier niet te wijzigen.
  */
 
@@ -82,16 +84,50 @@ final class SSC_Help {
         return $u;
     }
 
+    /** Iemand kan zich registreren met andermans mailadres. Zo'n account krijgt niets tot er een code op is ingevuld. */
+    private static function proven(int $id): void {
+        if (get_user_meta($id, '_ssc_email_unproven', true) && !SSC_Store::customer($id)->phone) throw new SSC_Error('ssc_unproven', "Klant $id heeft nog geen nummer of mailadres bevestigd. Laat de klant eerst inloggen met een code.", 409);
+    }
+
+    /** Van wie dit nummer nog meer lijkt te zijn, of ''. */
+    private static function number_of_other(int $id, string $phone): string {
+        $c = new WC_Customer($id);
+        $last = SSC_Login::last_key($c->get_last_name() ?: $c->get_billing_last_name());
+        $hit = self::search($phone);
+        $who = array_map(fn($u) => "klant $u", array_diff($hit['users'], [$id]));
+        foreach ($hit['orders'] as $o) if (SSC_Login::last_key((string) $o->get_billing_last_name()) !== $last) $who[] = 'bestelling ' . $o->get_id() . ' op een andere achternaam';
+        return implode(', ', array_slice($who, 0, 3));
+    }
+
+    /** Nummers van een account halen. Elk nummer in het slot van het inloggen, zodat niemand het op dat moment terugkrijgt. */
+    private static function drop_phones(int $id, string $note, int $staff): array {
+        $c = SSC_Store::customer($id);
+        $phones = array_values(array_unique(array_filter([$c->phone, $c->staff_phone])));
+        foreach ($phones as $p) SSC_Store::lock("phone:$p", function () use ($id, $p, $note, $staff) {
+            $c = SSC_Store::customer($id);
+            if ($c->phone === $p) SSC_Store::set_customer($id, ['phone' => null, 'phone_at' => 0, 'phone_since' => 0]);
+            if ($c->staff_phone === $p) SSC_Store::set_customer($id, ['staff_phone' => null, 'staff_at' => 0]);
+            // Het inloggen leest deze regel: een losgemaakt nummer mag dit account niet opnieuw openen (SSC_Login).
+            SSC_Store::log('staff_unlink', $p, $id, $note, $staff);
+            SleepStore_Core::bump($id);
+        });
+        return $phones;
+    }
+
     private static function order(int $id): WC_Order {
         $o = $id > 0 ? wc_get_order($id) : null;
         if (!$o instanceof WC_Order || $o->has_status(['checkout-draft', 'auto-draft', 'trash'])) throw new SSC_Error('ssc_order', "Bestelling $id bestaat niet.");
         return $o;
     }
 
-    public static function link_phone(int $id, string $raw, string $note, int $staff): string {
+    public static function link_phone(int $id, string $raw, string $note, int $staff, bool $sure = false): string {
         $note = self::reason($note);
         self::customer($id);
-        $phone = SSC_Login::staff_link($id, $raw, $staff);
+        $phone = SSC_Login::whatsapp_number($raw);
+        $other = self::number_of_other($id, $phone);
+        // Een typefout zet een vreemde in dit account zodra die inlogt, dus eerst vragen.
+        if ($other && !$sure) throw new SSC_Error('ssc_other', 'Er is nog niets gewijzigd. ' . SSC_Phone::display($phone) . " staat ook bij $other. Klopt het nummer toch? Zet dan ook het tweede vinkje.", 409);
+        SSC_Login::staff_link($id, $raw, $staff);
         // staff_link schrijft de regel zelf; hier komt alleen de reden erbij.
         SSC_Store::run('UPDATE ' . SSC_Store::t('log') . " SET note=%s WHERE user_id=%d AND type='staff_link' ORDER BY id DESC LIMIT 1", $note, $id);
         $other = SSC_Store::owner($phone);
@@ -101,13 +137,7 @@ final class SSC_Help {
     public static function unlink_phone(int $id, string $note, int $staff): string {
         $note = self::reason($note);
         self::customer($id);
-        $c = SSC_Store::customer($id);
-        $phones = array_unique(array_filter([$c->phone, $c->staff_phone]));
-        if (!$phones) throw new SSC_Error('ssc_phone', 'Deze klant heeft geen gekoppeld nummer.');
-        SSC_Store::set_customer($id, ['phone' => null, 'phone_at' => 0, 'phone_since' => 0, 'staff_phone' => null, 'staff_at' => 0]);
-        // Het inloggen leest deze regel: een losgemaakt nummer mag dit account niet opnieuw openen (SSC_Login).
-        foreach ($phones as $p) SSC_Store::log('staff_unlink', $p, $id, $note, $staff);
-        SleepStore_Core::bump($id);
+        if (!self::drop_phones($id, $note, $staff)) throw new SSC_Error('ssc_phone', 'Deze klant heeft geen gekoppeld nummer.');
         return 'Het nummer is losgemaakt en de klant is overal uitgelogd.';
     }
 
@@ -124,6 +154,7 @@ final class SSC_Help {
         $r = wp_update_user(['ID' => $id, 'user_email' => $mail]);
         remove_filter('send_email_change_email', '__return_false');
         if (is_wp_error($r)) throw new SSC_Error('ssc_email', 'Het adres kon niet worden opgeslagen.', 500);
+        wp_set_password(wp_generate_password(32), $id); // het oude wachtwoord kan van iemand anders zijn
         update_user_meta($id, 'billing_email', $mail);
         // Nog niet bewezen, en net gewijzigd: het inloggen laat een nieuw adres de eerste dagen geen nummer vervangen.
         SSC_Store::set_customer($id, ['email_at' => 0, 'email_set' => time()]);
@@ -134,12 +165,14 @@ final class SSC_Help {
     }
 
     /** $to = 0 maakt de bestelling los van elk account. */
-    public static function move_order(int $order_id, int $to, string $note, int $staff): string {
+    public static function move_order(int $order_id, int $to, string $note, int $staff, bool $sure = false): string {
         $note = self::reason($note);
         $o = self::order($order_id);
         if ($to) self::customer($to);
         $from = (int) $o->get_customer_id();
         if ($from === $to) throw new SSC_Error('ssc_same', $to ? 'Deze bestelling hoort al bij deze klant.' : 'Deze bestelling hoort bij geen enkel account.');
+        if ($to) self::proven($to);
+        if ($to && $from && !$sure) throw new SSC_Error('ssc_other', "Er is nog niets gewijzigd. Bestelling $order_id staat bij klant $from. Klopt het nummer toch? Zet dan ook het vinkje.", 409);
         if (class_exists('SSC_Points') && SSC_Store::enabled('punten')) SSC_Points::move($order_id, $to);
         $o->set_customer_id($to);
         $o->update_meta_data('_ssc_linked', 'staff');
@@ -156,7 +189,10 @@ final class SSC_Help {
         return 'De klant is op alle apparaten uitgelogd.';
     }
 
-    /** Te veel codes of bestelnummers geprobeerd: de teller voor het nummer en het mailadres van deze klant begint opnieuw. */
+    /**
+     * Te veel codes geprobeerd: de teller voor het nummer en het mailadres van deze klant begint opnieuw. De grens op
+     * bestelnummers blijft staan, want die zijn te raden. Lukt dat bewijs niet, koppel dan het nummer.
+     */
     public static function unblock(int $id, string $note, int $staff): string {
         $note = self::reason($note);
         $u = self::customer($id);
@@ -166,7 +202,6 @@ final class SSC_Help {
             // De regels blijven staan, want ze tellen mee voor de kosten en het dagplafond.
             SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET target='' WHERE kind='code' AND target=%s", $t);
             SSC_Store::run('DELETE FROM ' . SSC_Store::t('challenge') . ' WHERE target=%s', $t);
-            SSC_Store::run('DELETE FROM ' . SSC_Store::t('log') . " WHERE type='order_proof' AND subject=%s", $t);
         }
         SSC_Store::log('staff_unblock', '', $id, $note, $staff);
         return 'Klaar. De klant kan meteen een nieuwe code aanvragen.';
@@ -178,6 +213,7 @@ final class SSC_Help {
         self::customer($from);
         self::customer($to);
         if ($from === $to) throw new SSC_Error('ssc_same', 'Vul het klantnummer van het andere account in.');
+        self::proven($to);
         return SSC_Store::lock('merge', function () use ($from, $to, $note, $staff) {
             $ids = wc_get_orders(['customer_id' => $from, 'type' => 'shop_order', 'limit' => -1, 'return' => 'ids', 'status' => array_keys(wc_get_order_statuses())]);
             // Eerst de punten: het opslaan van een bestelling hieronder rekent ze opnieuw uit bij wie ze dan staan.
@@ -190,8 +226,19 @@ final class SSC_Help {
             }
             $n = count($ids);
             foreach ([$from, $to] as $id) SSC_Store::log('staff_merge', "$from naar $to", $id, "$n bestellingen. $note", $staff);
+            // Het lege account mag niet meer opengaan met het oude nummer; het nieuwe krijgt dat nummer als het er nog geen heeft.
+            $phone = self::drop_phones($from, "samengevoegd met klant $to", $staff)[0] ?? '';
             SleepStore_Core::bump($from);
-            return "$n bestellingen en alle punten van klant $from staan nu bij klant $to. Gebruikt de klant het nummer van het oude account, koppel dat dan hier.";
+            $c = SSC_Store::customer($to);
+            $moved = $phone && !$c->phone && !$c->staff_phone && !in_array($to, SSC_Store::unlinked($phone), true);
+            if ($moved) SSC_Login::staff_link($to, $phone, $staff);
+            $new = get_userdata($to)->user_email;
+            $old = get_userdata($from)->user_email;
+            $how = array_filter([$moved || $c->phone ? 'je telefoonnummer' : '', is_email($new) ? 'het mailadres van je andere account' : '']);
+            if (is_email($old)) SleepStore_Core::mail($old, 'Je accounts bij SleepStore zijn samengevoegd', 'Onze klantenservice heeft je twee accounts samengevoegd. Al je bestellingen en punten staan nu bij elkaar.' . ($how ? ' Log voortaan in met ' . implode(' of ', $how) . '.' : '') . "\n\nHeb je dit niet zelf gevraagd? Neem dan meteen contact met ons op.");
+            return "$n bestellingen en alle punten van klant $from staan nu bij klant $to."
+                . (is_email($new) ? " De klant logt voortaan in met $new, niet meer met het oude mailadres." : '')
+                . ($moved ? ' Het nummer ' . SSC_Phone::display($phone) . ' gaat mee zodra de klant er binnen 7 dagen een code op invult.' : '');
         });
     }
 
@@ -272,12 +319,13 @@ final class SSC_Help {
         ]));
         $check = fn(string $text) => '<label><input type="checkbox" name="sure" value="1" required> ' . $text . '</label>';
         $sure = $check('Ik heb gecontroleerd dat dit echt de klant is');
+        $extra = fn(string $text) => '<label><input type="checkbox" name="other" value="1"> ' . $text . '</label>';
         $number = '<label>Bestelnummer <input name="order" type="number" min="1" required></label>';
         $card = fn(string $title, string $text = '') => print('<div class="kaart"><h2>' . $title . '</h2>' . ($text ? "<p>$text</p>" : ''));
 
         echo '<div class="kaarten">';
         $card('Nummer', 'Controleer eerst wie je spreekt, bijvoorbeeld met een oude bon. Het nummer telt pas als de klant er zelf mee inlogt.');
-        self::button('help_phone', $id, '<label>WhatsApp nummer <input name="phone" type="tel" required></label>' . $sure, 'Koppelen');
+        self::button('help_phone', $id, '<label>WhatsApp nummer <input name="phone" type="tel" required></label>' . $sure . $extra('Ook als dit nummer al bij een andere klant of naam staat'), 'Koppelen');
         if ($c->phone || $c->staff_phone) self::button('help_unlink', $id, '', 'Nummer losmaken');
         echo '</div>';
         $card('Mailadres', 'De klant logt daarna in met een code op het nieuwe adres.');
@@ -294,7 +342,7 @@ final class SSC_Help {
             echo '</div>';
         }
         $card('Bestelling', 'De punten van de bestelling gaan mee.');
-        self::button('help_order', $id, $number, 'Bij deze klant zetten');
+        self::button('help_order', $id, $number . $extra('Ook als de bestelling al bij een andere klant staat'), 'Bij deze klant zetten');
         self::button('help_order_off', $id, $number, 'Losmaken van deze klant');
         echo '</div>';
         $card('Twee accounts samenvoegen', "Alle bestellingen en punten van het andere account komen bij klant $id.");
@@ -329,12 +377,12 @@ final class SSC_Help {
                 return $fn(absint($p['customer'] ?? 0), SSC_Module::text($p['note'] ?? '', 150), get_current_user_id(), $p);
             });
         };
-        $on('help_phone', fn($id, $note, $me, $p) => self::link_phone($id, SSC_Module::text($p['phone'] ?? '', 40), $note, $me), true);
+        $on('help_phone', fn($id, $note, $me, $p) => self::link_phone($id, SSC_Module::text($p['phone'] ?? '', 40), $note, $me, !empty($p['other'])), true);
         $on('help_unlink', fn($id, $note, $me) => self::unlink_phone($id, $note, $me));
         $on('help_mail', fn($id, $note, $me, $p) => self::set_mail($id, SSC_Module::text($p['email'] ?? '', 100), $note, $me), true);
         $on('help_unblock', fn($id, $note, $me) => self::unblock($id, $note, $me));
         $on('help_logout', fn($id, $note, $me) => self::logout($id, $note, $me));
-        $on('help_order', fn($id, $note, $me, $p) => self::move_order(absint($p['order'] ?? 0), self::customer($id)->ID, $note, $me));
+        $on('help_order', fn($id, $note, $me, $p) => self::move_order(absint($p['order'] ?? 0), self::customer($id)->ID, $note, $me, !empty($p['other'])));
         $on('help_order_off', function ($id, $note, $me, $p) {
             if ((int) self::order(absint($p['order'] ?? 0))->get_customer_id() !== self::customer($id)->ID) throw new SSC_Error('ssc_order', 'Deze bestelling hoort niet bij deze klant.');
             return self::move_order(absint($p['order']), 0, $note, $me);
@@ -342,6 +390,7 @@ final class SSC_Help {
         $on('help_merge', fn($id, $note, $me, $p) => self::merge(absint($p['from'] ?? 0), $id, $note, $me), true);
         $on('help_points', function ($id, $note, $me, $p) {
             if (!class_exists('SSC_Points') || !SSC_Store::enabled('punten')) throw new SSC_Error('ssc_points', 'Spaarpunten staan uit.');
+            if (($p['way'] ?? '') !== 'min') self::proven($id);
             return SSC_Points::manual((string) self::customer($id)->ID, (($p['way'] ?? '') === 'min' ? -1 : 1) * absint($p['points'] ?? 0), $note, $me, SSC_Module::text($p['key'] ?? '', 36));
         });
     }

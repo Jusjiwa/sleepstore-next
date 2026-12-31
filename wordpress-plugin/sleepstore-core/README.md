@@ -50,6 +50,9 @@ Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op numm
 - Een losgemaakt nummer opent het account niet meer (`staff_unlink`). Na een nieuw mailadres, nieuw of los nummer of
   "Overal uitloggen" moet de klant opnieuw inloggen. Een nieuw mailadres geeft ook bericht aan het oude adres.
 - Een bestelling verhuist met haar punten. Is er al ingewisseld, dan weigert het scherm dat als de punten niet kloppen.
+- Hoort een nummer of bestelling al bij een ander, dan verandert er niets tot de medewerker dat met een extra vinkje bevestigt.
+- Naar een account dat nog geen nummer of mailadres bevestigde gaan geen bestellingen of punten.
+- Samenvoegen maakt het nummer van het oude account los en zet het klaar bij het nieuwe, als dat nog geen nummer heeft.
 - Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
 
 ### Spaarpunten, waar de regels vandaan komen
