@@ -70,6 +70,14 @@ final class SSC_Help {
         return ['users' => array_slice($users, 0, 20), 'orders' => array_slice($guest, 0, 20)];
     }
 
+    /** Losse bestellingen op wat deze klant heeft bevestigd. Niet op wat is ingetypt: dat kan het nummer of adres van een ander zijn. */
+    public static function maybe(int $id): array {
+        $c = SSC_Store::customer($id);
+        $out = [];
+        foreach (array_filter([(string) $c->phone, $c->email_at > 0 ? get_userdata($id)->user_email : '']) as $q) foreach (self::search($q)['orders'] as $o) $out[$o->get_id()] = $o;
+        return $out;
+    }
+
     // Wijzigen. Elke functie geeft de melding voor de medewerker terug.
 
     private static function reason(string $note): string {
@@ -350,10 +358,9 @@ final class SSC_Help {
         echo '</div></div>';
 
         $cols = ['Bestelling', 'Datum', 'Status', 'Totaal', 'Naam', 'Telefoon', 'Mail'];
-        $maybe = [];
-        foreach (array_unique(array_filter([SSC_Phone::display((string) $c->phone), $typed, $u->user_email])) as $q) foreach (self::search($q)['orders'] as $o) $maybe[$o->get_id()] = $o;
+        $maybe = self::maybe($id);
         if ($maybe) {
-            echo '<h2>Misschien ook van deze klant</h2><p>Zelfde nummer of mailadres, maar nog bij geen account. Kijk of de naam klopt.</p>';
+            echo '<h2>Misschien ook van deze klant</h2><p>Zelfde bevestigde nummer of mailadres, maar nog bij geen account. Kijk of de naam klopt.</p>';
             $add = fn(WC_Order $o) => ['html' => SSC_Module::form('help_order', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="note" value="Zelfde nummer of mailadres">', 'Bij deze klant zetten')];
             SSC_Module::table([...$cols, ''], array_map(fn($o) => [...self::order_row($o), $add($o)], array_values($maybe)));
         }

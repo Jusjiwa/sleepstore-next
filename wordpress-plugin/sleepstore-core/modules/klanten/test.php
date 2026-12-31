@@ -104,6 +104,15 @@ T::same('wel met een bevestigd nummer', $b, $owner($free));
 SSC_Help::move_order($free, 0, 'proef', $staff); SSC_Points::flush();
 delete_user_meta($b, '_ssc_email_unproven');
 
+// Misschien ook van deze klant: alleen op wat bevestigd is
+$m = $person('Mina', 'Vreemd', '8444444');
+$theirs = [$order(0, '8444444', 'Ander'), $order(0, '', 'Ander', get_userdata($m)->user_email)];
+$maybe = function () use ($m) { $ids = array_keys(SSC_Help::maybe($m)); sort($ids); return $ids; };
+SSC_Store::set_customer($m, ['phone' => '5978333333']);
+T::same('ingetypt nummer of mailadres geeft geen lijst', [], $maybe());
+SSC_Store::set_customer($m, ['phone' => '5978444444', 'email_at' => time()]);
+T::same('bevestigd nummer en mailadres wel', $theirs, $maybe());
+
 // Punten met de hand
 $key = wp_generate_uuid4();
 SSC_Points::manual((string) $b, 25, 'excuus', $staff, $key); SSC_Points::manual((string) $b, 25, 'excuus', $staff, $key);
