@@ -1,6 +1,7 @@
 // Mijn account: alles gaat via SleepStore Core, altijd met het klantnummer uit de eigen ondertekende sessie.
 import "server-only";
 import { core, CoreError } from "./core";
+import type { CorePath } from "./core-routes";
 import { coreConfigured } from "./env";
 import { readSession } from "./session";
 
@@ -49,7 +50,7 @@ export const STATUS_TEXT: Record<string, string> = {
 export const accountsAvailable = () => coreConfigured();
 
 /** Vraagt iets op voor de ingelogde klant. Null als er geen (geldige) sessie is. */
-async function asCustomer<T>(path: string): Promise<T | null> {
+async function asCustomer<T>(path: CorePath<"GET">): Promise<T | null> {
   if (!accountsAvailable()) return null;
   const s = await readSession();
   if (!s) return null;

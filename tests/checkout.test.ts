@@ -117,6 +117,17 @@ describe("afrekenen live", () => {
     expect(r.ok ? "" : r.code).toBe("out_of_stock");
     expect(created).toHaveLength(1);
   });
+  it("maakt niets aan als SleepStore Core net weg is, en is voorzichtig als hij halverwege wegvalt", async () => {
+    const gone = async () => { throw new Error("network"); };
+    const { created, live } = shop();
+    const r = await processCheckout(base, {}, { ...live, resolve: gone });
+    expect(created).toHaveLength(0);
+    expect(!r.ok && r.message).toContain("Er is niets besteld");
+    let calls = 0;
+    const halfway = shop({ create: gone }).live;
+    const u = await processCheckout(base, {}, { ...halfway, resolve: async () => (calls++ ? gone() : none) });
+    expect(!u.ok && u.message).toContain("Betaal nog niets");
+  });
   it("is dicht zonder SleepStore Core", async () => {
     const r = await processCheckout(base, {}, { ...shop().live, env: { ...env, core: { secret: "" } } });
     expect(!r.ok && r.code).toBe("not_live");

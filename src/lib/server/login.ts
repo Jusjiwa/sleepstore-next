@@ -6,6 +6,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { core, CoreError, type CoreSession } from "./core";
+import type { CorePath } from "./core-routes";
 import { getEnv } from "./env";
 import { readSession, writeSession } from "./session";
 
@@ -95,7 +96,7 @@ async function outcome(o: Outcome, flow: Flow): Promise<LoginResult> {
 }
 
 async function run(input: LoginInput, ip?: string): Promise<LoginResult> {
-  const post = <T>(path: string, body: unknown, session?: CoreSession) => core<T>("POST", path, { body: { ...(body as object), ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } });
+  const post = <T>(path: CorePath<"POST">, body: unknown, session?: CoreSession) => core<T>("POST", path, { body: { ...(body as object), ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } });
   const code = ({ expiresIn, resendIn }: Started): LoginResult => ({ ok: true, step: "code", expiresIn, resendIn });
 
   switch (input.step) {

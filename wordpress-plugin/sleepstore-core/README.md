@@ -110,6 +110,10 @@ Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.
 Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
 zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
 
+## Bijwerken
+
+Altijd met het script in `../bijwerken`, zie de README daar.
+
 ## Aanzetten, in deze volgorde
 
 1. Plugin op staging, eerst met WhatsApp uit. Inloggen gaat dan met een code per mail.

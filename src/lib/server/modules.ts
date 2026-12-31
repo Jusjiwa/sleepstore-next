@@ -6,6 +6,7 @@ import { cacheLife } from "next/cache";
 import { z } from "zod";
 import { parseRates, type Rates } from "@/lib/money";
 import { core, type CoreSession } from "./core";
+import type { CorePath } from "./core-routes";
 
 export const ratesFrom = (d: unknown): Rates | null => {
   const r = z.object({ srd: z.number(), eur: z.number() }).safeParse(d);
@@ -27,7 +28,7 @@ export const reviewsSchema = z.object({ score: z.string(), count: z.number(), re
 const stockRow = z.object({ id: z.number(), inStock: z.boolean(), low: z.boolean() });
 export const stockSchema = z.object({ products: z.array(stockRow.extend({ variations: z.array(stockRow).optional() })) });
 
-async function read<T>(path: string, parse: (d: unknown) => T | null | undefined): Promise<T> {
+async function read<T>(path: CorePath<"GET">, parse: (d: unknown) => T | null | undefined): Promise<T> {
   const v = parse(await core<unknown>("GET", path));
   // Een fout gooien houdt een mislukt antwoord uit de cache.
   if (!v) throw new Error(`Onverwacht antwoord op ${path}`);

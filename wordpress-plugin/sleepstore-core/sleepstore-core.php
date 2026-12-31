@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.7.1
+ * Version: 0.8.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -72,6 +72,8 @@ final class SleepStore_Core {
         $r = function (string $path, string $method, callable $cb) {
             register_rest_route(self::NS, $path, ['methods' => $method, 'callback' => $cb, 'permission_callback' => [self::class, 'verify']]);
         };
+        // Welke versie er echt draait op het web, voor het bijwerken (wordpress-plugin/bijwerken).
+        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v']]);
         $r('/auth/login', 'POST', [self::class, 'login']);
         $r('/auth/reset', 'POST', [self::class, 'reset_request']);
         $r('/auth/reset/confirm', 'POST', [self::class, 'reset_confirm']);

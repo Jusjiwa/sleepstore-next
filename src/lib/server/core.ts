@@ -2,6 +2,7 @@
 // met SLEEPSTORE_CORE_SECRET: HMAC SHA256 over tijdstip, methode, pad met gesorteerde query en body.
 import "server-only";
 import { createHmac } from "node:crypto";
+import type { CoreMethod, CorePath } from "./core-routes";
 import { getEnv, type ServerEnv } from "./env";
 
 export class CoreError extends Error {
@@ -26,12 +27,13 @@ const queryString = (q: Record<string, string | number>) =>
     .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(q[k]))}`)
     .join("&");
 
-export async function core<T>(method: "GET" | "POST", path: string, opts: { query?: Record<string, string | number>; body?: unknown; env?: ServerEnv; fetchImpl?: typeof fetch } = {}): Promise<T> {
+export async function core<T, M extends CoreMethod = CoreMethod>(method: M, path: CorePath<M>, opts: { query?: Record<string, string | number>; body?: unknown; env?: ServerEnv; fetchImpl?: typeof fetch } = {}): Promise<T> {
   const env = opts.env ?? getEnv();
   const qs = opts.query ? queryString(opts.query) : "";
   const route = `/sleepstore/v1${path}${qs ? `?${qs}` : ""}`;
   const body = opts.body === undefined ? "" : JSON.stringify(opts.body);
   const ts = String(Math.floor(Date.now() / 1000));
+  const unavailable = () => new CoreError("network", "We konden de winkel nu niet bereiken. Probeer het zo opnieuw.", 503);
   let res: Response;
   try {
     res = await (opts.fetchImpl ?? fetch)(`${env.woo.url}/wp-json${route}`, {
@@ -47,9 +49,12 @@ export async function core<T>(method: "GET" | "POST", path: string, opts: { quer
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new CoreError("network", "We konden de winkel nu niet bereiken. Probeer het zo opnieuw.", 503);
+    throw unavailable();
   }
   const data = (await res.json().catch(() => null)) as (T & { code?: string; message?: string; data?: Record<string, unknown> }) | null;
-  if (!res.ok || data === null) throw new CoreError(data?.code ?? `http_${res.status}`, data?.message ?? "Er ging iets mis. Probeer het opnieuw.", res.status, data?.data ?? {});
-  return data;
+  if (res.ok && data !== null) return data;
+  // Alleen een antwoord van SleepStore Core zelf is voor de klant bedoeld. Staat de plugin even uit, is hij kapot of kloppen de
+  // sleutels niet, dan antwoordt WordPress in het Engels met 401, 404 of 500. Dat is een storing: niemand mag daardoor uitgelogd lijken.
+  if (typeof data?.code !== "string" || !data.code.startsWith("ssc_")) throw unavailable();
+  throw new CoreError(data.code, data.message ?? "Er ging iets mis. Probeer het opnieuw.", res.status, data.data ?? {});
 }
