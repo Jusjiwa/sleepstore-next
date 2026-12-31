@@ -20,6 +20,10 @@ actie=$2; shift 2
 live=
 while [ $# -gt 0 ]; do case $1 in --live) live=${2:-}; shift; [ $# -gt 0 ] && shift ;; *) stop "onbekende keuze $1" ;; esac; done
 
+case $actie in --terug | --meten) ;; *) actie=$(cd "$actie" 2>/dev/null && pwd) || stop "de map met de nieuwe plugin bestaat niet" ;; esac
+[ -z "${SSC_BACKUP:-}" ] || [[ $SSC_BACKUP == /* ]] || stop "SSC_BACKUP moet een volledig pad zijn"
+cd "$root" || exit 1 # wp-config.php van Cloudways laadt een bestand zonder pad en werkt alleen vanuit deze map
+
 wp=${WP:-wp}
 command -v "$wp" >/dev/null || stop "WP-CLI ontbreekt"
 kaal() { "$wp" --path="$root" --skip-plugins --skip-themes "$@"; }
@@ -74,7 +78,7 @@ if [ "$actie" = --terug ]; then
   [ -f "$bron/sleepstore-core/sleepstore-core.php" ] || stop "geen reservekopie gevonden"
   bron=$bron/sleepstore-core
 else
-  bron=$(cd "$actie" 2>/dev/null && pwd) || stop "map $actie bestaat niet"
+  bron=$actie
 fi
 nieuw=$(versie "$bron")
 [ -n "$nieuw" ] || stop "in $bron staat geen SleepStore Core"

@@ -6,7 +6,8 @@ set -uo pipefail
 hier=$(cd "$(dirname "$0")" && pwd)
 root=$1
 wp=${WP:-wp}
-w() { "$wp" --path="$root" "$@"; }
+root=$(cd "$root" && pwd)
+w() { (cd "$root" && "$wp" --path="$root" "$@"); }
 [ "$(w --skip-plugins eval 'echo wp_get_environment_type() . parse_url(home_url(), PHP_URL_HOST);' 2>/dev/null)" = locallocalhost ] || { echo "Alleen in een lokale proefwinkel."; exit 1; }
 
 nieuw=$hier/../sleepstore-core
@@ -15,7 +16,11 @@ versie() { sed -n 's/^ \* Version: *//p' "$1/$hoofd"; }
 werk=$(mktemp -d)
 plugin=$root/wp-content/plugins/sleepstore-core
 mv "$plugin" "$werk/eigen"
-trap 'rm -rf "$plugin"; mv "$werk/eigen" "$plugin"; rm -rf "$werk"' EXIT
+# Zoals bij Cloudways: wp-config.php laadt een bestand zonder pad.
+cp -p "$root/wp-config.php" "$werk/wp-config.php"
+echo '<?php' >"$root/proef-los.php"
+sed -i "1a require 'proef-los.php';" "$root/wp-config.php"
+trap 'cp -p "$werk/wp-config.php" "$root/wp-config.php"; rm -f "$root/proef-los.php"; rm -rf "$plugin"; mv "$werk/eigen" "$plugin"; rm -rf "$werk"' EXIT
 
 # De vorige versie: de laatste commit met een ander versienummer.
 ref=
@@ -70,7 +75,7 @@ kapot() {
   echo "$1" >>"$werk/kapot/$hoofd"
 }
 
-ok "van $oud naar $(versie "$nieuw")" 0 "$(bij "$nieuw")"
+ok "van $oud naar $(versie "$nieuw")" 0 "$(cd "$hier" && bij ../sleepstore-core)"
 ok "nieuwe versie staat erop" "$(versie "$nieuw")" "$(versie "$plugin")"
 ok "geen proefbestanden op de winkel" "" "$(find "$plugin" -name test.php -o -name tests)"
 gelijk "na bijwerken"

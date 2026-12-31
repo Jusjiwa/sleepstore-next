@@ -19,7 +19,7 @@ $get = function (string $url, array $headers = [], ?string $post = null): array 
 };
 $page = function (string $url) use ($get): string {
     [$code, $body] = $get($url);
-    $broken = $body === '' || preg_match('/critical error on this website|kritieke fout op deze (web)?site|Fatal error<\/b>/i', $body);
+    $broken = $code < 200 || $code >= 400 || $body === '' || preg_match('/critical error on this website|kritieke fout op deze (web)?site|Fatal error<\/b>/i', $body);
     return $code . ($broken ? ' kapot' : ' goed');
 };
 
