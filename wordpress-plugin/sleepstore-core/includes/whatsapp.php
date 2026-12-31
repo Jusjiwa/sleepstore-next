@@ -301,10 +301,20 @@ final class SSC_WhatsApp {
         foreach ((array) ($body['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $change) {
                 foreach ((array) ($change['value']['statuses'] ?? []) as $s) if (is_array($s)) self::apply_status($s);
+                foreach ((array) ($change['value']['messages'] ?? []) as $m) if (is_array($m)) self::apply_stop($m);
             }
         }
-        // Binnenkomende berichten bewaren of beantwoorden we nog niet (fase 2).
+        // Andere binnenkomende berichten bewaren of beantwoorden we nog niet (fase 2).
         return ['ok' => true];
+    }
+
+    /** Wie STOP stuurt, krijgt geen aanbiedingen of vragen om een recensie meer. Inlogcodes en bestelberichten blijven. */
+    private static function apply_stop(array $m): void {
+        $from = is_string($m['from'] ?? null) ? $m['from'] : '';
+        $text = $m['text']['body'] ?? '';
+        if (!ctype_digit($from) || !is_string($text) || !preg_match('/^\W*stop(\s+a\.?u\.?b\.?)?\W*$/iu', $text)) return;
+        $user = SSC_Store::owner($from);
+        if ($user) SSC_Login::consent($user, ['waMarketing' => false]);
     }
 
     /** Meldingen komen dubbel en in willekeurige volgorde; de status gaat alleen vooruit. */

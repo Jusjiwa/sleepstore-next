@@ -188,7 +188,7 @@ final class SSC_Admin {
         global $wpdb;
         $mode = ['live' => 'Aan. Berichten gaan echt naar klanten.', 'fake' => 'Alleen proef. Er gaat niets naar WhatsApp.', 'off' => 'Uit. Klanten krijgen hun code per mail.'][SSC_WhatsApp::mode()];
         echo '<p>' . esc_html($mode) . '</p><h2>Verstuurd deze maand</h2>';
-        $labels = ['code' => 'Inlogcode', 'order_received' => 'Bestelling ontvangen', 'order_paid' => 'Betaling ontvangen', 'order_ready' => 'Klaar of onderweg', 'phone_changed' => 'Nummer gewijzigd', 'stock' => 'Weer op voorraad'];
+        $labels = ['code' => 'Inlogcode', 'order_received' => 'Bestelling ontvangen', 'order_paid' => 'Betaling ontvangen', 'order_ready' => 'Klaar of onderweg', 'phone_changed' => 'Nummer gewijzigd', 'back_in_stock' => 'Weer op voorraad', 'review_ask' => 'Vraag om recensie'];
         SSC_Module::table(['Bericht', 'Via', 'Aantal', 'Niet aangekomen', 'Kosten'], array_map(fn($r) => [$labels[$r->kind] ?? $r->kind, $r->channel === 'wa' ? 'WhatsApp' : 'Mail', $r->aantal, $r->mislukt, '$' . number_format($r->kosten / 1e6, 2, ',', '.')], SSC_WhatsApp::month_report()), 'Deze maand is er nog niets verstuurd.');
         echo '<p>Samen $' . number_format(SSC_WhatsApp::month_usd(), 2, ',', '.') . ' van maximaal $' . number_format((float) SSC_Store::setting('month_usd'), 2, ',', '.') . '. Dit is een berekening, de rekening van Meta is leidend.</p>';
 

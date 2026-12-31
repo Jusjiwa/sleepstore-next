@@ -1,7 +1,10 @@
 <?php
 /**
  * Recensies zelf invoeren, in plaats van Trustindex. Alleen echte recensies van Facebook of Google overnemen, met de datum en
- * naam zoals ze daar staan. In WordPress staan ze onder WooCommerce, Recensies; de site haalt ze op via /reviews.
+ * naam zoals ze daar staan. In WordPress staan ze op de tab Recensies; de site haalt ze op via /reviews.
+ *
+ * Vraagt ook om een recensie: één WhatsApp bericht, een paar dagen nadat een bestelling is afgerond. Alleen aan wie zijn nummer
+ * bevestigde en aanbiedingen via WhatsApp goed vindt, en hooguit eens per jaar. Staat standaard uit.
  */
 
 if (!defined('ABSPATH')) exit;
@@ -55,8 +58,31 @@ final class SSC_Reviews {
         update_post_meta($id, '_ssc_featured', empty($in['ssc_featured']) ? '' : '1');
     }
 
+    // Vragen om een recensie
+
+    /** Bij het afronden inplannen. Of het echt mag, wordt pas bij het versturen bekeken. */
+    public static function plan($order_id): void {
+        if (!SSC_Store::setting('review_ask') || !function_exists('as_schedule_single_action') || as_has_scheduled_action('ssc_review_ask', [(int) $order_id, 1], 'sleepstore-core')) return;
+        as_schedule_single_action(SSC_Alerts::daytime(time() + (int) SSC_Store::setting('review_days') * DAY_IN_SECONDS), 'ssc_review_ask', [(int) $order_id, 1], 'sleepstore-core');
+    }
+
+    public static function ask(int $order_id, int $attempt = 1): string {
+        $o = wc_get_order($order_id);
+        if (!SSC_Store::setting('review_ask') || !$o instanceof WC_Order || !$o->has_status('completed') || (float) $o->get_total_refunded() > 0) return 'skipped';
+        $user = (int) $o->get_customer_id();
+        if (!$user || !get_userdata($user) || SSC_Login::is_staff($user)) return 'skipped';
+        $c = SSC_Store::customer($user);
+        if (!$c->phone || !$c->phone_at || !$c->wa_ok || (int) get_user_meta($user, '_ssc_review_asked', true) > time() - YEAR_IN_SECONDS) return 'skipped';
+        $result = SSC_WhatsApp::deliver($c->phone, 'review_ask', [], null, "review:$user:" . gmdate('Y'));
+        if ($result === 'sent') update_user_meta($user, '_ssc_review_asked', time());
+        if ($result === 'retry' && $attempt < 4) as_schedule_single_action(SSC_Alerts::daytime(time() + HOUR_IN_SECONDS), 'ssc_review_ask', [$order_id, $attempt + 1], 'sleepstore-core');
+        return $result;
+    }
+
     public static function admin(): void {
         echo SSC_Module::form('review_score', '<label>Cijfer <input type="text" name="score" size="4" value="' . esc_attr((string) SSC_Store::setting('review_score')) . '"></label> <label>Aantal recensies <input name="count" type="number" size="6" value="' . esc_attr((string) SSC_Store::setting('review_count')) . '"></label>', 'Opslaan', true);
+        echo '<h2>Automatisch vragen via WhatsApp</h2><p>Eén bericht per klant per jaar, nadat een bestelling is afgerond. Alleen aan klanten die aanbiedingen via WhatsApp goed vinden.' . (SSC_WhatsApp::mode() === 'off' ? ' WhatsApp staat nu uit, dus er gaat nog niets weg.' : '') . '</p>'
+            . SSC_Module::form('review_ask', '<label><input type="checkbox" name="on" value="1"' . checked((bool) SSC_Store::setting('review_ask'), true, false) . '> Vraag klanten om een recensie</label><label class="naast">Dagen na het afronden <input type="number" name="days" min="1" max="60" value="' . (int) SSC_Store::setting('review_days') . '"></label>', 'Opslaan');
         echo '<div class="ssc-kop"><h2>Recensies op de site</h2><a class="button" href="' . esc_url(admin_url('post-new.php?post_type=' . self::TYPE)) . '">Recensie toevoegen</a></div>';
         SSC_Module::table(['Naam', 'Recensie', 'Status', ''], array_map(fn($p) => [
             $p->post_title, wp_trim_words($p->post_content, 18, '...'), $p->post_status === 'publish' ? 'Zichtbaar' : 'Niet zichtbaar',
@@ -65,7 +91,7 @@ final class SSC_Reviews {
     }
 
     public static function boot(): void {
-        add_filter('ssc_defaults', fn($d) => $d + ['review_score' => '4.8', 'review_count' => 19]); // opgegeven door Justin, 28 dec 2026
+        add_filter('ssc_defaults', fn($d) => $d + ['review_score' => '4.8', 'review_count' => 19, 'review_ask' => false, 'review_days' => 7]); // opgegeven door Justin, 28 dec 2026
         add_action('init', function () {
             $caps = array_fill_keys(['edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts'], 'manage_woocommerce');
             register_post_type(self::TYPE, [
@@ -76,6 +102,15 @@ final class SSC_Reviews {
             ]);
         });
         add_action('save_post_' . self::TYPE, [self::class, 'save']);
+        add_filter('ssc_templates', fn($t) => $t + ['review_ask' => ['name' => 'sleepstore_recensie', 'marketing' => true]]);
+        add_action('woocommerce_order_status_completed', [self::class, 'plan']);
+        add_action('ssc_review_ask', [self::class, 'ask'], 10, 2);
+        SSC_Module::action('review_ask', function (array $p) {
+            $days = absint($p['days'] ?? 0);
+            if ($days < 1 || $days > 60) throw new SSC_Error('ssc_days', 'Kies 1 tot 60 dagen.', 400);
+            SSC_Store::save(['review_ask' => !empty($p['on']), 'review_days' => $days]);
+            return empty($p['on']) ? 'Opgeslagen. Er wordt niet om recensies gevraagd.' : 'Opgeslagen. Geldt voor bestellingen die vanaf nu worden afgerond.';
+        });
         SSC_Module::route('GET', '/reviews', fn() => self::all());
         SSC_Module::section('recensies', '', [self::class, 'admin']);
         SSC_Module::action('review_score', function (array $p) {

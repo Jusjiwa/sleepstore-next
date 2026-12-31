@@ -23,7 +23,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `koersen` | Hoeveel SRD en EUR één dollar is, voor site, kassa en berichten. Legt de koers per bestelling vast | `GET /rates` |
 | `voorraadmelding` | Klant laat een WhatsApp nummer achter en krijgt één bericht als een product weer binnen is | `POST /stock-alert` |
 | `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
-| `recensies` | Recensies zelf invoeren, met cijfer en aantal | `GET /reviews` |
+| `recensies` | Recensies zelf invoeren, met cijfer en aantal. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
@@ -84,6 +84,7 @@ define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
 ```
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
+Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.
 Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
 zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
 

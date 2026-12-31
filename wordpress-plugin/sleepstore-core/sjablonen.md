@@ -53,3 +53,13 @@ Knop, website met variabel eind: tekst "Bekijk het product", adres `https://slee
 
 Voorbeeld: "Memory Foam hoofdkussen", knop `product/memory-foam-hoofdkussen`. Dit bericht gaat één keer, alleen naar wie zich zelf
 voor dit product heeft aangemeld (module voorraadmelding). Reken op het tarief voor marketing, ongeveer 6 dollarcent per bericht.
+
+## 7. `sleepstore_recensie`, categorie Marketing
+
+> Bevalt je aankoop bij SleepStore? Met een korte recensie help je andere mensen in Suriname kiezen. Dat duurt één minuut.
+>
+> Liever geen berichten? Stuur STOP of bel 468 000.
+
+Knop, website met vast adres: tekst "Schrijf een recensie", adres: de pagina op Facebook of Google waar klanten een recensie
+schrijven (nog te kiezen). Geen variabelen. Dit bericht gaat hooguit eens per jaar, alleen naar wie aanbiedingen via WhatsApp
+goed vindt (module recensies). Bied er nooit iets voor aan: dat mag niet van Google en Facebook.
