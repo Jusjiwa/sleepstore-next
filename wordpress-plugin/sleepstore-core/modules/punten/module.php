@@ -79,6 +79,11 @@ final class SSC_Points {
             $row = $wpdb->get_row($wpdb->prepare('SELECT COUNT(*) n, COALESCE(SUM(points),0) booked, MIN(user_id) user_id, MIN(available_at) available_at FROM ' . self::t() . " WHERE order_id=%d AND type IN ('earned','correction')", $order_id));
             // Eén bestelling hoort bij hooguit één account: de eerste boeking legt dat vast.
             $user = $row->n ? (int) $row->user_id : ($o ? (int) $o->get_customer_id() : 0);
+            // Losgemaakt van een account (klant 0) en nu weer gekoppeld: de punten gaan mee.
+            if ($row->n && !$user && $o && self::may_earn((int) $o->get_customer_id())) {
+                $user = (int) $o->get_customer_id();
+                self::reassign($order_id, $user);
+            }
             $worth = $o ? self::worth($o) : 0;
             $first = !$row->n;
             if ($first && ($worth === 0 || !self::may_earn($user) || $o->get_date_paid()->getTimestamp() < strtotime('-' . self::MONTHS . ' months'))) $worth = 0;
@@ -93,6 +98,30 @@ final class SSC_Points {
             }
             if ($o) self::give_back($o);
         });
+    }
+
+    private static function reassign(int $order_id, int $to): void {
+        SSC_Store::run('UPDATE ' . self::t() . " SET user_id=%d WHERE order_id=%d AND type IN ('earned','correction')", $to, $order_id);
+    }
+
+    /**
+     * De winkel koppelt een bestelling aan een ander account ($to = 0: aan geen account). De punten van die bestelling gaan
+     * mee. Weigert als ze al zijn gebruikt: anders komt het oude account onder nul.
+     */
+    public static function move(int $order_id, int $to): void {
+        self::locked(function () use ($order_id, $to) {
+            global $wpdb;
+            $r = $wpdb->get_row($wpdb->prepare('SELECT COUNT(*) n, COALESCE(SUM(points),0) points, MIN(user_id) user_id FROM ' . self::t() . " WHERE order_id=%d AND type IN ('earned','correction')", $order_id));
+            $from = (int) $r->user_id;
+            if (!$r->n || $from === $to) return;
+            if ($from && self::sums($from)['total'] < (int) $r->points) throw new SSC_Error('ssc_points', "De punten van bestelling $order_id zijn al gebruikt of vervallen. Pas eerst de punten van de oude klant aan.", 409);
+            self::reassign($order_id, $to);
+        });
+    }
+
+    /** Alles van het ene account naar het andere, bij samenvoegen. */
+    public static function merge(int $from, int $to): void {
+        self::locked(fn() => SSC_Store::run('UPDATE ' . self::t() . ' SET user_id=%d WHERE user_id=%d', $to, $from));
     }
 
     /** Hele bestelling terugbetaald: de punten van de gebruikte code komen terug en de code vervalt. Bij annuleren geeft WooCommerce de code zelf weer vrij. */
@@ -138,7 +167,7 @@ final class SSC_Points {
             foreach ($ids as $id) self::sync((int) $id);
         } while (count($ids) === 200);
         // Vervallen: twaalf maanden na de laatste betaalde aankoop.
-        $users = $wpdb->get_col('SELECT user_id FROM ' . self::t() . ' GROUP BY user_id HAVING SUM(points)>0');
+        $users = $wpdb->get_col('SELECT user_id FROM ' . self::t() . ' WHERE user_id>0 GROUP BY user_id HAVING SUM(points)>0');
         foreach ($users as $user) {
             self::locked(function () use ($user) {
                 $s = self::sums((int) $user);
@@ -228,18 +257,34 @@ final class SSC_Points {
         return $p ? SSC_Store::owner($p['digits']) : 0;
     }
 
-    public static function manual(string $who, int $points, string $note, int $staff): string {
+    public static function manual(string $who, int $points, string $note, int $staff, string $key = ''): string {
         $user = self::find_user($who);
         if (!$user) throw new SSC_Error('ssc_user', 'Deze klant is niet gevonden.', 404);
         if ($points === 0 || abs($points) > 10000) throw new SSC_Error('ssc_points', 'Vul een aantal punten in, hooguit 10.000.', 400);
         if (mb_strlen($note) < 3) throw new SSC_Error('ssc_note', 'Schrijf kort op waarom.', 400);
-        self::locked(fn() => self::add(['user_id' => $user, 'type' => 'manual', 'points' => $points, 'key' => 'm:' . wp_generate_uuid4(), 'note' => $note, 'staff_id' => $staff]));
-        return "$points punten geboekt.";
+        // Een vaste sleutel per formulier: twee keer klikken boekt één keer.
+        $key = 'm:' . (preg_match('/^[0-9a-f-]{36}$/D', $key) ? $key : wp_generate_uuid4());
+        return self::locked(function () use ($user, $points, $note, $staff, $key) {
+            global $wpdb;
+            if ($wpdb->get_var($wpdb->prepare('SELECT id FROM ' . self::t() . ' WHERE unique_key=%s', $key))) return 'Deze punten waren al geboekt.';
+            $total = self::sums($user)['total'];
+            if ($points < 0 && $total + $points < 0) throw new SSC_Error('ssc_points', "Deze klant heeft $total punten. Je kunt er niet meer afhalen dan dat.", 409);
+            self::add(['user_id' => $user, 'type' => 'manual', 'points' => $points, 'key' => $key, 'note' => $note, 'staff_id' => $staff]);
+            return ($points > 0 ? "$points punten erbij" : abs($points) . ' punten eraf') . '. Nieuw saldo: ' . ($total + $points) . '.';
+        });
+    }
+
+    /** Alle regels van een klant, voor de winkel. */
+    public static function ledger(int $user): void {
+        global $wpdb;
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::t() . ' WHERE user_id=%d ORDER BY id DESC LIMIT 200', $user));
+        $names = ['earned' => 'verdiend', 'correction' => 'correctie bestelling', 'redeemed' => 'ingewisseld', 'returned' => 'terug na terugbetaling', 'expired' => 'vervallen', 'manual' => 'met de hand'];
+        SSC_Module::table(['Wanneer', 'Wat', 'Punten', 'Te gebruiken vanaf', 'Bij', 'Medewerker'], array_map(fn($l) => [SSC_Module::date((int) $l->created), $names[$l->type] ?? $l->type, sprintf('%+d', $l->points), SSC_Module::date((int) $l->available_at), trim("{$l->note} {$l->coupon}"), $l->staff_id ? (get_userdata((int) $l->staff_id)->display_name ?? '') : ''], $rows));
     }
 
     public static function admin(): void {
         global $wpdb;
-        $r = $wpdb->get_row('SELECT COUNT(DISTINCT user_id) klanten, COALESCE(SUM(points),0) open, COALESCE(SUM(IF(points>0 AND type<>\'returned\',points,0)),0) verdiend, SUM(type=\'redeemed\') codes FROM ' . self::t());
+        $r = $wpdb->get_row('SELECT COUNT(DISTINCT user_id) klanten, COALESCE(SUM(points),0) open, COALESCE(SUM(IF(points>0 AND type<>\'returned\',points,0)),0) verdiend, SUM(type=\'redeemed\') codes FROM ' . self::t() . ' WHERE user_id>0');
         echo '<p>Sinds ' . esc_html(SSC_Module::date((int) get_option('ssc_points_start'))) . ': ' . esc_html("{$r->klanten} klanten, {$r->verdiend} punten verdiend, " . (int) $r->codes . " codes gemaakt, {$r->open} punten open.") . '</p>';
         $who = SSC_Module::text(wp_unslash($_GET['punten'] ?? ''), 100);
         echo '<form method="get">';
@@ -248,13 +293,11 @@ final class SSC_Points {
         if ($who !== '' && ($user = self::find_user($who))) {
             $s = self::sums($user);
             echo '<p>' . esc_html(get_userdata($user)->display_name . ": {$s['total']} punten, waarvan {$s['available']} nu te gebruiken.") . '</p>';
-            $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::t() . ' WHERE user_id=%d ORDER BY id DESC LIMIT 200', $user));
-            $names = ['earned' => 'verdiend', 'correction' => 'correctie bestelling', 'redeemed' => 'ingewisseld', 'returned' => 'terug na terugbetaling', 'expired' => 'vervallen', 'manual' => 'met de hand'];
-            SSC_Module::table(['Wanneer', 'Wat', 'Punten', 'Te gebruiken vanaf', 'Bij'], array_map(fn($l) => [SSC_Module::date((int) $l->created), $names[$l->type] ?? $l->type, $l->points, SSC_Module::date((int) $l->available_at), trim("{$l->note} {$l->coupon}")], $rows));
+            self::ledger($user);
         } elseif ($who !== '') {
             echo '<p>Deze klant is niet gevonden.</p>';
         }
-        echo SSC_Module::form('points_manual', '<label>Klant <input name="who" value="' . esc_attr($who) . '"></label> <label>Punten <input name="points" type="number" size="6"></label> <label>Reden <input name="note" size="40"></label>', 'Punten boeken');
+        echo SSC_Module::form('points_manual', '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label>Klant <input name="who" value="' . esc_attr($who) . '"></label> <label>Punten <input name="points" type="number" size="6"></label> <label>Reden <input name="note" size="40"></label>', 'Punten boeken');
         $odd = $wpdb->get_results($wpdb->prepare('SELECT user_id, COUNT(*) n FROM ' . self::t() . " WHERE type='earned' AND created>%d GROUP BY user_id HAVING n>=%d ORDER BY n DESC LIMIT 20", time() - 30 * DAY_IN_SECONDS, self::SUSPICIOUS));
         if ($odd) {
             echo '<h3>Opvallend veel bestellingen in 30 dagen</h3>';
@@ -292,7 +335,7 @@ final class SSC_Points {
         SSC_Module::route('GET', '/me/points', fn($req) => self::overview(SleepStore_Core::require_customer($req)->ID));
         SSC_Module::route('POST', '/me/points/redeem', fn($req) => self::redeem(SleepStore_Core::require_customer($req)->ID, (string) $req->get_param('key')));
         SSC_Module::section('Spaarpunten', [self::class, 'admin']);
-        SSC_Module::action('points_manual', fn(array $p) => self::manual(SSC_Module::text($p['who'] ?? '', 100), (int) ($p['points'] ?? 0), SSC_Module::text($p['note'] ?? '', 190), get_current_user_id()));
+        SSC_Module::action('points_manual', fn(array $p) => self::manual(SSC_Module::text($p['who'] ?? '', 100), (int) ($p['points'] ?? 0), SSC_Module::text($p['note'] ?? '', 190), get_current_user_id(), SSC_Module::text($p['key'] ?? '', 36)));
     }
 }
 
