@@ -153,26 +153,31 @@ final class SSC_Login {
 
     /** Het nummer is bewezen. Van wie is het? */
     private static function resolve_phone(object $row): array {
-        $phone = $row->target;
+        $d = self::decide($row->target);
+        return is_array($d) ? self::open($row, $d[0], $row->target, $d[1]) : self::set_state($row, $d);
+    }
+
+    /** [account, bestellingen koppelen vanaf], 'name' of 'proof'. Alleen lezen, zodat tests/telling.php hetzelfde oordeel gebruikt. */
+    private static function decide(string $phone): array|string {
         $cutoff = strtotime('-' . max(1, (int) SSC_Store::setting('months')) . ' months');
         $h = self::history($phone);
 
         global $wpdb;
         // 1. Een medewerker heeft dit nummer in de winkel aan een klant gekoppeld (7 dagen geldig, werkt pas met de code).
         $staff = $wpdb->get_col($wpdb->prepare('SELECT user_id FROM ' . SSC_Store::t('customer') . ' WHERE staff_phone=%s AND staff_at>%d', $phone, time() - 7 * DAY_IN_SECONDS));
-        if (count($staff) === 1 && get_userdata((int) $staff[0])) return self::open($row, (int) $staff[0], $phone);
+        if (count($staff) === 1 && get_userdata((int) $staff[0])) return [(int) $staff[0], 0];
 
         // 2. Al eens bevestigd bij een account, en dit nummer is daar kort geleden nog gebruikt.
         $owner = SSC_Store::owner($phone);
         if ($owner && get_userdata($owner)) {
             $used = max((int) SSC_Store::customer($owner)->phone_at, 0, ...array_column(array_filter($h, fn($r) => $r['live'] && $r['customer'] === $owner), 'created'));
             // Alleen bestellingen van na het bevestigen: oudere met dit nummer kunnen van een vorige eigenaar zijn.
-            return $used > $cutoff ? self::open($row, $owner, $phone, (int) SSC_Store::customer($owner)->phone_since) : self::set_state($row, 'proof');
+            return $used > $cutoff ? [$owner, (int) SSC_Store::customer($owner)->phone_since] : 'proof';
         }
 
         // 3. Nog niets bekend: een nieuwe klant.
         $users = array_values(array_unique(array_filter(array_merge(self::indexed_users($phone), array_column($h, 'customer')))));
-        if (!$h && !$users) return self::set_state($row, 'name');
+        if (!$h && !$users) return 'name';
 
         $recent = (bool) array_filter($h, fn($r) => $r['live'] && $r['created'] > $cutoff);
         $emails = array_unique(array_filter(array_column($h, 'email')));
@@ -188,15 +193,15 @@ final class SSC_Login {
             $mine = $c ? array_filter([strtolower($u->user_email), strtolower($c->get_billing_email())]) : [];
             $lasts = $c ? array_unique(array_filter([...$names, self::last_key($c->get_last_name() ?: $c->get_billing_last_name())])) : [];
             if ($own && $trusted && !SSC_Store::customer($u->ID)->phone && !array_diff($emails, $mine) && count($lasts) <= 1) {
-                return self::open($row, $u->ID, $phone);
+                return [$u->ID, 0];
             }
         }
 
         // 5. Alleen gastbestellingen van één persoon, kort geleden: vraag de naam. Klopt de achternaam, dan komen de
         //    bestellingen mee (complete). Zo ziet een vreemde met een verkeerd ingetypt nummer niets.
-        if (!$users && $recent && count($emails) <= 1 && count($names) <= 1) return self::set_state($row, 'name');
+        if (!$users && $recent && count($emails) <= 1 && count($names) <= 1) return 'name';
 
-        return self::set_state($row, 'proof');
+        return 'proof';
     }
 
     /** Het mailadres is bewezen, en misschien ook een nummer. */

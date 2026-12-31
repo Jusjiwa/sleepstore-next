@@ -103,9 +103,10 @@ account maken; de oude bestellingen blijven dan bij het oude account. Accounts v
 php tests/phone-test.php                       # nummers, zonder WordPress
 wp eval-file .../tests/login-test.php          # alle inlogsituaties
 wp eval-file .../tests/parallel-test.php       # gelijktijdige verzoeken
+wp eval-file .../tests/telling.php             # alleen lezen: wat bestaande klanten bij inloggen te zien krijgen, in aantallen
 ```
 
-De laatste twee draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
+De proeven `login-test.php` en `parallel-test.php` draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
 fake, eigen waarden voor `SLEEPSTORE_CORE_SECRET` en `SLEEPSTORE_WA_APP_SECRET`). `login-test.php` **wist daar alle klanten en bestellingen**.
 
 De modules hebben hun eigen test. De eerste keer zet het script de modules aan en stopt het; start het daarna nog een keer.
