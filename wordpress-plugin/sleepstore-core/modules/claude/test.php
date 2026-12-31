@@ -1,5 +1,6 @@
 <?php
 // Draait mee met modules/test.php.
+require_once ABSPATH . 'wp-admin/includes/user.php';
 delete_option('ssc_claude');
 $admin = T::customer('administrator');
 $cb = 'https://claude.ai/api/mcp/auth_callback';
@@ -52,6 +53,7 @@ T::same('onbekende vraag', -32601, $ask('resources/list', [], $look)->get_data()
 
 // Afschermen
 T::same('afschermen', 'bel +597 •••102 of j•••@voorbeeld.sr, #24123, 31 dec 2026 16:16, SRD 5.811, +597 •••102, •••102', SSC_Claude::mask('bel +597 868 0102 of jan.de-wit@voorbeeld.sr, #24123, 31 dec 2026 16:16, SRD 5.811, 5978680102, 868-0102'));
+if ($x = email_exists('anaproef@example.test')) wp_delete_user($x); // van een vorige keer
 $u = T::customer();
 wp_update_user(['ID' => $u, 'first_name' => 'Ana', 'last_name' => 'Proef', 'user_email' => 'anaproef@example.test']);
 SSC_Store::set_customer($u, ['phone' => '5978680102', 'phone_at' => time(), 'email_at' => time()]);
