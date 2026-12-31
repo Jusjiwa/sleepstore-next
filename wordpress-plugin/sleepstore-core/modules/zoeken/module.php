@@ -42,9 +42,9 @@ final class SSC_Search {
     }
 
     public static function admin(): void {
-        echo '<h3>Meest gezocht, 30 dagen</h3>';
+        echo '<p>De afgelopen 30 dagen, zonder te bewaren wie er zocht.</p><h2>Meest gezocht</h2>';
         SSC_Module::table(['Zoekwoord', 'Keer gezocht', 'Keer doorgeklikt'], array_map(fn($r) => [$r->term, $r->n, $r->clicks], self::top(false)));
-        echo '<h3>Niets gevonden, 30 dagen</h3>';
+        echo '<h2>Niets gevonden</h2>';
         SSC_Module::table(['Zoekwoord', 'Keer gezocht'], array_map(fn($r) => [$r->term, $r->n], self::top(true)));
     }
 
@@ -59,7 +59,11 @@ final class SSC_Search {
         ) $c;"]);
         add_action('ssc_daily', fn() => SSC_Store::run('DELETE FROM ' . self::t() . ' WHERE day<%s', wp_date('Y-m-d', time() - 2 * YEAR_IN_SECONDS)));
         SSC_Module::route('POST', '/search-log', fn($req) => self::add(SSC_Module::body($req)));
-        SSC_Module::section('Waar zoeken mensen naar', [self::class, 'admin']);
+        SSC_Module::section('zoeken', '', [self::class, 'admin']);
+        SSC_Module::todo(function () {
+            $r = self::top(true)[0] ?? null;
+            return $r && $r->n >= 5 ? [["Klanten zoeken naar \"{$r->term}\" en vinden niets", "{$r->n} keer in de afgelopen 30 dagen.", 'Zoekwoorden', SSC_Admin::url('zoeken')]] : [];
+        });
     }
 }
 

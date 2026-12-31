@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.3.0
+ * Version: 0.4.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -33,6 +33,7 @@ final class SleepStore_Core {
             if (!wp_next_scheduled('ssc_daily')) wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'ssc_daily');
         });
         add_action('ssc_daily', [SSC_Store::class, 'cleanup']);
+        add_action('ssc_daily', fn() => SSC_Admin::seen('dagtaak'), 99);
         SSC_Store::hooks();
         SSC_WhatsApp::hooks();
         SSC_Checkout::hooks();
@@ -60,7 +61,9 @@ final class SleepStore_Core {
         ksort($query);
         $qs = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         $payload = $ts . "\n" . $req->get_method() . "\n" . $path . ($qs !== '' ? '?' . $qs : '') . "\n" . $req->get_body();
-        return hash_equals(hash_hmac('sha256', $payload, $secret), $sig);
+        if (!hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) return false;
+        SSC_Admin::seen('site');
+        return true;
     }
 
     public static function routes(): void {
@@ -112,6 +115,7 @@ final class SleepStore_Core {
                 return $e->rest();
             } catch (Throwable $e) {
                 error_log('[sleepstore-core] ' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
+                SSC_Admin::failed(basename($e->getFile()) . ':' . $e->getLine());
                 return self::err('ssc_error', 'Er ging iets mis. Probeer het opnieuw.', 500);
             }
         };

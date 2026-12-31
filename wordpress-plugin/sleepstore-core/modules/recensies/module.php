@@ -56,8 +56,12 @@ final class SSC_Reviews {
     }
 
     public static function admin(): void {
-        echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=' . self::TYPE)) . '">Recensies bekijken en toevoegen</a></p>';
-        echo SSC_Module::form('review_score', '<label>Cijfer <input name="score" size="4" value="' . esc_attr((string) SSC_Store::setting('review_score')) . '"></label> <label>Aantal recensies <input name="count" type="number" size="6" value="' . esc_attr((string) SSC_Store::setting('review_count')) . '"></label>', 'Opslaan');
+        echo SSC_Module::form('review_score', '<label>Cijfer <input type="text" name="score" size="4" value="' . esc_attr((string) SSC_Store::setting('review_score')) . '"></label> <label>Aantal recensies <input name="count" type="number" size="6" value="' . esc_attr((string) SSC_Store::setting('review_count')) . '"></label>', 'Opslaan', true);
+        echo '<div class="ssc-kop"><h2>Recensies op de site</h2><a class="button" href="' . esc_url(admin_url('post-new.php?post_type=' . self::TYPE)) . '">Recensie toevoegen</a></div>';
+        SSC_Module::table(['Naam', 'Recensie', 'Status', ''], array_map(fn($p) => [
+            $p->post_title, wp_trim_words($p->post_content, 18, '...'), $p->post_status === 'publish' ? 'Zichtbaar' : 'Niet zichtbaar',
+            ['html' => '<a href="' . esc_url((string) get_edit_post_link($p->ID)) . '">Aanpassen</a>'],
+        ], get_posts(['post_type' => self::TYPE, 'post_status' => ['publish', 'draft', 'pending', 'private'], 'numberposts' => 200, 'orderby' => 'menu_order date'])), 'Er staan nog geen recensies op de site.');
     }
 
     public static function boot(): void {
@@ -66,14 +70,14 @@ final class SSC_Reviews {
             $caps = array_fill_keys(['edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts'], 'manage_woocommerce');
             register_post_type(self::TYPE, [
                 'labels' => ['name' => 'Recensies', 'singular_name' => 'Recensie', 'add_new_item' => 'Recensie toevoegen', 'edit_item' => 'Recensie bewerken'],
-                'public' => false, 'show_ui' => true, 'show_in_menu' => 'woocommerce', 'show_in_rest' => false,
+                'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false,
                 'supports' => ['title', 'editor', 'page-attributes'], 'capabilities' => $caps, 'map_meta_cap' => false,
                 'register_meta_box_cb' => fn() => add_meta_box('ssc_review', 'Gegevens', [self::class, 'box'], self::TYPE, 'normal', 'high'),
             ]);
         });
         add_action('save_post_' . self::TYPE, [self::class, 'save']);
         SSC_Module::route('GET', '/reviews', fn() => self::all());
-        SSC_Module::section('Recensies', [self::class, 'admin']);
+        SSC_Module::section('recensies', '', [self::class, 'admin']);
         SSC_Module::action('review_score', function (array $p) {
             $score = str_replace(',', '.', SSC_Module::text($p['score'] ?? '', 4));
             if (!preg_match('/^[0-5](\.\d)?$/D', $score) || (float) $score > 5) throw new SSC_Error('ssc_score', 'Vul een cijfer in van 0 tot 5, met hooguit één cijfer achter de komma.', 400);

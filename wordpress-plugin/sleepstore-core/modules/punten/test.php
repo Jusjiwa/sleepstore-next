@@ -128,7 +128,7 @@ T::same('zonder geldige sessie', 401, T::site('GET', '/me/points', ['customer' =
 T::ok('niets van een ander', !str_contains(wp_json_encode(T::site('GET', '/me/points', ['customer' => $v, 'v' => 1])->get_data()), $code));
 $d = T::site('POST', '/me/points/redeem', ['customer' => $u, 'v' => 1], ['key' => 'via-de-site-0000001']);
 T::same('inwisselen via de site', [200, 45], [$d->get_status(), $d->get_data()['total'] ?? null]);
-$_GET['punten'] = (string) $u; ob_start(); SSC_Points::admin(); $html = ob_get_clean();
+ob_start(); SSC_Points::ledger($u); SSC_Points::admin(); $html = ob_get_clean();
 T::ok('beheer', str_contains($html, 'excuus voor late levering'));
 $sums = $wpdb->get_results('SELECT order_id, COUNT(DISTINCT user_id) n FROM ' . SSC_Store::t('points') . " WHERE type IN ('earned','correction') GROUP BY order_id HAVING n>1");
 T::same('nooit twee accounts op één bestelling', [], $sums);

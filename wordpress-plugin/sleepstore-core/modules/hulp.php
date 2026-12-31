@@ -54,12 +54,17 @@ final class SSC_Module {
 
     // Beheer. Elke knop is een formulier naar admin-post.php met een eigen nonce.
 
-    /** Blok op de beheerpagina van SleepStore Core. */
-    public static function section(string $title, callable $render): void {
-        add_action('ssc_admin_sections', function () use ($title, $render) {
-            echo '<h2>' . esc_html($title) . '</h2>';
+    /** Blok op een tab van het SleepStore scherm (SSC_Admin::TABS). De tab verschijnt vanzelf. Zonder titel: alleen de inhoud. */
+    public static function section(string $tab, string $title, callable $render): void {
+        add_action("ssc_tab_$tab", function () use ($title, $render) {
+            if ($title !== '') echo '<h2>' . esc_html($title) . '</h2>';
             $render();
         });
+    }
+
+    /** Regel bij 'Dit vraagt je aandacht' op het overzicht. $fn geeft een lijst [titel, uitleg, knop, adres]. */
+    public static function todo(callable $fn): void {
+        add_filter('ssc_todo', fn($list) => [...$list, ...$fn()]);
     }
 
     /** Verwerkt een formulier. $fn geeft de melding terug die de medewerker ziet. */
@@ -80,25 +85,43 @@ final class SSC_Module {
         });
     }
 
-    public static function form(string $name, string $inner, string $button): string {
-        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:8px 0">'
+    public static function form(string $name, string $inner, string $button, bool $primary = false): string {
+        return '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">'
             . '<input type="hidden" name="action" value="ssc_' . esc_attr($name) . '">' . wp_nonce_field("ssc_$name", '_wpnonce', true, false)
-            . $inner . ' <button class="button">' . esc_html($button) . '</button></form>';
+            . $inner . ' <button class="button' . ($primary ? ' button-primary' : '') . '">' . esc_html($button) . '</button></form>';
     }
 
     /** Tabel met platte tekst; een cel die al HTML is geef je als ['html' => ...]. */
     public static function table(array $head, array $rows, string $empty = 'Nog niets.'): void {
         if (!$rows) {
-            echo '<p>' . esc_html($empty) . '</p>';
+            echo '<p class="leeg">' . esc_html($empty) . '</p>';
             return;
         }
-        echo '<table class="widefat striped" style="max-width:960px"><thead><tr><th>' . implode('</th><th>', array_map('esc_html', $head)) . '</th></tr></thead><tbody>';
+        echo '<div class="ssc-tabel"><table><thead><tr><th>' . implode('</th><th>', array_map('esc_html', $head)) . '</th></tr></thead><tbody>';
         foreach ($rows as $r) echo '<tr><td>' . implode('</td><td>', array_map(fn($c) => is_array($c) ? $c['html'] : esc_html((string) $c), $r)) . '</td></tr>';
-        echo '</tbody></table>';
+        echo '</tbody></table></div>';
+    }
+
+    /** Knop die een venstertje opent, zonder JavaScript (popover). $html is het formulier. */
+    public static function popup(string $label, string $title, string $html, string $class = 'link', string $text = ''): string {
+        $id = wp_unique_id('ssc-pop-');
+        return '<button type="button" class="' . ($class === 'link' ? 'ssc-link' : 'button') . '" popovertarget="' . $id . '">' . esc_html($label) . '</button>'
+            . '<div id="' . $id . '" class="ssc-pop" popover role="dialog" aria-label="' . esc_attr($title) . '"><div class="ssc-pop-kop"><h2>' . esc_html($title) . '</h2><button type="button" class="ssc-link" popovertarget="' . $id . '" popovertargetaction="hide">Sluiten</button></div>'
+            . ($text ? '<p>' . esc_html($text) . '</p>' : '') . $html . '</div>';
     }
 
     public static function date(int $ts): string {
-        return wp_date('j M Y H:i', $ts);
+        return self::day($ts) . wp_date(' H:i', $ts);
+    }
+
+    /** Altijd Nederlands, ook als WordPress zelf in het Engels staat. */
+    public static function day(int $ts): string {
+        return wp_date('j ', $ts) . ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][(int) wp_date('n', $ts) - 1] . wp_date(' Y', $ts);
+    }
+
+    public static function ago(int $ts): string {
+        $min = intdiv(max(0, time() - $ts), 60);
+        return $min < 60 ? "$min min" : ($min < 2 * 1440 ? intdiv($min, 60) . ' uur' : intdiv($min, 1440) . ' dagen');
     }
 }
 

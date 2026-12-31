@@ -274,33 +274,32 @@ final class SSC_Points {
         });
     }
 
-    /** Alle regels van een klant, voor de winkel. */
+    /** Alle regels van een klant, of met 0 de laatste van iedereen. */
     public static function ledger(int $user): void {
         global $wpdb;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::t() . ' WHERE user_id=%d ORDER BY id DESC LIMIT 200', $user));
+        $rows = $wpdb->get_results($user ? $wpdb->prepare('SELECT * FROM ' . self::t() . ' WHERE user_id=%d ORDER BY id DESC LIMIT 200', $user) : 'SELECT * FROM ' . self::t() . ' WHERE user_id>0 ORDER BY id DESC LIMIT 30');
         $names = ['earned' => 'verdiend', 'correction' => 'correctie bestelling', 'redeemed' => 'ingewisseld', 'returned' => 'terug na terugbetaling', 'expired' => 'vervallen', 'manual' => 'met de hand'];
-        SSC_Module::table(['Wanneer', 'Wat', 'Punten', 'Te gebruiken vanaf', 'Bij', 'Medewerker'], array_map(fn($l) => [SSC_Module::date((int) $l->created), $names[$l->type] ?? $l->type, sprintf('%+d', $l->points), SSC_Module::date((int) $l->available_at), trim("{$l->note} {$l->coupon}"), $l->staff_id ? (get_userdata((int) $l->staff_id)->display_name ?? '') : ''], $rows));
+        $who = fn($l) => $user ? [] : [SSC_Store::enabled('klanten') ? SSC_Help::customer_link((int) $l->user_id) : (get_userdata((int) $l->user_id)->display_name ?? $l->user_id)];
+        SSC_Module::table(['Wanneer', ...($user ? [] : ['Klant']), 'Wat', 'Punten', 'Te gebruiken vanaf', 'Reden of bestelling', 'Medewerker'], array_map(fn($l) => [SSC_Module::date((int) $l->created), ...$who($l), $names[$l->type] ?? $l->type, sprintf('%+d', $l->points), SSC_Module::date((int) $l->available_at), trim(($l->order_id ? "#{$l->order_id} " : '') . "{$l->note} {$l->coupon}"), $l->staff_id ? (get_userdata((int) $l->staff_id)->display_name ?? '') : ''], $rows));
     }
 
     public static function admin(): void {
         global $wpdb;
         $r = $wpdb->get_row('SELECT COUNT(DISTINCT user_id) klanten, COALESCE(SUM(points),0) open, COALESCE(SUM(IF(points>0 AND type<>\'returned\',points,0)),0) verdiend, SUM(type=\'redeemed\') codes FROM ' . self::t() . ' WHERE user_id>0');
-        echo '<p>Sinds ' . esc_html(SSC_Module::date((int) get_option('ssc_points_start'))) . ': ' . esc_html("{$r->klanten} klanten, {$r->verdiend} punten verdiend, " . (int) $r->codes . " codes gemaakt, {$r->open} punten open.") . '</p>';
-        $who = SSC_Module::text(wp_unslash($_GET['punten'] ?? ''), 100);
-        echo '<form method="get">';
-        foreach (array_diff_key($_GET, ['punten' => 1]) as $k => $v) if (is_string($v)) echo '<input type="hidden" name="' . esc_attr($k) . '" value="' . esc_attr(wp_unslash($v)) . '">';
-        echo '<label>Klant (nummer, mail of klantnummer) <input name="punten" value="' . esc_attr($who) . '"></label> <button class="button">Zoeken</button></form>';
-        if ($who !== '' && ($user = self::find_user($who))) {
-            $s = self::sums($user);
-            echo '<p>' . esc_html(get_userdata($user)->display_name . ": {$s['total']} punten, waarvan {$s['available']} nu te gebruiken.") . '</p>';
-            self::ledger($user);
-        } elseif ($who !== '') {
-            echo '<p>Deze klant is niet gevonden.</p>';
+        echo '<p>Sinds ' . esc_html(SSC_Module::date((int) get_option('ssc_points_start'))) . '.</p><dl class="ssc-cijfers">';
+        foreach (['Klanten' => $r->klanten, 'Punten verdiend' => $r->verdiend, 'Codes gemaakt' => (int) $r->codes, 'Punten open' => $r->open] as $k => $v) echo '<div><dt>' . $k . '</dt><dd>' . esc_html(number_format((float) $v, 0, ',', '.')) . '</dd></div>';
+        echo '</dl>';
+        if (SSC_Store::enabled('klanten')) {
+            echo '<h2>Punten van een klant bekijken of aanpassen</h2>';
+            SSC_Help::searchbox('');
+        } else {
+            echo SSC_Module::form('points_manual', '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label>Klant (nummer, mail of klantnummer) <input type="text" name="who" required></label><label>Punten, met een min ervoor om af te halen <input name="points" type="number" required></label><label>Reden <input type="text" name="note" required></label>', 'Boeken', true);
         }
-        echo SSC_Module::form('points_manual', '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label>Klant <input name="who" value="' . esc_attr($who) . '"></label> <label>Punten <input name="points" type="number" size="6"></label> <label>Reden <input name="note" size="40"></label>', 'Punten boeken');
+        echo '<h2>Laatste boekingen</h2>';
+        self::ledger(0);
         $odd = $wpdb->get_results($wpdb->prepare('SELECT user_id, COUNT(*) n FROM ' . self::t() . " WHERE type='earned' AND created>%d GROUP BY user_id HAVING n>=%d ORDER BY n DESC LIMIT 20", time() - 30 * DAY_IN_SECONDS, self::SUSPICIOUS));
         if ($odd) {
-            echo '<h3>Opvallend veel bestellingen in 30 dagen</h3>';
+            echo '<h2>Opvallend veel bestellingen in 30 dagen</h2>';
             SSC_Module::table(['Klant', 'Bestellingen'], array_map(fn($l) => [(get_userdata((int) $l->user_id)->display_name ?? 'onbekend') . " ({$l->user_id})", $l->n], $odd));
         }
     }
@@ -334,7 +333,7 @@ final class SSC_Points {
         add_action('ssc_daily', [self::class, 'daily']);
         SSC_Module::route('GET', '/me/points', fn($req) => self::overview(SleepStore_Core::require_customer($req)->ID));
         SSC_Module::route('POST', '/me/points/redeem', fn($req) => self::redeem(SleepStore_Core::require_customer($req)->ID, (string) $req->get_param('key')));
-        SSC_Module::section('Spaarpunten', [self::class, 'admin']);
+        SSC_Module::section('punten', '', [self::class, 'admin']);
         SSC_Module::action('points_manual', fn(array $p) => self::manual(SSC_Module::text($p['who'] ?? '', 100), (int) ($p['points'] ?? 0), SSC_Module::text($p['note'] ?? '', 190), get_current_user_id(), SSC_Module::text($p['key'] ?? '', 36)));
     }
 }

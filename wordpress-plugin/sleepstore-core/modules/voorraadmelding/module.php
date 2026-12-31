@@ -172,6 +172,7 @@ final class SSC_Alerts {
 
     public static function admin(): void {
         global $wpdb;
+        echo '<p>Klanten die een bericht willen als een product weer binnen is.</p>';
         if (SSC_WhatsApp::mode() === 'off') echo '<p>WhatsApp versturen staat uit. Aanmeldingen blijven bewaard. Is een product binnen, dan kun je hieronder zelf een bericht openen en daarna op Verstuurd klikken.</p>';
         $sum = $wpdb->get_results('SELECT product_id, variation_id, SUM(status=\'waiting\') wacht, SUM(status=\'manual\') zelf, SUM(status=\'sent\') weg FROM ' . self::t() . ' GROUP BY product_id, variation_id ORDER BY wacht DESC LIMIT 100');
         SSC_Module::table(['Product', 'Wachten', 'Zelf versturen', 'Verstuurd', 'Nu op voorraad'], array_map(function ($r) {
@@ -191,11 +192,11 @@ final class SSC_Alerts {
             ];
         }
         if ($hand) {
-            echo '<h3>Zelf een bericht sturen</h3>';
+            echo '<h2>Zelf een bericht sturen</h2>';
             SSC_Module::table(['Product', 'Nummer', 'Aangemeld', '', ''], $hand);
         }
-        echo SSC_Module::form('alert_forget', '<label>Nummer <input name="phone" size="18"></label>', 'Aanmeldingen van dit nummer verwijderen');
-        echo SSC_Module::form('alert_import', '', 'Aanmeldingen van de december site overnemen');
+        echo '<h2>Beheer</h2><div class="ssc-knoppen">' . SSC_Module::popup('Nummer verwijderen', 'Aanmeldingen van een nummer verwijderen', SSC_Module::form('alert_forget', '<label>Nummer <input type="tel" name="phone" required></label>', 'Verwijderen', true), 'button')
+            . SSC_Module::form('alert_import', '', 'Aanmeldingen van de december site overnemen') . '</div>';
     }
 
     public static function boot(): void {
@@ -221,7 +222,13 @@ final class SSC_Alerts {
         add_action('ssc_alert_run', [self::class, 'run']);
         add_action('ssc_daily', [self::class, 'daily']);
         SSC_Module::route('POST', '/stock-alert', fn($req) => self::add(SSC_Module::body($req), 'site'));
-        SSC_Module::section('Bericht als het weer binnen is', [self::class, 'admin']);
+        SSC_Module::section('voorraad', '', [self::class, 'admin']);
+        SSC_Module::todo(function () {
+            global $wpdb;
+            $r = $wpdb->get_row('SELECT product_id, variation_id, COUNT(*) n FROM ' . self::t() . " WHERE status='waiting' GROUP BY product_id, variation_id ORDER BY n DESC LIMIT 1");
+            if (!$r || !($p = wc_get_product((int) $r->variation_id ?: (int) $r->product_id))) return [];
+            return [[($r->n == 1 ? '1 klant wacht' : "{$r->n} klanten wachten") . ' op ' . $p->get_name(), SSC_WhatsApp::mode() === 'off' ? 'WhatsApp staat uit, dus stuur zelf een bericht als het binnen is.' : 'Ze krijgen vanzelf bericht zodra je de voorraad ophoogt.', 'Bekijk lijst', SSC_Admin::url('voorraad')]];
+        });
         SSC_Module::action('alert_sent', function (array $p) {
             self::mark(absint($p['id'] ?? 0), 'sent');
             return 'Gemarkeerd als verstuurd.';

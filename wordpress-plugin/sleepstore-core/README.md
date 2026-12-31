@@ -26,8 +26,17 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `recensies` | Recensies zelf invoeren, met cijfer en aantal | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
-| `klanten` | Scherm WooCommerce → Klanten helpen: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
+| `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
+
+### Het scherm in WordPress
+
+Menu SleepStore, met tabs bovenaan. Alleen wat bij de headless site hoort; bestellingen, producten, prijzen en voorraad
+blijven in WooCommerce. Elke module zet zijn eigen tab neer met `SSC_Module::section()` en meldt werk met `SSC_Module::todo()`.
+De stijl is één klein bestand, `assets/admin.css`, dat alleen op dit scherm laadt.
+
+Het overzicht laat zien of alles werkt: laatste contact van de site en de kassa (hooguit elke 5 minuten bewaard), berichten
+die niet aankwamen, onverwachte fouten (alleen de plek in de code), mislukte achtergrondtaken en of de dagelijkse controle draait.
 
 ### Andere eigen plugins op de shop
 

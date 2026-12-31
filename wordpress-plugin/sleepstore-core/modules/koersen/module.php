@@ -114,10 +114,11 @@ final class SSC_Rates {
         $r = self::current();
         echo '<p>Eén dollar is zoveel SRD en EUR. Site, kassa en berichten gebruiken deze koersen. Bestellingen die er al zijn houden hun eigen koers.</p>';
         if (self::legacy_active()) echo '<p>De oude plugin Woo SRD Display & Notes staat nog aan en gebruikt dezelfde koersen. Je kunt ze op beide plekken wijzigen.</p>';
-        $field = fn(string $k) => '<label>' . strtoupper($k) . ' <input name="' . $k . '" inputmode="decimal" size="8" value="' . esc_attr($r ? str_replace('.', ',', self::decimal($r[$k])) : '') . '"></label> ';
-        echo SSC_Module::form('rates', $field('srd') . $field('eur') . '<label><input type="checkbox" name="force" value="1"> Grote sprong klopt</label>', 'Koersen opslaan');
+        $field = fn(string $k) => '<label>' . '1 dollar in ' . ($k === 'srd' ? 'SRD' : 'euro') . ' <input type="text" name="' . $k . '" inputmode="decimal" size="8" value="' . esc_attr($r ? str_replace('.', ',', self::decimal($r[$k])) : '') . '"></label> ';
+        echo SSC_Module::form('rates', $field('srd') . $field('eur') . '<label><input type="checkbox" name="force" value="1"> De koers verandert veel, dat klopt</label>', 'Opslaan', true);
         global $wpdb;
         $rows = $wpdb->get_results('SELECT * FROM ' . SSC_Store::t('log') . " WHERE type='rate' ORDER BY id DESC LIMIT 20");
+        echo '<h2>Eerdere wijzigingen</h2>';
         SSC_Module::table(['Wanneer', 'Munt', 'Wijziging', 'Door'], array_map(fn($l) => [SSC_Module::date((int) $l->created), $l->subject, $l->note, $l->staff_id ? (get_userdata((int) $l->staff_id)->display_name ?? 'onbekend') : 'systeem'], $rows), 'Nog geen wijzigingen.');
     }
 
@@ -143,7 +144,7 @@ final class SSC_Rates {
             });
         }, 7);
         SSC_Module::route('GET', '/rates', fn() => self::view());
-        SSC_Module::section('Koersen', [self::class, 'admin']);
+        SSC_Module::section('koersen', '', [self::class, 'admin']);
         SSC_Module::action('rates', function (array $p) {
             self::set(SSC_Module::text($p['srd'] ?? '', 20), SSC_Module::text($p['eur'] ?? '', 20), !empty($p['force']), get_current_user_id());
             return 'De koersen zijn opgeslagen.';

@@ -1,6 +1,6 @@
 <?php
 /**
- * Klanten helpen: één scherm voor de klantenservice (WooCommerce, Klanten helpen). Zoeken op nummer, mail, naam, klantnummer of
+ * Klanten helpen: één scherm voor de klantenservice (SleepStore, Klanten). Zoeken op nummer, mail, naam, klantnummer of
  * bestelnummer, en dan rechtzetten wat niet klopt.
  *
  * Regels:
@@ -16,14 +16,6 @@ if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/../hulp.php';
 
 final class SSC_Help {
-    const PAGE = 'sleepstore-klanten';
-    const LOG = [
-        'staff_link' => 'Nummer gekoppeld, wacht op code', 'staff_unlink' => 'Nummer losgemaakt', 'staff_mail' => 'Mailadres aangepast', 'staff_order' => 'Bestelling verplaatst',
-        'staff_unlink_oud' => 'Nummer was losgemaakt, nu weer gekoppeld', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'account' => 'Account gemaakt', 'phone_verified' => 'Nummer bevestigd',
-        'phone_released' => 'Nummer ging naar een ander account', 'orders_linked' => 'Bestellingen gekoppeld', 'orders_left' => 'Bestellingen niet gekoppeld', 'email_changed' => 'Mailadres gewijzigd',
-        'wa_ok' => 'Aanbiedingen via WhatsApp', 'mail_ok' => 'Aanbiedingen per mail',
-    ];
-
     // Zoeken
 
     /** ['users' => klantnummers, 'orders' => bestellingen zonder account]. */
@@ -253,11 +245,22 @@ final class SSC_Help {
     // Scherm
 
     public static function url(array $q = []): string {
-        return add_query_arg($q, admin_url('admin.php?page=' . self::PAGE));
+        return SSC_Admin::url('klanten', $q);
     }
 
-    private static function button(string $action, int $id, string $fields, string $label): void {
-        echo SSC_Module::form($action, '<input type="hidden" name="customer" value="' . $id . '">' . $fields . '<label>Reden <input type="text" name="note" required minlength="3" maxlength="150"></label>', $label);
+    /** Knop met een venstertje: velden, reden en bevestigen. */
+    private static function button(string $action, int $id, string $label, string $title, string $text = '', string $fields = '', string $class = 'link'): string {
+        $form = SSC_Module::form($action, '<input type="hidden" name="customer" value="' . $id . '">' . $fields . '<label>Reden <input type="text" name="note" required minlength="3" maxlength="150"></label>', $title, true);
+        return SSC_Module::popup($label, $title, $form, $class, $text);
+    }
+
+    public static function customer_link(int $id): array {
+        $u = get_userdata($id);
+        return $u ? self::link(self::url(['klant' => $id]), self::name($u) === 'Zonder naam' ? "Klant $id" : self::name($u)) : ['html' => "Klant $id"];
+    }
+
+    public static function searchbox(string $q): void {
+        echo '<form method="get" class="ssc-zoek" role="search"><input type="hidden" name="page" value="' . SSC_Admin::PAGE . '"><input type="hidden" name="tab" value="klanten"><input type="search" name="zoek" aria-label="Zoek een klant" placeholder="Zoek een klant op nummer, mailadres, naam of bestelnummer" value="' . esc_attr($q) . '"><button class="button button-primary">Zoeken</button></form>';
     }
 
     private static function name(WP_User $u): string {
@@ -270,31 +273,24 @@ final class SSC_Help {
     }
 
     private static function order_row(WC_Order $o): array {
-        return [self::link($o->get_edit_order_url(), '#' . $o->get_order_number()), $o->get_date_created() ? $o->get_date_created()->date_i18n('j M Y') : '', wc_get_order_status_name($o->get_status()), '$' . $o->get_total(), $o->get_formatted_billing_full_name(), $o->get_billing_phone(), $o->get_billing_email()];
+        return [self::link($o->get_edit_order_url(), '#' . $o->get_order_number()), $o->get_date_created() ? SSC_Module::day($o->get_date_created()->getTimestamp()) : '', wc_get_order_status_name($o->get_status()), '$' . $o->get_total(), $o->get_formatted_billing_full_name(), $o->get_billing_phone(), $o->get_billing_email()];
     }
 
     public static function page(): void {
         $q = SSC_Module::text(wp_unslash($_GET['zoek'] ?? ''), 100);
         $id = absint($_GET['klant'] ?? 0);
-        echo '<style>
-            .ssc-help .kaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;max-width:1100px;margin:16px 0}
-            .ssc-help .kaart{background:#fff;border:1px solid #c3c4c7;padding:4px 16px 12px}
-            .ssc-help .kaart form{border-top:1px solid #f0f0f1;padding-top:8px}
-            .ssc-help .kaart label{display:block;margin:0 0 8px}
-            .ssc-help .kaart input:is([type=text],[type=tel],[type=email],[type=number]){display:block;width:100%;margin-top:4px}
-            .ssc-help table{max-width:1100px!important}
-        </style><div class="wrap ssc-help"><h1>Klanten helpen</h1><form method="get"><input type="hidden" name="page" value="' . self::PAGE . '"><label>Telefoonnummer, mailadres, naam, klantnummer of #bestelnummer<br><input type="search" name="zoek" class="regular-text" value="' . esc_attr($q) . '" autofocus></label> <button class="button button-primary">Zoeken</button></form>';
+        self::searchbox($q);
         if ($q !== '') self::results($q);
         elseif ($id) self::detail($id);
-        echo '</div>';
+        else echo '<p class="leeg">Zoek een klant om een nummer te koppelen, punten aan te passen of te helpen met inloggen.</p>';
     }
 
     private static function results(string $q): void {
         $r = self::search($q);
         echo '<h2>Accounts</h2>';
-        SSC_Module::table(['Klant', 'Naam', 'Bevestigd nummer', 'Mailadres'], array_map(function ($id) {
+        SSC_Module::table(['Naam', 'Klantnummer', 'Bevestigd nummer', 'Mailadres'], array_map(function ($id) {
             $u = get_userdata($id);
-            return [self::link(self::url(['klant' => $id]), "Klant $id openen"), self::name($u), SSC_Phone::display((string) SSC_Store::customer($id)->phone), $u->user_email];
+            return [self::link(self::url(['klant' => $id]), self::name($u)), "Klant $id", SSC_Phone::display((string) SSC_Store::customer($id)->phone), $u->user_email];
         }, $r['users']), 'Geen account gevonden.');
         if (!$r['orders']) return;
         echo '<h2>Bestellingen zonder account</h2><p>Heeft de klant nog geen account? Laat de klant inloggen op de site met een code. Bestellingen met hetzelfde nummer en dezelfde achternaam komen dan vanzelf mee.</p>';
@@ -308,76 +304,70 @@ final class SSC_Help {
             echo '<p>Deze klant bestaat niet.</p>';
             return;
         }
-        echo '<h2>' . esc_html(self::name($u)) . ', klant ' . $id . '</h2>';
-        if (SSC_Login::is_staff($id)) {
-            echo '<p>Dit is een account van een medewerker. Dat kun je hier niet wijzigen.</p>';
+        $orders = add_query_arg(['page' => 'wc-orders', '_customer_user' => $id], admin_url('admin.php'));
+        $staff = SSC_Login::is_staff($id);
+        $check = fn(string $name, string $text, bool $need = true) => '<label><input type="checkbox" name="' . $name . '" value="1"' . ($need ? ' required' : '') . '> ' . $text . '</label>';
+        $sure = $check('sure', 'Ik heb gecontroleerd dat dit echt de klant is');
+        $number = '<label>Bestelnummer <input name="order" type="number" min="1" required></label>';
+        echo '<div class="ssc-kop ssc-klant"><div><h2>' . esc_html(self::name($u)) . '</h2><p>Klant ' . $id . ', sinds ' . esc_html(SSC_Module::day(strtotime($u->user_registered . ' UTC'))) . '</p></div><div class="ssc-knoppen"><a class="button" href="' . esc_url($orders) . '">Bestellingen in WooCommerce</a>';
+        if ($staff) {
+            echo '</div></div><p>Dit is een account van een medewerker. Dat kun je hier niet wijzigen.</p>';
             return;
         }
+        echo self::button('help_merge', $id, 'Samenvoegen', 'Twee accounts samenvoegen', "Alle bestellingen en punten van het andere account komen bij klant $id.", '<label>Klantnummer van het andere account <input name="from" type="number" min="1" required></label>' . $check('sure', 'Ik weet zeker dat dit dezelfde persoon is'), 'button') . '</div></div>';
+
         $c = SSC_Store::customer($id);
         $wait = $c->staff_phone && $c->staff_at > time() - 7 * DAY_IN_SECONDS;
         $typed = (string) get_user_meta($id, 'billing_phone', true);
         $points = class_exists('SSC_Points') && SSC_Store::enabled('punten');
-        SSC_Module::table(['Gegeven', 'Nu'], array_filter([
-            ['Nummer om in te loggen', $c->phone ? SSC_Phone::display($c->phone) . ', bevestigd op ' . SSC_Module::date((int) $c->phone_at) : 'Geen bevestigd nummer'],
-            $wait ? ['Wacht op een code van de klant', SSC_Phone::display($c->staff_phone) . ', tot ' . SSC_Module::date((int) $c->staff_at + 7 * DAY_IN_SECONDS)] : null,
-            ['Nummer bij de gegevens', $typed ?: 'Niet ingevuld'],
-            ['Mailadres', $u->user_email ? $u->user_email . ($c->email_at ? ', bevestigd' : ', nog niet bevestigd') : 'Niet ingevuld'],
-            ['Aanbiedingen', 'WhatsApp: ' . ($c->wa_ok ? 'ja' : 'nee') . ', mail: ' . ($c->mail_ok ? 'ja' : 'nee')],
-            ['Klant sinds', SSC_Module::date(strtotime($u->user_registered . ' UTC'))],
-        ]));
-        $check = fn(string $text) => '<label><input type="checkbox" name="sure" value="1" required> ' . $text . '</label>';
-        $sure = $check('Ik heb gecontroleerd dat dit echt de klant is');
-        $extra = fn(string $text) => '<label><input type="checkbox" name="other" value="1"> ' . $text . '</label>';
-        $number = '<label>Bestelnummer <input name="order" type="number" min="1" required></label>';
-        $card = fn(string $title, string $text = '') => print('<div class="kaart"><h2>' . $title . '</h2>' . ($text ? "<p>$text</p>" : ''));
+        $tag = fn(bool $ok, string $text) => ' <span class="ssc-tag' . ($ok ? ' ok' : '') . '">' . esc_html($text) . '</span>';
+        $row = fn(string $label, string $value, string $buttons = '') => print('<div class="ssc-rij"><span>' . $label . '</span><div>' . $value . '</div><div class="ssc-knoppen">' . $buttons . '</div></div>');
 
-        echo '<div class="kaarten">';
-        $card('Nummer', 'Controleer eerst wie je spreekt, bijvoorbeeld met een oude bon. Het nummer telt pas als de klant er zelf mee inlogt.');
-        self::button('help_phone', $id, '<label>WhatsApp nummer <input name="phone" type="tel" required></label>' . $sure . $extra('Ook als dit nummer al bij een andere klant of naam staat'), 'Koppelen');
-        if ($c->phone || $c->staff_phone) self::button('help_unlink', $id, '', 'Nummer losmaken');
-        echo '</div>';
-        $card('Mailadres', 'De klant logt daarna in met een code op het nieuwe adres.');
-        self::button('help_mail', $id, '<label>Nieuw mailadres <input name="email" type="email" required></label>' . $sure, 'Aanpassen');
-        echo '</div>';
-        $card('Inloggen lukt niet', 'Te vaak een code aangevraagd? Wis de blokkade. Telefoon kwijt? Log de klant overal uit.');
-        self::button('help_unblock', $id, '', 'Blokkade wissen');
-        self::button('help_logout', $id, '', 'Overal uitloggen');
+        echo '<div class="ssc-twee"><div>';
+        $row('WhatsApp nummer',
+            ($c->phone ? '<strong>' . esc_html(SSC_Phone::display($c->phone)) . '</strong>' . $tag(true, 'Bevestigd') : 'Nog geen bevestigd nummer')
+            . ($wait ? '<p>' . esc_html(SSC_Phone::display($c->staff_phone) . ' wacht op een code van de klant, tot ' . SSC_Module::date((int) $c->staff_at + 7 * DAY_IN_SECONDS)) . '</p>' : '')
+            . ($typed !== '' && !$c->phone ? '<p>' . esc_html("Zelf ingevuld: $typed") . '</p>' : ''),
+            self::button('help_phone', $id, $c->phone ? 'Wijzigen' : 'Koppelen', 'Nummer koppelen', 'Controleer eerst wie je spreekt, bijvoorbeeld met een oude bon. Het nummer telt pas als de klant er zelf mee inlogt.', '<label>WhatsApp nummer <input name="phone" type="tel" required></label>' . $sure . $check('other', 'Ook als dit nummer al bij een andere klant of naam staat', false))
+            . ($c->phone || $c->staff_phone ? self::button('help_unlink', $id, 'Losmaken', 'Nummer losmaken', 'De klant kan niet meer inloggen met dit nummer en wordt overal uitgelogd.') : ''));
+        $row('Mailadres', $u->user_email ? '<strong>' . esc_html($u->user_email) . '</strong>' . $tag((bool) $c->email_at, $c->email_at ? 'Bevestigd' : 'Nog niet bevestigd') : 'Niet ingevuld',
+            self::button('help_mail', $id, 'Wijzigen', 'Mailadres wijzigen', 'De klant logt daarna in met een code op het nieuwe adres. Het oude adres krijgt bericht.', '<label>Nieuw mailadres <input name="email" type="email" required></label>' . $sure));
+        $row('Inloggen lukt niet', 'Te vaak een code gevraagd, of telefoon kwijt',
+            self::button('help_unblock', $id, 'Blokkade wissen', 'Blokkade wissen', 'De klant kan daarna meteen een nieuwe code aanvragen.')
+            . self::button('help_logout', $id, 'Overal uitloggen', 'Overal uitloggen', 'Bijvoorbeeld als de klant zijn telefoon kwijt is.'));
+        $row('Bestelling', 'Staat een bestelling bij het verkeerde account?',
+            self::button('help_order', $id, 'Koppelen', 'Bestelling bij deze klant zetten', 'De punten van de bestelling gaan mee.', $number . $check('other', 'Ook als de bestelling al bij een andere klant staat', false))
+            . self::button('help_order_off', $id, 'Losmaken', 'Bestelling losmaken van deze klant', 'De punten van de bestelling gaan er bij deze klant af.', $number));
+        $row('Aanbiedingen', 'WhatsApp: ' . ($c->wa_ok ? 'ja' : 'nee') . ', mail: ' . ($c->mail_ok ? 'ja' : 'nee'));
+
+        foreach (self::maybe($id) as $o) {
+            echo '<div class="ssc-tip"><div><strong>Hoort bestelling ' . self::link($o->get_edit_order_url(), '#' . $o->get_order_number())['html'] . ' ook bij deze klant?</strong><p>' . esc_html('Zelfde bevestigde nummer of mailadres, $' . $o->get_total() . ', op naam van ' . $o->get_formatted_billing_full_name() . '.') . '</p></div>'
+                . SSC_Module::form('help_order', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="note" value="Zelfde nummer of mailadres">', 'Koppelen') . '</div>';
+        }
+        if ($points) {
+            echo '<h2>Boekingen van punten</h2>';
+            SSC_Points::ledger($id);
+        }
+        echo '<h2>Logboek</h2>';
+        SSC_Admin::log($wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('log') . ' WHERE user_id=%d ORDER BY id DESC LIMIT 50', $id)), false);
         echo '</div>';
         if ($points) {
             $s = SSC_Points::sums($id);
-            $card('Spaarpunten', esc_html("{$s['total']} punten, waarvan {$s['available']} nu te gebruiken." . ($s['total'] > 0 && $s['expires'] ? ' Ze vervallen op ' . wp_date('j F Y', $s['expires']) . '.' : '')));
-            self::button('help_points', $id, '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label><input type="radio" name="way" value="plus" checked> Punten erbij</label><label><input type="radio" name="way" value="min"> Punten eraf</label><label>Hoeveel <input name="points" type="number" min="1" max="10000" required></label>', 'Boeken');
-            echo '</div>';
+            echo '<aside class="ssc-vak"><h2>Spaarpunten</h2><p class="ssc-groot">' . number_format($s['total'], 0, ',', '.') . '</p><p>' . esc_html($s['available'] . ' nu te gebruiken.' . ($s['total'] > 0 && $s['expires'] ? ' Ze vervallen op ' . SSC_Module::day($s['expires']) . '.' : '')) . '</p>'
+                . SSC_Module::form('help_points', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><fieldset class="ssc-keuze"><legend class="screen-reader-text">Erbij of eraf</legend><label><input type="radio" name="way" value="plus" checked> Erbij</label><label><input type="radio" name="way" value="min"> Eraf</label></fieldset><label>Aantal punten <input name="points" type="number" min="1" max="10000" required></label><label>Reden <input type="text" name="note" required minlength="3" maxlength="150"></label>', 'Punten boeken', true) . '</aside>';
         }
-        $card('Bestelling', 'De punten van de bestelling gaan mee.');
-        self::button('help_order', $id, $number . $extra('Ook als de bestelling al bij een andere klant staat'), 'Bij deze klant zetten');
-        self::button('help_order_off', $id, $number, 'Losmaken van deze klant');
         echo '</div>';
-        $card('Twee accounts samenvoegen', "Alle bestellingen en punten van het andere account komen bij klant $id.");
-        self::button('help_merge', $id, '<label>Klantnummer van het andere account <input name="from" type="number" min="1" required></label>' . $check('Ik weet zeker dat dit dezelfde persoon is'), 'Samenvoegen');
-        echo '</div></div>';
-
-        $cols = ['Bestelling', 'Datum', 'Status', 'Totaal', 'Naam', 'Telefoon', 'Mail'];
-        $maybe = self::maybe($id);
-        if ($maybe) {
-            echo '<h2>Misschien ook van deze klant</h2><p>Zelfde bevestigde nummer of mailadres, maar nog bij geen account. Kijk of de naam klopt.</p>';
-            $add = fn(WC_Order $o) => ['html' => SSC_Module::form('help_order', '<input type="hidden" name="customer" value="' . $id . '"><input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="note" value="Zelfde nummer of mailadres">', 'Bij deze klant zetten')];
-            SSC_Module::table([...$cols, ''], array_map(fn($o) => [...self::order_row($o), $add($o)], array_values($maybe)));
-        }
-        echo '<h2>Bestellingen</h2>';
-        SSC_Module::table($cols, array_map([self::class, 'order_row'], wc_get_orders(['customer_id' => $id, 'type' => 'shop_order', 'limit' => 50, 'orderby' => 'date', 'order' => 'DESC'])), 'Nog geen bestellingen bij dit account.');
-        if ($points) {
-            echo '<h2>Punten</h2>';
-            SSC_Points::ledger($id);
-        }
-
-        echo '<h2>Wat er met dit account gebeurde</h2>';
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('log') . ' WHERE user_id=%d ORDER BY id DESC LIMIT 50', $id));
-        SSC_Module::table(['Wanneer', 'Wat', 'Details', 'Medewerker'], array_map(fn($r) => [SSC_Module::date((int) $r->created), self::LOG[$r->type] ?? $r->type, trim("$r->subject $r->note"), $r->staff_id ? (get_userdata((int) $r->staff_id)->display_name ?? '') : ''], $rows));
     }
 
     public static function boot(): void {
-        add_action('admin_menu', fn() => add_submenu_page('woocommerce', 'Klanten helpen', 'Klanten helpen', 'manage_woocommerce', self::PAGE, [self::class, 'page']));
+        SSC_Module::section('klanten', '', [self::class, 'page']);
+        SSC_Module::todo(function () {
+            global $wpdb;
+            // Per klant de laatste keer: heeft de winkel daarna iets gekoppeld, dan is het afgehandeld.
+            $t = SSC_Store::t('log');
+            $rows = $wpdb->get_results($wpdb->prepare("SELECT l.user_id, MAX(l.id) id FROM $t l WHERE l.type='orders_left' AND l.created>%d AND NOT EXISTS (SELECT 1 FROM $t s WHERE s.user_id=l.user_id AND s.type='staff_order' AND s.id>l.id) GROUP BY l.user_id ORDER BY id DESC LIMIT 3", time() - 30 * DAY_IN_SECONDS));
+            return array_map(fn($r) => ['Bestellingen die niet zeker van ' . (($u = get_userdata((int) $r->user_id)) ? self::name($u) : "klant {$r->user_id}") . ' zijn', 'Het nummer klopt, de naam of het mailadres niet.', 'Nakijken', self::url(['klant' => (int) $r->user_id])], $rows);
+        });
         $on = function (string $name, callable $fn, bool $sure = false) {
             SSC_Module::action($name, function (array $p) use ($fn, $sure) {
                 if ($sure && empty($p['sure'])) throw new SSC_Error('ssc_sure', 'Controleer eerst of dit echt de klant is.');

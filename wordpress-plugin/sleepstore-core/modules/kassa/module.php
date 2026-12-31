@@ -81,6 +81,11 @@ final class SSC_Kassa {
 
     public static function boot(): void {
         add_action('rest_api_init', [self::class, 'routes']);
+        // Laatste contact, voor het overzicht. wc-sspos is de losse plugin van de kassa.
+        add_filter('rest_post_dispatch', function ($res, $server, $req) {
+            if (preg_match('#^/wc-(sleepstore|sspos)/#', $req->get_route()) && $res->get_status() < 400) SSC_Admin::seen('kassa');
+            return $res;
+        }, 10, 3);
         add_action('plugins_loaded', function () {
             if (self::companion_active() || !is_file(__DIR__ . '/companion.php')) return;
             require_once __DIR__ . '/companion.php';
@@ -91,7 +96,7 @@ final class SSC_Kassa {
                 update_option('ssc_db_kassa', '1', true);
             }, 6);
         }, 20);
-        SSC_Module::section('Kassa', [self::class, 'admin']);
+        SSC_Module::section('instellingen', 'Kassa', [self::class, 'admin']);
     }
 }
 

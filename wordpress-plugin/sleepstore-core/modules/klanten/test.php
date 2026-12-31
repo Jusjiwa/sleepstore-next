@@ -157,5 +157,30 @@ T::ok('geen code van klanten op het scherm', !str_contains($h, '<script>x') && !
 foreach (['help_phone', 'help_mail', 'help_unblock', 'help_logout', 'help_points', 'help_order', 'help_merge'] as $f) T::ok("knop $f", str_contains($h, "value=\"ssc_$f\""));
 T::ok('zoekwoord netjes', !str_contains($html(['zoek' => '"><script>y</script>']), '<script>y'));
 T::ok('medewerker: geen knoppen', !str_contains($html(['klant' => (string) $staff]), 'ssc_help_'));
+
+// Overzicht: elke tab opent, en wat misgaat staat bovenaan
+foreach (['ssc_seen_site', 'ssc_seen_kassa', 'ssc_seen_dagtaak'] as $k) delete_option($k);
+$tab = function (string $t) { $_GET = ['tab' => $t]; ob_start(); SSC_Admin::page(); $_GET = []; return ob_get_clean(); };
+foreach (array_keys(SSC_Admin::TABS) as $t) T::ok("tab $t", str_contains($tab($t), 'aria-current="page"'));
+$titles = fn() => implode(' | ', array_column(SSC_Admin::attention(), 0));
+SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
+T::ok('niets mis: geen probleem', !preg_match('/contact|kwam|fout|controle/', $titles()));
+T::site('GET', '/rates', [], null, false);
+T::same('foute handtekening is geen contact', false, get_option('ssc_seen_site'));
+T::site('GET', '/rates');
+T::ok('contact met de site', abs(time() - (int) get_option('ssc_seen_site')) < 5);
+$pos = fn(string $route, int $status) => apply_filters('rest_post_dispatch', new WP_REST_Response(null, $status), rest_get_server(), new WP_REST_Request('GET', $route));
+$pos('/wc-sleepstore/v1/rates', 401); $pos('/wc/v3/orders', 200);
+T::same('geweigerd of iets anders is geen contact met de kassa', false, get_option('ssc_seen_kassa'));
+$pos('/wc-sspos/v1/orders', 201);
+T::ok('contact met de kassa', (bool) get_option('ssc_seen_kassa'));
+update_option('ssc_seen_site', time() - 2 * DAY_IN_SECONDS); update_option('ssc_seen_dagtaak', time() - 3 * DAY_IN_SECONDS);
+foreach (['wa', 'wa', 'mail'] as $c) $wpdb->insert(SSC_Store::t('message'), ['channel' => $c, 'kind' => 'code', 'target' => '5978999999', 'status' => 'error', 'error' => 131026, 'created' => time()]);
+foreach (['site heeft al 2 dagen geen contact', '2 WhatsApp berichten kwamen', '1 mail met', 'dagelijkse controle'] as $t) T::ok("melding: $t", str_contains($titles(), $t));
+T::ok('reden bij WhatsApp', str_contains($tab('whatsapp'), 'Fout 131026 van Meta'));
+delete_transient('ssc_err_' . md5('x.php:1')); SSC_Admin::failed('x.php:1'); SSC_Admin::failed('x.php:1');
+T::ok('zelfde fout telt één keer', str_contains($titles(), 'Er was 1 onverwachte fout'));
+foreach (['ssc_seen_site', 'ssc_seen_kassa', 'ssc_seen_dagtaak'] as $k) delete_option($k);
+SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 wp_set_current_user(0);
 SSC_Store::save(['code_hour' => 3]);
