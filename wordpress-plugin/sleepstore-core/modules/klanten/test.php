@@ -1,4 +1,5 @@
 <?php
+foreach (get_users(['role' => 'customer', 'fields' => 'ID']) as $id) wp_delete_user((int) $id); // restjes van een vorige keer tellen anders mee bij het zoeken
 update_option('ssc_points_start', time() - 700 * DAY_IN_SECONDS);
 $staff = T::customer('shop_manager');
 $log = fn(string $type, int $u) => $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('log') . ' WHERE type=%s AND user_id=%d ORDER BY id DESC LIMIT 1', $type, $u));
@@ -58,8 +59,9 @@ T::throws('niets om los te maken', 'ssc_phone', fn() => SSC_Help::unlink_phone($
 // Mailadres
 $old = get_userdata($a)->user_email; $v = $ver($a);
 SSC_Store::set_customer($a, ['email_at' => 5]);
-SSC_Help::set_mail($a, ' Nieuw.Adres@Example.test ', 'typefout', $staff);
-T::same('nieuw adres, nog niet bevestigd', ['nieuw.adres@example.test', '0', true], [get_userdata($a)->user_email, SSC_Store::customer($a)->email_at, SSC_Store::customer($a)->email_set > time() - 60]);
+$fresh = 'nieuw' . strtolower(wp_generate_password(8, false)) . '@example.test';
+SSC_Help::set_mail($a, ' ' . strtoupper($fresh) . ' ', 'typefout', $staff);
+T::same('nieuw adres, nog niet bevestigd', [$fresh, '0', true], [get_userdata($a)->user_email, SSC_Store::customer($a)->email_at, SSC_Store::customer($a)->email_set > time() - 60]);
 T::same('overal uitgelogd', true, $ver($a) > $v);
 T::ok('oude adres in het logboek', str_contains($log('staff_mail', $a)->note, strtolower($old)));
 T::throws('adres van een ander account', 'ssc_exists', fn() => SSC_Help::set_mail($a, get_userdata($b)->user_email, 'proef', $staff));

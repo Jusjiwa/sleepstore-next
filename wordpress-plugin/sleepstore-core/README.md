@@ -26,6 +26,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `recensies` | Recensies zelf invoeren, met cijfer en aantal | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
+| `klanten` | Scherm WooCommerce → Klanten helpen: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
 
 ### Andere eigen plugins op de shop
@@ -39,6 +40,17 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 ### De kassa
 
 De kassa gebruikt zijn eigen WooCommerce sleutel. In de repo sleepstore-pos zet `WOO_RATES=1` het overnemen van de koersen aan.
+
+### Klanten helpen
+
+Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op nummer, mailadres, naam, klantnummer of
+`#bestelnummer`. Elke wijziging vraagt een reden en staat met medewerker en tijd in het logboek van de klant.
+
+- Een gekoppeld nummer telt pas als de klant er zelf een code op invult, binnen 7 dagen.
+- Een losgemaakt nummer opent het account niet meer (`staff_unlink`). Na een nieuw mailadres, nieuw of los nummer of
+  "Overal uitloggen" moet de klant opnieuw inloggen. Een nieuw mailadres geeft ook bericht aan het oude adres.
+- Een bestelling verhuist met haar punten. Is er al ingewisseld, dan weigert het scherm dat als de punten niet kloppen.
+- Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
 
 ### Spaarpunten, waar de regels vandaan komen
 
@@ -84,12 +96,14 @@ account. `billing_phone` wordt nooit overschreven, behalve als de klant zelf zij
 | Eerder bevestigd en in 6 maanden gebruikt | Ingelogd |
 | Door de winkel gekoppeld, hooguit 7 dagen geleden | Ingelogd |
 | Eén account, zelf besteld in 6 maanden, nergens een andere naam of mail | Ingelogd |
-| Alleen gastbestellingen van één persoon, kort geleden | Vraagt de naam; klopt de achternaam, dan komen de bestellingen mee |
-| Langer stil, gedeeld, of iets wat niet past | Eén keer extra bewijs: code per mail of een oud bestelnummer |
+| Alleen gastbestellingen van één persoon, hoe lang geleden ook | Vraagt de naam; klopt de achternaam, dan komen de bestellingen mee. Eén kans per nummer |
+| Account dat langer stil was, gedeeld nummer, of iets wat niet past | Eén keer extra bewijs: code per mail of een oud bestelnummer |
 | Onbekend | Vraagt de naam, nieuw account |
 
 Bij extra bewijs krijgt de site alleen `proof` terug, geen naam of andere hint. Wie het bewijs niet heeft, kan een nieuw
 account maken; de oude bestellingen blijven dan bij het oude account. Accounts van medewerkers kunnen hier niet inloggen.
+Maakt de winkel een nummer los (logregel `staff_unlink`), dan opent dat nummer het account niet meer, tot de winkel het opnieuw
+koppelt of de klant het zelf bevestigt. Die regel blijft bewaard; andere logregels verliezen na een jaar het nummer.
 
 ## Routes voor inloggen
 

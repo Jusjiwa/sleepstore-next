@@ -124,6 +124,60 @@ $r = SSC_Login::complete(['token' => $t, 'firstName' => 'Iemand', 'lastName' => 
 $ok('andere naam: bestelling blijft los', $owner($c) === 0);
 $ok('los mailadres wordt nooit het inlogadres', get_userdata($r['customerId'])->user_email === '' && (new WC_Customer($r['customerId']))->get_billing_email() === 'zes@voorbeeld.test');
 
+// 5b. Gast die lang niets kocht: de achternaam is genoeg, maar je mag maar één keer raden.
+$c = $order(0, '8811307', 'stil@voorbeeld.test', 900);
+[$t, $r] = $wa('8811307');
+$ok('lang stil zonder account: naam', $r === ['status' => 'name']);
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Anil', 'lastName' => 'Ramdin', 'email' => 'nieuwadres@voorbeeld.test']);
+$ok('oude bestelling komt mee, ook met een ander mailadres', $owner($c) === $r['customerId']);
+$c = $order(0, '8811308', '', 900);
+[$t] = $wa('8811308');
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Iemand', 'lastName' => 'Anders']);
+$ok('nieuwe eigenaar van een oud nummer ziet niets', $owner($c) === 0);
+wp_update_user(['ID' => $r['customerId'], 'last_name' => 'Ramdin']);
+$ok('naam achteraf wijzigen helpt niet', $wa('8811308')[1]['status'] === 'session' && $owner($c) === 0);
+SSC_Login::attach_phone($r['customerId'], '5978811309', 'change');
+$ok('nummer vrijmaken en opnieuw raden kan niet', $wa('8811308')[1] === ['status' => 'proof']);
+$c = $order(0, '8811312', '', 900);
+[$t1] = $wa('8811312'); [$t2] = $wa('8811312');
+SSC_Login::complete(['token' => $t1, 'firstName' => 'Iemand', 'lastName' => 'Anders']);
+SSC_Login::complete(['token' => $t2, 'firstName' => 'Iemand', 'lastName' => 'Ramdin']);
+$ok('twee codes tegelijk geeft geen tweede kans', $owner($c) === 0);
+$c = $order(0, '8811313', '', 900); $order(0, '8811313', '', 800, 'Kok');
+[$t] = $wa('8811313'); [$t] = $mail('vreemd@voorbeeld.test', $t);
+SSC_Login::complete(['token' => $t, 'firstName' => 'Iemand', 'lastName' => 'Ramdin']);
+$ok('eigen mailadres bewijst niets over andermans bestellingen', $owner($c) === 0);
+$c = $order(0, '8811314', '', 900); $order(0, '8811314', '', 800, 'Kok'); $x = $user('dief@voorbeeld.test', '');
+$order($x, '8811314', 'dief@voorbeeld.test', -1);
+[$t] = $wa('8811314'); [, $r] = $mail('dief@voorbeeld.test', $t);
+$ok('ook niet met een bestaand account en een nieuwe bestelling', $r['customerId'] === $x && $owner($c) === 0);
+$c = $order(0, '8811315', '', 900); $d = $order(0, '8811315', 'echt@voorbeeld.test', 700); $order(0, '8811315', '', 800, 'Kok');
+[$t] = $wa('8811315'); [$t] = $mail('echt@voorbeeld.test', $t);
+$r = SSC_Login::complete(['token' => $t, 'firstName' => 'Anil', 'lastName' => 'Ramdin']);
+$ok('wie er eerder mee kocht krijgt ze wel', $owner($c) === $r['customerId'] && $owner($d) === $r['customerId']);
+$order(0, '8811310', '', 900, '');
+$ok('lang stil zonder achternaam: bewijs', $wa('8811310')[1] === ['status' => 'proof']);
+$order(0, '8811311', '', 900); $order(0, '8811311', '', 800, 'Kok');
+$ok('lang stil met twee namen: bewijs', $wa('8811311')[1] === ['status' => 'proof']);
+
+// 5c. De winkel maakt een nummer los: het opent dat account niet meer, tot een nieuwe koppeling.
+$u = $user('los@voorbeeld.test', '8811320'); $o = $order($u, '8811320', 'los@voorbeeld.test');
+$unlink = function () use ($u) { SSC_Store::set_customer($u, ['phone' => null, 'phone_at' => 0, 'phone_since' => 0, 'staff_phone' => null, 'staff_at' => 0]); SSC_Store::log('staff_unlink', '5978811320', $u); };
+$ok('vooraf gewoon binnen', $wa('8811320')[1]['customerId'] === $u);
+$unlink();
+[$t, $r] = $wa('8811320');
+$ok('losgemaakt nummer is een onbekend nummer', $r === ['status' => 'name']);
+$g = $order(0, '8811320', '');
+[$t, $r] = $wa('8811320');
+$ok('met losse gastbestellingen: bewijs', $r === ['status' => 'proof']);
+$ok('bestelnummer van dat account vraagt mail', $error(fn() => SSC_Login::order_proof($t, (string) $o)) === 'ssc_use_mail');
+$wpdb->query('UPDATE ' . SSC_Store::t('log') . ' SET created=created-40000000 WHERE 1=1'); SSC_Store::cleanup();
+$ok('opruimen laat losmaken staan', SSC_Store::unlinked('5978811320') === [$u]);
+[, $r] = $mail('los@voorbeeld.test', $t);
+$ok('code en mail samen koppelen weer', $r['customerId'] === $u && SSC_Store::unlinked('5978811320') === [] && $wa('8811320')[1]['customerId'] === $u);
+$unlink(); SSC_Login::staff_link($u, '8811320', 1);
+$ok('winkel koppelt opnieuw', $wa('8811320')[1]['customerId'] === $u && SSC_Store::owner('5978811320') === $u);
+
 // 6. Helemaal nieuw, en een onbekend mailadres.
 [$t, $r] = $wa('+31 6 12345678');
 $ok('nieuw nummer: naam', $r === ['status' => 'name']);

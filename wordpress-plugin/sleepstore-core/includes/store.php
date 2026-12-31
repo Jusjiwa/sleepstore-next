@@ -175,6 +175,17 @@ final class SSC_Store {
 
     // Klanten
 
+    /** Klanten bij wie de winkel dit nummer heeft losgemaakt (logregel 'staff_unlink'). Het nummer opent hun account niet meer. */
+    public static function unlinked(string $phone): array {
+        global $wpdb;
+        return array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT DISTINCT user_id FROM ' . self::t('log') . " WHERE type='staff_unlink' AND subject=%s", $phone)));
+    }
+
+    /** Opnieuw gekoppeld door de winkel, of door de klant zelf bevestigd: losmaken geldt niet meer. */
+    public static function relink(int $user_id, string $phone): void {
+        self::run('UPDATE ' . self::t('log') . " SET type='staff_unlink_oud' WHERE type='staff_unlink' AND subject=%s AND user_id=%d", $phone, $user_id);
+    }
+
     public static function customer(int $user_id): object {
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::t('customer') . ' WHERE user_id=%d', $user_id));
@@ -281,7 +292,7 @@ final class SSC_Store {
         self::run('DELETE FROM ' . self::t('challenge') . ' WHERE created<%d', $now - 2 * DAY_IN_SECONDS);
         self::run('DELETE FROM ' . self::t('checkout') . ' WHERE created<%d', $now - 30 * DAY_IN_SECONDS);
         self::run('DELETE FROM ' . self::t('log') . " WHERE type='order_proof' AND created<%d", $now - 31 * DAY_IN_SECONDS);
-        self::run('UPDATE ' . self::t('log') . " SET subject='', note='' WHERE created<%d AND subject<>''", $now - 365 * DAY_IN_SECONDS);
+        self::run('UPDATE ' . self::t('log') . " SET subject='', note='' WHERE created<%d AND subject<>'' AND type<>'staff_unlink'", $now - 365 * DAY_IN_SECONDS);
         self::run('UPDATE ' . self::t('message') . " SET target='', visitor=NULL, ip=NULL WHERE created<%d AND target<>''", $now - 30 * DAY_IN_SECONDS);
     }
 }
