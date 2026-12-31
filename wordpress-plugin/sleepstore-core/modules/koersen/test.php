@@ -9,6 +9,14 @@ T::same('124 dollar in euro bij 0,93', 115, SSC_Rates::convert(12400, 93));
 T::same('halve naar boven', 45, SSC_Rates::convert(5000, 89));
 
 $was = get_option('active_plugins');
+$map = WP_PLUGIN_DIR . '/woocommerce-srd-display -and-notes'; // met spatie, zoals op de echte winkel
+$oud = basename($map) . '/' . SSC_Rates::LEGACY;
+T::same('oude plugin staat uit', false, SSC_Rates::legacy_active());
+update_option('active_plugins', array_merge($was, [$oud]));
+T::same('wel in de lijst, bestand weg', false, SSC_Rates::legacy_active());
+mkdir($map); touch("$map/" . SSC_Rates::LEGACY);
+T::same('oude plugin herkend, ook met spatie in de map', true, SSC_Rates::legacy_active());
+unlink("$map/" . SSC_Rates::LEGACY); rmdir($map); update_option('active_plugins', $was);
 delete_option('pws_usd_to_srd'); delete_option('pws_usd_to_eur'); delete_option('ssc_rates');
 T::same('zonder koers geen verzonnen koers', null, SSC_Rates::current());
 T::same('route zonder koers', 503, T::site('GET', '/rates')->get_status());

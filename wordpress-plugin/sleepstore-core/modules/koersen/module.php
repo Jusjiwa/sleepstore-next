@@ -15,7 +15,7 @@ require_once __DIR__ . '/../hulp.php';
 
 final class SSC_Rates {
     const OPTIONS = ['srd' => 'pws_usd_to_srd', 'eur' => 'pws_usd_to_eur'];
-    const LEGACY = 'woocommerce-srd-display-and-notes/woocommerce-currency-converter.php';
+    const LEGACY = 'woocommerce-currency-converter.php'; // alleen de bestandsnaam: op de winkel zit er een spatie in de mapnaam
 
     /** Koers in honderdsten, of null bij twijfel. Hooguit twee decimalen, net als de site, zodat rekenen in hele centen exact is. */
     public static function parse($v): ?int {
@@ -69,7 +69,8 @@ final class SSC_Rates {
     }
 
     public static function legacy_active(): bool {
-        return in_array(self::LEGACY, (array) get_option('active_plugins', []), true) && is_file(WP_PLUGIN_DIR . '/' . self::LEGACY);
+        foreach ((array) get_option('active_plugins', []) as $f) if (basename((string) $f) === self::LEGACY && is_file(WP_PLUGIN_DIR . '/' . $f)) return true;
+        return false;
     }
 
     /** Legt de koers vast op het moment van bestellen, zodat een latere wijziging het te betalen bedrag niet verandert. */
