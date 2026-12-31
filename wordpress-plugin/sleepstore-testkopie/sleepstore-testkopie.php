@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Testkopie slot
  * Description: Houdt een kopie van de winkel binnen: geen mail, geen WhatsApp, geen webhooks, geen tracking. Doet niets op sleepstore.sr zelf.
- * Version: 1.0.0
+ * Version: 1.1.0
  *
  * Hoort in wp-content/mu-plugins/ van de KOPIE, voordat iemand de kopie voor het eerst opent.
  * Uitzonderingen, alleen in wp-config.php van de kopie en gescheiden door komma's:
@@ -34,6 +34,8 @@ final class SleepStore_Testkopie {
         add_action('phpmailer_init', [self::class, 'mailer'], PHP_INT_MAX);
         add_filter('pre_http_request', [self::class, 'http'], PHP_INT_MAX, 3);
         add_filter('woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX);
+        // Wat de bezoeker zijn browser laat versturen (popup van de nieuwsbrief, pixels) komt nooit langs PHP.
+        add_action('send_headers', fn() => header("Content-Security-Policy: connect-src 'self'; form-action 'self'; frame-src 'self'"), PHP_INT_MAX);
         add_filter('pre_option_blog_public', fn() => '0', PHP_INT_MAX);
         add_action('admin_notices', fn() => print('<div class="notice notice-error"><p><strong>TESTKOPIE.</strong> Mail, WhatsApp, webhooks en tracking staan dicht. Zet deze kopie nooit met Push terug naar de echte winkel: nieuwe bestellingen gaan dan verloren.</p></div>'));
     }
