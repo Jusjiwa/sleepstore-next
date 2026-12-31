@@ -178,6 +178,19 @@ $ok('code en mail samen koppelen weer', $r['customerId'] === $u && SSC_Store::un
 $unlink(); SSC_Login::staff_link($u, '8811320', 1);
 $ok('winkel koppelt opnieuw', $wa('8811320')[1]['customerId'] === $u && SSC_Store::owner('5978811320') === $u);
 
+// 5d. Een later gekoppelde bestelling, of een nummer naast het eigen nummer, opent geen account.
+$u = $user('winkel@voorbeeld.test', ''); $o = $order(0, '8811330', 'winkel@voorbeeld.test');
+$x = wc_get_order($o); $x->set_customer_id($u); $x->update_meta_data('_ssc_linked', 'staff'); $x->save();
+[$t, $r] = $wa('8811330');
+$ok('door de winkel gekoppeld: bewijs', $r === ['status' => 'proof']);
+$ok('en het bestelnummer is dan niet genoeg', $error(fn() => SSC_Login::order_proof($t, (string) $o)) === 'ssc_use_mail');
+$u = $user('kind@voorbeeld.test', '8811331'); $order($u, '8811331', 'kind@voorbeeld.test'); $order($u, '8811332', 'kind@voorbeeld.test');
+$ok('besteld met het nummer van familie: bewijs', $wa('8811332')[1] === ['status' => 'proof']);
+SSC_Login::staff_link($u, '8811333', 1); $GLOBALS['box'] = [];
+$ok('winkel koppelt: klant krijgt mail na het inloggen', $wa('8811333')[1]['customerId'] === $u && $got('kind@voorbeeld.test', 'nummer is gewijzigd'));
+SSC_Store::log('staff_unlink', '5978811333', $u);
+$ok('net losgemaakt terwijl de code al goed was', $error(fn() => SSC_Login::attach_phone($u, '5978811333', 'code')) === 'ssc_expired');
+
 // 6. Helemaal nieuw, en een onbekend mailadres.
 [$t, $r] = $wa('+31 6 12345678');
 $ok('nieuw nummer: naam', $r === ['status' => 'name']);
