@@ -232,6 +232,12 @@ $dry = SSC_Store::backfill(false);
 $ok('proefronde schrijft niets', !(int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('phone')));
 $ok('vullen telt hetzelfde', SSC_Store::backfill(true) === $dry && $before == $wpdb->get_results('SELECT * FROM ' . SSC_Store::t('phone') . ' ORDER BY source, ref_id'));
 
+// 14. Kopie van de winkel: alleen proefnummers. Als laatste, want een define blijft staan.
+define('SLEEPSTORE_WA_ONLY', "+597 881 1200, 06 12345678");
+$later(); $GLOBALS['box'] = [];
+$ok('klant op een kopie krijgt niets', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811201'])) === 'ssc_send' && SSC_WhatsApp::deliver('5978811201', 'phone_changed', ['1']) === 'skipped' && $GLOBALS['box'] === []);
+$ok('proefnummer wel', $error(fn() => SSC_Login::start_login(['channel' => 'wa', 'target' => '8811200'])) === '' && SSC_WhatsApp::deliver('31612345678', 'phone_changed', ['1']) === 'sent' && count($GLOBALS['box']) === 2);
+
 $reset();
 update_option('ssc_since', $since);
 echo "$good goed, $bad fout\n";

@@ -18,6 +18,7 @@ De ene eigen plugin naast WooCommerce. De site praat ermee via `/wp-json/sleepst
 ```php
 define('SLEEPSTORE_CORE_SECRET', '...');      // minstens 32 tekens, zelfde als bij de site
 define('SLEEPSTORE_WA_MODE', '');             // leeg = uit, 'live' = echt, 'fake' = alleen lokaal
+define('SLEEPSTORE_WA_ONLY', '');             // proefnummers met komma's; ingevuld = niemand anders krijgt iets
 define('SLEEPSTORE_WA_TOKEN', '...');
 define('SLEEPSTORE_WA_PHONE_ID', '...');
 define('SLEEPSTORE_WA_APP_SECRET', '...');
@@ -31,6 +32,8 @@ zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overle
 ## Aanzetten, in deze volgorde
 
 1. Plugin op staging, eerst met WhatsApp uit. Inloggen gaat dan met een code per mail.
+   Staging is een kopie met echte klanten. Zet daar `define('WP_ENVIRONMENT_TYPE', 'staging');` en vul `SLEEPSTORE_WA_ONLY`
+   met je eigen nummers. Mails van WooCommerce en berichten van andere plugins houdt Core niet tegen: zet die daar zelf uit.
 2. WooCommerce, SleepStore: proefronde. Dat telt alleen. Kloppen de aantallen, dan echt vullen.
 3. Sjablonen goedgekeurd, sleutels ingevuld, `SLEEPSTORE_WA_MODE` op `live`, zelf een code aanvragen.
 4. Bestelberichten één voor één aanzetten. Pas als die werken mag het mailadres bij afrekenen vrij worden.

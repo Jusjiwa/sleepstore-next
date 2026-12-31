@@ -5,6 +5,8 @@
  * Instellen in wp-config.php (nooit in de repo):
  *   SLEEPSTORE_WA_MODE          'live', 'fake' of leeg. Leeg = uit: de site gebruikt dan mail.
  *                               'fake' werkt alleen als WP_ENVIRONMENT_TYPE local of development is; er gaat niets naar Meta.
+ *   SLEEPSTORE_WA_ONLY          proefnummers, met komma's ertussen. Is dit ingevuld, dan krijgt niemand anders een bericht.
+ *                               Buiten productie is het verplicht: zonder lijst gaat er op een kopie van de winkel niets uit.
  *   SLEEPSTORE_WA_TOKEN         toegangstoken van de systeemgebruiker
  *   SLEEPSTORE_WA_PHONE_ID      id van het verzendnummer (niet het nummer zelf)
  *   SLEEPSTORE_WA_APP_SECRET    app geheim, voor de handtekening van de webhook
@@ -40,6 +42,14 @@ final class SSC_WhatsApp {
         if ($mode === 'fake') return in_array(wp_get_environment_type(), ['local', 'development'], true) ? 'fake' : 'off';
         if ($mode === 'live' && self::conf('SLEEPSTORE_WA_TOKEN') !== '' && ctype_digit(self::conf('SLEEPSTORE_WA_PHONE_ID'))) return 'live';
         return 'off';
+    }
+
+    /** Een kopie van de winkel bevat echte klanten. Daar gaan berichten alleen naar de proefnummers. */
+    public static function may_send(string $phone): bool {
+        $only = self::conf('SLEEPSTORE_WA_ONLY');
+        if ($only === '') return self::mode() === 'fake' || wp_get_environment_type() === 'production';
+        foreach (explode(',', $only) as $n) if ((SSC_Phone::normalize($n)['digits'] ?? null) === $phone) return true;
+        return false;
     }
 
     public static function allowed_country(string $phone): bool {
@@ -142,7 +152,7 @@ final class SSC_WhatsApp {
      */
     public static function send_template(string $to, string $kind, array $params, ?string $button = null): array {
         $mode = self::mode();
-        if ($mode === 'off') return ['ok' => false, 'code' => 'off'];
+        if ($mode === 'off' || !self::may_send($to)) return ['ok' => false, 'code' => 'off'];
         if (!preg_match('/^[1-9][0-9]{6,14}$/D', $to) || !($template = self::template($kind))) return ['ok' => false, 'code' => 'invalid'];
         if ($mode === 'fake') {
             // Alleen op een ontwikkelcomputer, zie mode(): de inhoud in de serverlog in plaats van naar WhatsApp.
@@ -178,14 +188,14 @@ final class SSC_WhatsApp {
 
     /**
      * Verstuurt één bericht binnen de maandlimiet en legt kosten en status vast. Dit is de weg voor alles behalve inlogcodes,
-     * ook voor modules. Geeft 'sent', 'skipped' (uit, land niet toegestaan, limiet bereikt, of al verstuurd), 'retry' (kwam
+     * ook voor modules. Geeft 'sent', 'skipped' (uit, geen proefnummer, land niet toegestaan, limiet bereikt, of al verstuurd), 'retry' (kwam
      * aantoonbaar niet aan) of 'failed' (geweigerd, opnieuw proberen helpt niet). Gooit nooit een fout.
      *
      * De aanroeper zorgt voor toestemming: alleen wie erom vroeg of er zelf iets voor deed. $dedupe (hooguit 60 tekens)
      * maakt dat hetzelfde bericht nooit twee keer gaat, ook niet bij gelijktijdige verzoeken.
      */
     public static function deliver(string $phone, string $kind, array $params, ?string $button = null, ?string $dedupe = null): string {
-        if (self::mode() === 'off' || !self::allowed_country($phone) || !self::template($kind)) return 'skipped';
+        if (self::mode() === 'off' || !self::may_send($phone) || !self::allowed_country($phone) || !self::template($kind)) return 'skipped';
         try {
             $id = SSC_Store::lock('budget', function () use ($phone, $kind, $dedupe) {
                 global $wpdb;
