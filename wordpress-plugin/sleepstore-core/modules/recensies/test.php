@@ -12,6 +12,7 @@ $file = wp_tempnam('klant.png'); $im = imagecreatetruecolor(400, 300); imagepng(
 require_once ABSPATH . 'wp-admin/includes/image.php'; require_once ABSPATH . 'wp-admin/includes/media.php'; require_once ABSPATH . 'wp-admin/includes/file.php';
 $photo = media_handle_sideload(['name' => 'klant.png', 'tmp_name' => $file], 0);
 T::same('zonder foto: null', [null, null], array_column($d['reviews'], 'photo'));
+T::same('foto geplaatst', '', is_wp_error($photo) ? $photo->get_error_message() : '');
 set_post_thumbnail($d['reviews'][1]['id'], $photo);
 $url = T::site('GET', '/reviews')->get_data()['reviews'][1]['photo'];
 T::ok('klein vierkant plaatje', is_string($url) && str_ends_with($url, '-150x150.png'));
