@@ -41,8 +41,8 @@ jobs:
           - { woo: "11.1", naam: zoals de winkel }
           - { woo: "", naam: nieuwste WooCommerce }
     env:
-      WINKEL: ${{ github.workspace }}/../winkel/www
-      WP: ${{ github.workspace }}/../wp
+      WINKEL: /tmp/winkel/www # geen .. in het pad, dan weigert WordPress uploads
+      WP: /tmp/wp
       PHP_CLI_SERVER_WORKERS: 6
       XDEBUG_MODE: "off"
     steps:
