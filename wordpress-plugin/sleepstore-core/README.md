@@ -89,8 +89,9 @@ Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op numm
 ### Spaarpunten, waar de regels vandaan komen
 
 Van Justin: 1 punt per betaalde dollar, 100 punten is 5 dollar, na 14 dagen te gebruiken, vervalt 12 maanden na de laatste
-aankoop, code 12 maanden geldig, iedereen begint op nul. Nog een voorstel: punten over de producten na korting, zonder
-verzendkosten, naar beneden afgerond, en een oudere bestelling is tot 12 maanden later te koppelen. "Op nul" is het moment
+aankoop, code 12 maanden geldig, iedereen begint op nul. Wie zonder account bestelde, kan de punten tot 12 maanden later nog
+ophalen (1 januari 2027); de module telt vanaf de betaling. Nog een voorstel: punten over de producten na korting, zonder
+verzendkosten, naar beneden afgerond. "Op nul" is het moment
 waarop de module voor het eerst aan gaat.
 
 ## Instellen (wp-config.php, nooit in de repo)
