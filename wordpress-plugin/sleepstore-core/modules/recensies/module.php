@@ -20,6 +20,8 @@ final class SSC_Reviews {
             'id' => $p->ID,
             'name' => $p->post_title,
             'text' => trim(wp_strip_all_tags($p->post_content)),
+            // Klein vierkant plaatje van WordPress; de site maakt het rond. Zonder foto: null.
+            'photo' => get_the_post_thumbnail_url($p, 'thumbnail') ?: null,
             'source' => (string) get_post_meta($p->ID, '_ssc_source', true),
             'month' => (string) get_post_meta($p->ID, '_ssc_month', true),
             'featured' => (bool) get_post_meta($p->ID, '_ssc_featured', true),
@@ -84,7 +86,8 @@ final class SSC_Reviews {
         SSC_Module::split('Automatisch vragen via WhatsApp', 'Eén bericht per klant per jaar, nadat een bestelling is afgerond. Alleen aan klanten die aanbiedingen via WhatsApp goed vinden.' . (SSC_WhatsApp::mode() === 'off' ? ' WhatsApp staat nu uit, dus er gaat nog niets weg.' : ''));
         echo SSC_Module::form('review_ask', '<label><input type="checkbox" name="on" value="1"' . checked((bool) SSC_Store::setting('review_ask'), true, false) . '> Vraag klanten om een recensie</label><label class="naast">Dagen na het afronden <input type="number" name="days" min="1" max="60" value="' . (int) SSC_Store::setting('review_days') . '"></label><label>Pagina waar klanten een recensie schrijven <input type="url" name="url" placeholder="https://" value="' . esc_attr((string) SSC_Store::setting('review_url')) . '"></label>', 'Opslaan', true);
         SSC_Module::split('Recensies op de site', '', '<a class="button" href="' . esc_url(admin_url('post-new.php?post_type=' . self::TYPE)) . '">Recensie toevoegen</a>');
-        SSC_Module::table(['Naam', 'Recensie', 'Status', ''], array_map(fn($p) => [
+        SSC_Module::table(['Foto', 'Naam', 'Recensie', 'Status', ''], array_map(fn($p) => [
+            ['html' => get_the_post_thumbnail($p, [40, 40], ['alt' => '', 'style' => 'width:40px;height:40px;border-radius:50%;object-fit:cover;display:block'])],
             $p->post_title, wp_trim_words($p->post_content, 18, '...'), $p->post_status === 'publish' ? 'Zichtbaar' : 'Niet zichtbaar',
             ['html' => '<a href="' . esc_url((string) get_edit_post_link($p->ID)) . '">Aanpassen</a>'],
         ], get_posts(['post_type' => self::TYPE, 'post_status' => ['publish', 'draft', 'pending', 'private'], 'numberposts' => 200, 'orderby' => 'menu_order date'])), 'Er staan nog geen recensies op de site.');
@@ -93,11 +96,13 @@ final class SSC_Reviews {
     public static function boot(): void {
         add_filter('ssc_defaults', fn($d) => $d + ['review_score' => '4.8', 'review_count' => 19, 'review_ask' => false, 'review_days' => 7]); // opgegeven door Justin, 28 dec 2026
         add_action('init', function () {
+            add_theme_support('post-thumbnails', [self::TYPE]); // niet elk thema zet dit zelf aan
             $caps = array_fill_keys(['edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts'], 'manage_woocommerce');
             register_post_type(self::TYPE, [
-                'labels' => ['name' => 'Recensies', 'singular_name' => 'Recensie', 'add_new_item' => 'Recensie toevoegen', 'edit_item' => 'Recensie bewerken'],
+                'labels' => ['name' => 'Recensies', 'singular_name' => 'Recensie', 'add_new_item' => 'Recensie toevoegen', 'edit_item' => 'Recensie bewerken',
+                    'featured_image' => 'Foto van de klant (mag leeg blijven)', 'set_featured_image' => 'Foto kiezen of uploaden', 'remove_featured_image' => 'Foto weghalen', 'use_featured_image' => 'Gebruik deze foto'],
                 'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false,
-                'supports' => ['title', 'editor', 'page-attributes'], 'capabilities' => $caps, 'map_meta_cap' => false,
+                'supports' => ['title', 'editor', 'thumbnail', 'page-attributes'], 'capabilities' => $caps, 'map_meta_cap' => false,
                 'register_meta_box_cb' => fn() => add_meta_box('ssc_review', 'Gegevens', [self::class, 'box'], self::TYPE, 'normal', 'high'),
             ]);
         });

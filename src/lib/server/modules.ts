@@ -17,6 +17,8 @@ const review = z.object({
   id: z.number(),
   name: z.string(),
   text: z.string(),
+  /** Vierkante foto van de klant, of null. Een oudere plugin of een vreemd adres telt als geen foto. */
+  photo: z.url({ protocol: /^https$/ }).nullable().catch(null),
   source: z.enum(["google", "facebook", "overig"]),
   month: z.string(),
   featured: z.boolean(),

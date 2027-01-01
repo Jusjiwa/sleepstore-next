@@ -24,7 +24,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `koersen` | Hoeveel SRD en EUR één dollar is, voor site, kassa en berichten. Legt de koers per bestelling vast | `GET /rates` |
 | `voorraadmelding` | Klant laat een WhatsApp nummer achter en krijgt één bericht als een product weer binnen is | `POST /stock-alert` |
 | `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
-| `recensies` | Recensies zelf invoeren, met cijfer en aantal. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
+| `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |

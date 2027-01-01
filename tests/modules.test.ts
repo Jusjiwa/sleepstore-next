@@ -43,6 +43,16 @@ describe("lezen uit SleepStore Core", () => {
   });
 });
 
+describe("foto bij een recensie", () => {
+  const r = { id: 1, name: "Ana", text: "Top", source: "google", month: "", featured: false, products: [], categories: [] };
+  it("neemt een foto over en laat een recensie zonder (goede) foto gewoon staan", async () => {
+    const { reviewsSchema } = await import("@/lib/server/modules");
+    const photos = ["https://sleepstore.sr/wp-content/uploads/a-150x150.jpg", null, undefined, "javascript:alert(1)"];
+    const d = reviewsSchema.parse({ score: "4.8", count: 4, reviews: photos.map((photo) => ({ ...r, photo })) });
+    expect(d.reviews.map((x) => x.photo)).toEqual([photos[0], null, null, null]);
+  });
+});
+
 describe("POST /api/stock-alert", () => {
   const good = { productId: 12, phone: "8681234", consent: true };
 

@@ -7,6 +7,18 @@ $d = T::site('GET', '/reviews')->get_data();
 T::same('volgorde, zonder concepten', ['Eerste', 'Tweede'], array_column($d['reviews'], 'name'));
 T::same('gegevens', ['Goed kussen', 'facebook', '2026-11', true, [12, 15], ['kussens']], array_values(array_intersect_key($d['reviews'][1], array_flip(['text', 'source', 'month', 'featured', 'products', 'categories']))));
 T::same('onzin wordt leeg', ['overig', ''], [$d['reviews'][0]['source'], $d['reviews'][0]['month']]);
+// Foto van de klant
+$file = wp_tempnam('klant.png'); $im = imagecreatetruecolor(400, 300); imagepng($im, $file);
+require_once ABSPATH . 'wp-admin/includes/image.php'; require_once ABSPATH . 'wp-admin/includes/media.php'; require_once ABSPATH . 'wp-admin/includes/file.php';
+$photo = media_handle_sideload(['name' => 'klant.png', 'tmp_name' => $file], 0);
+T::same('zonder foto: null', [null, null], array_column($d['reviews'], 'photo'));
+set_post_thumbnail($d['reviews'][1]['id'], $photo);
+$url = T::site('GET', '/reviews')->get_data()['reviews'][1]['photo'];
+T::ok('klein vierkant plaatje', is_string($url) && str_ends_with($url, '-150x150.png'));
+T::ok('vak voor de foto bij het invoeren', post_type_supports('ssc_review', 'thumbnail') && current_theme_supports('post-thumbnails', 'ssc_review'));
+ob_start(); SSC_Reviews::admin(); T::same('foto in de lijst', 1, substr_count(ob_get_clean(), 'border-radius:50%'));
+wp_delete_attachment($photo, true);
+T::same('foto gewist: weer null', null, T::site('GET', '/reviews')->get_data()['reviews'][1]['photo']);
 T::same('totaalcijfer', ['4.8', 19], [$d['score'], $d['count']]);
 T::same('niet openbaar', false, is_post_type_viewable('ssc_review'));
 
