@@ -2,7 +2,7 @@
 // geen enkel script kan lezen; hier staat alleen of er in deze browser is ingelogd. Dat bepaalt of het poppetje in de kop
 // de pop-up opent of naar Mijn account gaat. Klopt het niet meer, dan toont Mijn account gewoon het inlogscherm.
 import type { LoginInput, LoginResult } from "@/lib/server/login";
-import { postJson } from "@/lib/verzoek";
+import { GEEN_VERBINDING, postJson } from "@/lib/verzoek";
 
 const SLEUTEL = "ss_ingelogd";
 
@@ -40,7 +40,7 @@ export async function stuurStap(stap: LoginInput): Promise<LoginResult> {
   try {
     res = await postJson("/api/account/login", stap, AbortSignal.timeout(20_000));
   } catch {
-    return fout("verbinding", "Geen verbinding. Controleer je internet en probeer het opnieuw.");
+    return fout("verbinding", GEEN_VERBINDING);
   }
   const r = (await res.json().catch(() => null)) as LoginResult | null;
   if (!r || typeof r.ok !== "boolean") return fout("storing", "Er ging iets mis. Probeer het opnieuw.");

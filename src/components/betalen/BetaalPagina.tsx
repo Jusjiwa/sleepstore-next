@@ -6,7 +6,8 @@ import { dayLabel, type Currency, type CustomerPaymentView, type PayerPaymentVie
 import type { Bestelregel } from "@/lib/view/bestelregels";
 import type { BewijsStand } from "@/lib/view/bewijs";
 import { postJson } from "@/lib/verzoek";
-import { useInlogVenster } from "../afrekenen/useInlogVenster";
+import { useVooraf } from "@/lib/vooraf";
+import { laadInloggen, useInlogVenster } from "../afrekenen/useInlogVenster";
 import { BetaalpaginaAnder, BetalingOntvangen, Betaalscherm, NietTeBetalen } from "./Betaalscherm";
 import { useBewijs } from "./useBewijs";
 
@@ -25,6 +26,7 @@ export function BetaalPagina({ view: vanServer, access, currency, signedIn, rege
   const demo = view.mode === "demo";
   const bewijs = useBewijs({ proofs: view.proofs, access, staat: view.state, ingelogd: signedIn, demo });
   const { openInloggen, venster } = useInlogVenster();
+  useVooraf(laadInloggen, { aan: !signedIn, ookMetMuis: true });
   const ontvangst = view.fulfilment === "delivery" ? "bezorgen" : "ophalen";
   const upload = uploadVan(bewijs, view);
   // De voorbeeldbestelling hoort bij wie er is ingelogd. Een oudere winkel zegt niet of er een account bij hoort.

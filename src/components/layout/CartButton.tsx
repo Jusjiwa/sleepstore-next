@@ -2,7 +2,11 @@
 import { hupje } from "@/lib/beweging";
 import { countItems } from "@/lib/cart";
 import { cart, useCart } from "@/lib/cart-store";
+import { haalVooraf } from "@/lib/vooraf";
+import { laadMand } from "../cart/LazyCart";
 import { MandjeIcon } from "../Icons";
+
+const knop = hupje(() => haalVooraf(laadMand));
 
 export function CartButton({ className = "" }: { className?: string }) {
   const { lines } = useCart();
@@ -10,7 +14,7 @@ export function CartButton({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      {...hupje}
+      {...knop}
       onClick={cart.open}
       aria-label={aantal ? `Winkelmand openen, ${aantal} ${aantal === 1 ? "artikel" : "artikelen"}` : "Winkelmand openen"}
       className={`mandje indruk relative grid size-11 place-items-center rounded-full focus-visible:rounded-full ${className}`}

@@ -5,11 +5,16 @@ import { hupje } from "@/lib/beweging";
 import { cart } from "@/lib/cart-store";
 import { voorladen } from "@/lib/view/links";
 import type { CardProduct } from "@/lib/view/types";
+import { haalVooraf, useVooraf } from "@/lib/vooraf";
+import { laadMand } from "../cart/LazyCart";
 import { MandjeIcon } from "../Icons";
 import { Later } from "../ui/Later";
 
-// Het paneel laadt pas bij de eerste tik: de meeste kaarten openen het nooit.
+// Het paneel laadt pas als iemand de knop nadert, of op de telefoon in een rustig moment.
 const laadPaneel = () => import("../mand/KiesJeMaat").then((m) => m.KiesJeMaat);
+const naarMaten = hupje(() => haalVooraf(laadPaneel));
+const naarMand = hupje(() => haalVooraf(laadMand)); // "Toegevoegd" zit in het mandvenster
+const naarProduct = hupje();
 
 // Zichtbaar 36 op de telefoon en 44 op desktop; aanraken kan altijd op 44 (het onzichtbare vlak van after).
 const ROND = "mandje relative z-10 grid size-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-1 focus-visible:rounded-full vol:size-11";
@@ -20,7 +25,8 @@ const ROND = "mandje relative z-10 grid size-9 shrink-0 place-items-center round
  */
 export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "href" | "mandregel" | "maten" | "regel" | "beeld" | "voorraad"> }) {
   const { naam, href, mandregel, maten, regel, beeld } = product;
-  const [open, setOpen] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(false);
+  useVooraf(laadPaneel, { aan: !mandregel && !!maten?.length && product.voorraad !== "uitverkocht" });
   const teken = <MandjeIcon className="size-5 vol:size-6" strokeWidth={2.25} />;
   if (product.voorraad === "uitverkocht") {
     return (
@@ -32,7 +38,7 @@ export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "hre
   const geel = `${ROND} bg-action indruk muis:bg-action-hover`;
   if (mandregel) {
     return (
-      <button type="button" {...hupje} onClick={() => cart.add([mandregel])} aria-label={`${naam} in winkelmand`} className={geel}>
+      <button type="button" {...naarMand} onClick={() => cart.add([mandregel])} aria-label={`${naam} in winkelmand`} className={geel}>
         {teken}
       </button>
     );
@@ -40,14 +46,15 @@ export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "hre
   if (maten?.length) {
     return (
       <>
-        <button type="button" {...hupje} aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`${naam}: kies je maat`} className={geel}>
+        <button type="button" {...naarMaten} aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`${naam}: kies je maat`} className={geel}>
           {teken}
         </button>
         <Later
           laad={laadPaneel}
-          nodig={open !== null}
+          open={open}
+          sluit={() => setOpen(false)}
           geef={{
-            open: !!open,
+            open,
             onSluit: () => setOpen(false),
             naam,
             regel,
@@ -63,7 +70,7 @@ export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "hre
     );
   }
   return (
-    <Link {...hupje} href={href} prefetch={voorladen(href)} aria-label={`${naam} kiezen`} className={geel}>
+    <Link {...naarProduct} href={href} prefetch={voorladen(href)} aria-label={`${naam} kiezen`} className={geel}>
       {teken}
     </Link>
   );

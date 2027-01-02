@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LINKS } from "@/lib/view/links";
+import { haalVooraf } from "@/lib/vooraf";
 import { SearchIcon } from "../Icons";
 import { Later } from "../ui/Later";
 
 const laad = () => import("./ZoekVenster");
 const laadVenster = () => laad().then((m) => m.ZoekVenster);
 /** Alvast ophalen zodra iemand de knop nadert, zodat het scherm er bij de tik meteen staat. */
-const vooruit = () => void laad().then((m) => m.haalZoekbron().catch(() => {}));
+const vooruit = () => haalVooraf(() => laad().then((m) => m.haalZoekbron()));
 
 export function ZoekIcoon() {
-  const [open, setOpen] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
       <Link
@@ -22,6 +23,7 @@ export function ZoekIcoon() {
         aria-haspopup="dialog"
         onPointerEnter={vooruit}
         onFocus={vooruit}
+        onPointerDown={vooruit}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return;
           e.preventDefault();
@@ -31,7 +33,7 @@ export function ZoekIcoon() {
       >
         <SearchIcon className="size-6" />
       </Link>
-      <Later laad={laadVenster} nodig={open !== null} geef={{ id: "zoek-kop", open: !!open, onSluit: () => setOpen(false) }} />
+      <Later laad={laadVenster} open={open} sluit={() => setOpen(false)} geef={{ id: "zoek-kop", open, onSluit: () => setOpen(false) }} />
     </>
   );
 }
@@ -47,7 +49,7 @@ export function ZoekPil({ klaar }: { klaar: boolean }) {
           <SearchIcon className="size-5" />
         </span>
       </button>
-      <Later laad={laadVenster} nodig={klaar} geef={{ id: "zoek-menu", open, onSluit: () => setOpen(false) }} />
+      <Later laad={laadVenster} open={open} nodig={klaar} sluit={() => setOpen(false)} geef={{ id: "zoek-menu", open, onSluit: () => setOpen(false) }} />
     </>
   );
 }

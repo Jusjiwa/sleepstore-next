@@ -10,6 +10,7 @@ import { trackCommerce } from "@/lib/meta-client";
 import { betaaladres, tegenslag, type Tegenslag } from "@/lib/view/afrekenen";
 import { LINKS } from "@/lib/view/links";
 import { postJson } from "@/lib/verzoek";
+import { useVooraf } from "@/lib/vooraf";
 import type { Recensie } from "@/lib/view/types";
 import { useVersTerug } from "../account/useVersTerug";
 import { Heading } from "../Heading";
@@ -19,7 +20,7 @@ import { Wacht } from "../ui/Wacht";
 import { meldBestelling } from "./aflevering";
 import { Afrekenen, type Bestelling, type Invoer } from "./Afrekenen";
 import { BEGONNEN, bewaar, INVOER, lees, nieuwePoging, pogingVoor, wisAfrekenen } from "./opslag";
-import { useInlogVenster } from "./useInlogVenster";
+import { laadInloggen, useInlogVenster } from "./useInlogVenster";
 
 /** De server wijst een formulier af dat sneller is verstuurd (tegen robots). Is de klant sneller, dan wachten wij. Ruim boven de grens van 3 seconden: een klok in de browser loopt soms iets te vroeg af. */
 const MINSTENS_MS = 3_200;
@@ -62,6 +63,7 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   const [klaar, setKlaar] = useState(false);
   const winkel = useMandinfo(lines, ready && !klaar);
   const { openInloggen, venster } = useInlogVenster();
+  useVooraf(laadInloggen, { aan: !ingelogd, ookMetMuis: true });
   const begonnen = useRef(0);
   // Het eerste bewijs telt: na het inloggen komt er een nieuw, en dan lijkt het formulier nog maar net open.
   const startToken = useRef(info.startToken);
