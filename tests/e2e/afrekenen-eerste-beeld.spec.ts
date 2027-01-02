@@ -1,6 +1,6 @@
 // Wat er op /afrekenen staat voor de scripts er zijn: het formulier zelf. Het mag daarna niet verspringen en niets kwijtraken.
 import { expect, test, type Page } from "@playwright/test";
-import { eigenAdres, KUSSEN, naarAfrekenen, vulIn } from "./betaalreis";
+import { bedienbaar, eigenAdres, KUSSEN, naarAfrekenen, vulIn } from "./betaalreis";
 
 const DEKBED = { ...KUSSEN, productId: 9999, variationId: 9998, name: "Isabella Katoen Satijn Dekbedovertrek Flowers", variant: "240 × 220 cm", priceCents: 13900 };
 const formulier = (page: Page) => page.locator("main form[data-hj-suppress]").filter({ visible: true });
@@ -70,4 +70,23 @@ test("wat de klant typte staat er na herladen weer, met landcode en adres", asyn
   await expect(page.getByRole("textbox", { name: "Telefoonnummer" })).toHaveValue("8123456");
   await expect(page.getByRole("combobox", { name: "Land van je telefoonnummer" })).toHaveValue("+31");
   expect(await bewaard()).toBe(eerst);
+});
+
+test("zet de browser zelf oude waarden terug voor de scripts er zijn, dan telt alleen wat er bewaard is", async ({ page }) => {
+  // Browsers doen dit bij terug en herladen. Het scherm mag nooit iets anders tonen dan wat er verstuurd wordt.
+  const los = await zonderScripts(page, { mand: [KUSSEN] });
+  await expect(formulier(page)).toBeVisible();
+  await page.waitForLoadState("domcontentloaded");
+  await page.evaluate(() => {
+    for (const f of document.querySelectorAll("main form")) {
+      f.querySelector<HTMLInputElement>("[name=voornaam]")!.value = "Spook";
+      f.querySelector<HTMLInputElement>("input[type=checkbox]")!.checked = true;
+      f.querySelector<HTMLInputElement>("input[type=radio][value=USD]")!.checked = true;
+    }
+  });
+  los();
+  await bedienbaar(page);
+  await expect(page.getByLabel("Voornaam")).toHaveValue("");
+  await expect(page.getByRole("checkbox", { name: /aanbiedingen/ })).not.toBeChecked();
+  await expect(page.locator("main input[type=radio][value=SRD]")).toBeChecked();
 });
