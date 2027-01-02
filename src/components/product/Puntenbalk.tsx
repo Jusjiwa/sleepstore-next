@@ -36,7 +36,7 @@ export function Puntenbalk({ punten, ingelogd }: { punten: number; /** Weggelate
           <p>{lid ? "Je spaart punten bij elke bestelling." : "Je spaart punten bij elke bestelling met een account. Log in of maak een account aan."}</p>
           <p>Heb je {PUNTEN.kosten} punten, dan krijg je {dollars(PUNTEN.waardeCents)} korting op een volgende bestelling.</p>
         </div>
-        <KnopLink href={LINKS.account} soort="tweede" vol className="mt-6">
+        <KnopLink href={LINKS.account} prefetch={false} soort="tweede" vol className="mt-6">
           {lid ? "Bekijk je punten" : "Inloggen of account maken"}
         </KnopLink>
       </Paneel>

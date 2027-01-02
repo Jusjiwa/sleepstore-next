@@ -19,5 +19,5 @@ export const LINKS = {
   voorwaarden: "/algemene-voorwaarden",
 } as const;
 
-/** Elk adres in de winkel heeft nu een pagina: Next kiest zelf wat hij vooraf laadt. Zet hier false neer voor een adres dat nog niet bestaat. */
-export const voorladen: (href: string) => false | undefined = () => undefined;
+/** Next kiest zelf wat hij vooraf laadt, behalve Mijn account: dat is een andere zone, dus daar laadt de pagina toch opnieuw. */
+export const voorladen = (href: string): false | undefined => (href.startsWith(LINKS.account) ? false : undefined);

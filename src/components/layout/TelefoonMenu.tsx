@@ -77,7 +77,7 @@ export function TelefoonMenu({ punten }: { punten: MenuPunt[] }) {
                 ))}
               </ul>
             </nav>
-            <Link href={LINKS.account} className="mt-6 flex h-12 shrink-0 items-center gap-3 font-display text-kaart-t">
+            <Link href={LINKS.account} prefetch={false} className="mt-6 flex h-12 shrink-0 items-center gap-3 font-display text-kaart-t">
               <UserIcon className="size-6" />
               Mijn account
             </Link>

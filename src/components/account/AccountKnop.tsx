@@ -41,7 +41,7 @@ export function AccountKnop() {
 
   return (
     <>
-      <Link href={LINKS.account} aria-label="Mijn account" onClick={klik} onPointerEnter={vooraf} onFocus={vooraf} className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full">
+      <Link href={LINKS.account} prefetch={false} aria-label="Mijn account" onClick={klik} onPointerEnter={vooraf} onFocus={vooraf} className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full">
         <UserIcon className="size-6" />
       </Link>
       {Venster && (
@@ -55,7 +55,7 @@ export function AccountKnop() {
           klaar={{
             kop: "Je bent ingelogd",
             inhoud: (
-              <KnopLink href={LINKS.account} vol>
+              <KnopLink href={LINKS.account} prefetch={false} vol>
                 Naar Mijn account
               </KnopLink>
             ),

@@ -183,7 +183,7 @@ export function Winkelmand({
               </span>
             ) : (
               <span>
-                <Link href={LINKS.account} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3.5">
+                <Link href={LINKS.account} prefetch={false} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3.5">
                   Log in
                 </Link>{" "}
                 om punten te sparen.
