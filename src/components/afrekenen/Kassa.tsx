@@ -20,8 +20,8 @@ import { useInlogVenster } from "./useInlogVenster";
 const INVOER = "ss_afrekenen_v1";
 const POGING = "ss_checkout_id_v1";
 const BEGONNEN = "ss_checkout_begonnen_v1";
-/** De server wijst een formulier af dat sneller is verstuurd (tegen robots). Is de klant sneller, dan wachten wij. */
-const MINSTENS_MS = 3_000;
+/** De server wijst een formulier af dat sneller is verstuurd (tegen robots). Is de klant sneller, dan wachten wij. Ruim boven de grens van 3 seconden: een klok in de browser loopt soms iets te vroeg af. */
+const MINSTENS_MS = 3_200;
 /** Iets langer dan de server zelf mag doen (60 seconden): eerder opgeven zegt niets over de bestelling. */
 const HOOGSTENS_MS = 65_000;
 const ONZEKER = "We weten niet zeker of je bestelling is aangekomen. Betaal nog niets. Druk opnieuw op de knop: je bestelling wordt nooit dubbel geplaatst.";

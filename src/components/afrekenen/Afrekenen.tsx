@@ -166,9 +166,10 @@ export function Afrekenen({
   };
   // Pas als de fouten echt in beeld staan: naar het eerste veld dat nog niet goed is.
   useEffect(() => {
-    if (!naarFout.current) return;
+    const eerste = naarFout.current && formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (!eerste) return;
     naarFout.current = false;
-    formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    eerste.focus();
   }, [fouten]);
 
   const verstuur = async (e: FormEvent) => {
@@ -181,6 +182,7 @@ export function Afrekenen({
       return toonFouten(nieuw);
     }
     setFouten({});
+    naarFout.current = false;
     onderweg.current = true;
     setBezig(true);
     const uit = await onBestel({ ...invoer, munt, ontvangst, adres: ontvangst === "bezorgen" ? adres : null, punten: puntenAan ? inzet : 0, totaalCents }).catch(

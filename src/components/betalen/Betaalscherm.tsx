@@ -46,7 +46,7 @@ export function AccountBlok({ punten, ingelogd, onAccount }: { punten: number; i
         {ingelogd ? <span>{aantal} onderweg, te gebruiken 14 dagen na je betaling.</span> : <span>Maak een account en krijg alsnog {aantal} voor deze bestelling</span>}
       </p>
       {!ingelogd && (
-        <Knop soort="tweede" onClick={onAccount} className="bg-transparent">
+        <Knop soort="tweede" onClick={onAccount} className="shrink-0 bg-transparent">
           Account maken
         </Knop>
       )}
