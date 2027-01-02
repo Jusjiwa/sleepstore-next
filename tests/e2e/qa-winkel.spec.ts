@@ -1,7 +1,8 @@
 // De site BUITEN de demo, tegen een nagebootste winkel (tests/hulp/qa-winkel.ts). Alles wat een echte bestelling vraagt: bestellen,
 // storingen, betalen door de klant en door iemand anders, het bewijs, inloggen. Draaien met: node scripts/qa.mts
+import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import type { Bestelling, Staat } from "../hulp/qa-winkel";
+import { QA_GEHEIM, type Bestelling, type Staat } from "../hulp/qa-winkel";
 import { bestelknop, eigenAdres, foto, KUSSEN, melding, naarAfrekenen, vulIn as vulStandaardIn } from "./betaalreis";
 
 test.skip(process.env.QA !== "1", "alleen via scripts/qa.mts");
@@ -454,5 +455,40 @@ test.describe("seintje", () => {
     await knop.click();
     await expect.poll(async () => (await staat()).seintjes.length).toBe(1);
     expect((await staat()).seintjes[0]).toMatchObject({ consent: true });
+  });
+});
+
+test.describe("de hero van de homepage volgt de voorraad", () => {
+  /** Zoals WooCommerce na een wijziging aan een product. */
+  const signaal = async (page: Page) => {
+    const data = JSON.stringify({ id: 19021 });
+    const handtekening = createHmac("sha256", QA_GEHEIM).update(data).digest("base64");
+    expect((await page.request.post("/api/woocommerce/webhook", { data, headers: { "content-type": "application/json", "x-wc-webhook-topic": "product.updated", "x-wc-webhook-signature": handtekening } })).status()).toBe(200);
+  };
+  const wordt = (page: Page, titel: string) =>
+    expect(async () => {
+      await page.goto("/");
+      await expect(h1(page)).toHaveText(titel, { timeout: 1000 });
+    }).toPass({ timeout: 25_000 });
+  const KUSSENS = [19122, 19123, 23199];
+
+  test("op voorraad, uitverkocht, en een winkel die niet antwoordt", async ({ page }) => {
+    test.setTimeout(90_000);
+    await wordt(page, "Memory Foam Pillow");
+    await zet({ artikel: Object.fromEntries(KUSSENS.map((id) => [id, { stock_status: "instock" }])) });
+    await signaal(page);
+    await wordt(page, "Onze favoriet is terug");
+    await expect(page.getByText("Het Memory Foam kussen ligt weer klaar.").filter({ visible: true })).toHaveCount(1);
+    await zet({ artikel: Object.fromEntries(KUSSENS.map((id) => [id, { stock_status: "outofstock" }])) });
+    await signaal(page);
+    await wordt(page, "Memory Foam Pillow");
+    await zet({ artikel: Object.fromEntries(KUSSENS.map((id) => [id, { stock_status: "instock" }])) });
+    await signaal(page);
+    await wordt(page, "Onze favoriet is terug");
+    await zet({ plat: true });
+    await signaal(page);
+    await wordt(page, "Memory Foam Pillow");
+    await post("/nul");
+    await signaal(page);
   });
 });

@@ -111,9 +111,13 @@ Wat de site snel houdt, en wat je dus niet per ongeluk weghaalt:
 
 `npm run test:livegang` zegt wat er nog moet voor de winkel open kan. Hij hoort niet bij de gewone reeks: wat hij nakijkt is geen fout in de code maar iets waar de eigenaar over beslist, en hij mag dus rood zijn zolang de site niet live is. Hij leest alleen de openbare winkel van dat moment (`WOOCOMMERCE_URL`, anders sleepstore.sr) en de instellingen uit de omgeving of `.env.local`. Draai hem vóór livegang met de instellingen van productie. Hij kijkt of:
 
-- het product uit de hero van de homepage op voorraad is (`HERO` in `src/lib/view/home.ts`);
+- het kussen uit de hero van de homepage op voorraad is. Is het dat niet, dan is er niets mis: de homepage toont dan zelf de neutrale tekst (zie hieronder);
 - de vier hoofdkussens kosten wat in de ontwerpoverdracht staat: $85, $58, $48 en $48;
 - het privacybeleid nieuwer is dan de tekst van 26 juli 2024, en de algemene voorwaarden een datum hebben;
 - de demo uit staat, zoekmachines de site mogen opnemen, echt bestellen aan staat en de sleutels van de winkel zijn ingevuld.
 
 Zolang bestellen dicht is (`LIVE_CHECKOUT_ENABLED` niet `true`, of geen koers of betaalscherm in de winkel) toont `/afrekenen` het besteloverzicht met WhatsApp en telefoon, en geen formulier.
+
+## De hero van de homepage
+
+Twee teksten, allebei in `src/lib/view/home.ts`; `heroVoor(opVoorraad)` kiest. "Onze favoriet is terug" staat er alleen als het Memory Foam Pillow op voorraad is volgens de catalogus (dezelfde bron als de kaart en de productpagina) én de winkel dat zelf bevestigt (`src/lib/server/hero.ts`). Nalevering, uitverkocht, onbekend of een winkel die niet antwoordt: de neutrale tekst. De homepage blijft vooraf gebouwd: de server kijkt hooguit eens per vijf minuten, en meteen na het signaal van de webhook. In de demo telt de momentopname; de andere toestand staat op `/ontwikkel/hero`.
