@@ -15,15 +15,23 @@ final class SSC_Messages {
     const KINDS = [
         'code' => ['Inlogcode', 'Als een klant inlogt. Altijd aan.', 'Meta bepaalt deze tekst zelf: "123456 is je verificatiecode."'],
         'phone_changed' => ['Nummer gewijzigd', 'Naar het oude nummer, voor de veiligheid. Altijd aan.', 'Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {1}. Heb jij dit niet gedaan? Bel dan meteen 468 000.'],
-        'order_received' => ['Bestelling ontvangen', 'Een minuut na een bestelling op de nieuwe site, met hoe je betaalt.', "We hebben je bestelling {1} ontvangen. Hij is nog niet betaald.\n\nTe betalen: {2}. Zet het bestelnummer in de omschrijving van je overboeking.\n\nJe bestelling is definitief zodra je betaling binnen is."],
+        'order_received' => ['Bestelling ontvangen', 'Alleen met de hand, vanuit de bestelling, met hoe je betaalt.', "We hebben je bestelling {1} ontvangen. Hij is nog niet betaald.\n\nTe betalen: {2}. Zet het bestelnummer in de omschrijving van je overboeking.\n\nJe bestelling is definitief zodra je betaling binnen is."],
         'order_paid' => ['Betaling ontvangen', 'Zodra een bestelling van de nieuwe site betaald is.', 'Je betaling voor bestelling {1} is binnen. Dank je wel. We maken je bestelling klaar en sturen je een bericht zodra hij zover is.'],
         'order_ready' => ['Klaar of onderweg', 'Alleen met de hand, vanuit de bestelling.', 'Je bestelling {1} is klaar. {2} Vragen? Bel 468 000.'],
         'invoice' => ['Factuur', 'Alleen met de hand, vanuit de bestelling, met de PDF erbij.', 'Hier is je factuur van bestelling {1}. Vragen? Bel 468 000.'],
+        'receipt' => ['Kassabon', 'Alleen met de hand, voor een aankoop in de winkel, met de PDF erbij.', 'Hier is de bon van je aankoop {1} bij SleepStore. Vragen? Bel 468 000.'],
+        'payment_reminder' => ['Herinnering betaalbewijs', 'Een dag voor een onbetaalde bestelling vervalt.', "We hebben nog geen betaalbewijs voor je bestelling {1}. Zonder betaalbewijs vervalt hij op {2}.\n\nHeb je betaald? Open dan je bestelling en stuur je betaalbewijs."],
+        'order_soldout' => ['Uitverkocht voor betaling', 'In plaats van de herinnering, als iets intussen op is.', "Niet alles uit je bestelling {1} is nog op voorraad. Betaal daarom niet meer.\n\nHeb je al betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000."],
+        'order_cancelled' => ['Bestelling vervallen', 'Als een bestelling vanzelf vervalt.', "Je bestelling {1} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.\n\nHeb je wel betaald of wil je alsnog betalen? Open dan je bestelling."],
+        'proof_rejected' => ['Betaalbewijs klopt niet', 'Als een medewerker een betaalbewijs afkeurt.', "We konden je betaalbewijs voor bestelling {1} niet goedkeuren: {2}.\n\nOpen je bestelling en stuur een nieuw betaalbewijs. Vragen? Bel 468 000."],
         'back_in_stock' => ['Weer op voorraad', 'Eén keer, naar wie zich voor een product aanmeldde.', "Goed nieuws: {1} is weer op voorraad. Je vroeg ons om een bericht zodra het binnen was.\n\nWe houden niets vast tot je bestelt, dus wacht niet te lang als je het graag wilt hebben."],
         'review_ask' => ['Vraag om recensie', 'Hooguit eens per jaar, een paar dagen nadat een bestelling is afgerond.', "Bevalt je aankoop bij SleepStore? Met een korte recensie help je andere mensen in Suriname kiezen. Dat duurt één minuut.\n\nLiever geen berichten? Stuur STOP of bel 468 000."],
     ];
     /** Soorten met een schakelaar. De rest hoort bij inloggen of gaat alleen met de hand. */
-    const SWITCH = ['order_received', 'order_paid', 'back_in_stock', 'review_ask'];
+    const SWITCH = ['order_paid', 'back_in_stock', 'review_ask'];
+    /** Over een openstaande betaling. Die moeten aankomen, dus gaan ze per mail als WhatsApp niet kan. Soort => onderwerp. */
+    const MUST = ['payment_reminder' => 'We missen je betaalbewijs voor bestelling {1}', 'order_soldout' => 'Niet alles uit bestelling {1} is er nog', 'order_cancelled' => 'Bestelling {1} is geannuleerd', 'proof_rejected' => 'Je betaalbewijs voor bestelling {1}'];
+    const PER_DAY = 10; // met de hand, per bestelling
     /** Naam, stap en hoogste waarde. Zonder bovengrens zet een typefout de bescherming uit. */
     const LIMITS = [
         'month_usd' => ['Maandlimiet voor WhatsApp berichten (dollar)', 0.01, 500],
@@ -46,7 +54,7 @@ final class SSC_Messages {
 
     /** Soorten van modules die uit staan, doen niet mee. */
     public static function kinds(): array {
-        $needs = ['back_in_stock' => 'voorraadmelding', 'review_ask' => 'recensies'];
+        $needs = ['back_in_stock' => 'voorraadmelding', 'review_ask' => 'recensies', 'proof_rejected' => 'betaalbewijs', 'payment_reminder' => 'annuleren', 'order_soldout' => 'annuleren', 'order_cancelled' => 'annuleren'];
         return array_filter(self::KINDS, fn($k) => !isset($needs[$k]) || SSC_Store::enabled($needs[$k]), ARRAY_FILTER_USE_KEY);
     }
 
@@ -99,13 +107,13 @@ final class SSC_Messages {
         SSC_Module::split('Per maand');
         $months = self::stats('month', time() - 365 * DAY_IN_SECONDS);
         SSC_Module::table(['Maand', 'Verstuurd', 'Aangekomen', 'Gelezen', 'Mislukt', 'Kosten'], array_map(fn($r) => [SSC_Module::month($r->k), $r->n, $r->aan, $r->gelezen, $r->mis, self::usd((float) $r->kosten)], array_values($months)), 'Er is nog niets verstuurd.');
-        $mail = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SSC_Store::t('message') . " WHERE channel='mail' AND status<>'error' AND created>=%d", SSC_WhatsApp::start_of('month')));
+        $mail = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SSC_Store::t('message') . " WHERE channel='mail' AND kind='code' AND status<>'error' AND created>=%d", SSC_WhatsApp::start_of('month')));
         echo '<p>De kosten zijn een berekening; de rekening van Meta is leidend. Wie leesbevestigingen uit heeft staan, telt niet mee bij gelezen. Per mail gingen er deze maand ' . $mail . ' inlogcodes uit.</p>';
 
         $bad = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('message') . " WHERE status IN ('error','failed') AND created>%d ORDER BY id DESC LIMIT 20", time() - WEEK_IN_SECONDS));
         if ($bad) {
             SSC_Module::split('Niet aangekomen, laatste 7 dagen');
-            SSC_Module::table(['Wanneer', 'Bericht', 'Naar', 'Reden'], array_map(fn($r) => [SSC_Module::date((int) $r->created), self::KINDS[$r->kind][0] ?? $r->kind, $r->channel === 'wa' ? SSC_Phone::display($r->target) : $r->target, $r->error ? "Fout $r->error van Meta" : ($r->channel === 'wa' ? 'Geen antwoord van Meta' : 'De mail kon niet weg')], $bad));
+            SSC_Module::table(['Wanneer', 'Bericht', 'Naar', 'Reden'], array_map(fn($r) => [SSC_Module::date((int) $r->created), self::KINDS[$r->kind][0] ?? 'Antwoord', $r->channel === 'wa' && ctype_digit($r->target) ? SSC_Phone::display($r->target) : $r->target, $r->error ? "Fout $r->error van Meta" : ($r->channel === 'wa' ? 'Geen antwoord van Meta' : 'De mail kon niet weg')], $bad));
         }
         SSC_Module::split('Limieten', 'Beschermt tegen misbruik en een hoge rekening.');
         $html = '';
@@ -116,8 +124,8 @@ final class SSC_Messages {
     public static function save_switch(array $in): string {
         $on = array_intersect(self::SWITCH, array_filter((array) ($in['send'] ?? []), 'is_string'));
         $kinds = self::kinds();
-        // order_ready staat er niet bij: die gaat alleen met de hand.
-        $save = ['send' => array_values(array_intersect(['order_received', 'order_paid'], $on))];
+        // De andere bestelberichten gaan met de hand, of altijd (MUST).
+        $save = ['send' => array_values(array_intersect(['order_paid'], $on))];
         if (isset($kinds['back_in_stock'])) $save['stock_send'] = in_array('back_in_stock', $on, true);
         if (isset($kinds['review_ask'])) $save['review_ask'] = in_array('review_ask', $on, true);
         SSC_Store::save($save);
@@ -157,11 +165,15 @@ final class SSC_Messages {
     /** Wat er nu met de hand gestuurd kan worden: soort => knoptekst. */
     public static function choices(WC_Order $o): array {
         $site = (bool) $o->get_meta('_ssh_source'); // de knop in deze berichten opent de bestelling op de nieuwe site
+        $paid = $o->is_paid();
+        $how = SSC_WhatsApp::fulfilment($o);
         $list = [];
         if ($site && $o->has_status(['pending', 'on-hold'])) $list['order_received'] = 'Hoe je betaalt';
-        if ($site && $o->is_paid() && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
-        if (SSC_WhatsApp::fulfilment($o) !== '' && !$o->has_status(['cancelled', 'refunded', 'failed', 'trash', 'checkout-draft'])) $list['order_ready'] = 'Klaar of onderweg';
-        if (function_exists('wcpdf_get_document') && $o->is_paid()) $list['invoice'] = 'Factuur als PDF';
+        if (SSC_Expire::will_expire($o)) $list['payment_reminder'] = 'Vraag om het betaalbewijs';
+        if ($site && $paid && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
+        if ($how !== '' && $paid) $list['order_ready'] = $how === 'delivery' ? 'We bezorgen zaterdag' : 'Klaar om op te halen';
+        if (function_exists('wcpdf_get_document') && $paid) $list += SleepStore_Core::is_kassa($o) ? ['receipt' => 'Kassabon als PDF'] : ['invoice' => 'Factuur als PDF'];
+        if (SSC_Expire::expired($o)) $list['order_cancelled'] = 'Bestelling geannuleerd';
         if (SSC_Store::enabled('recensies') && $o->has_status('completed')) $list['review_ask'] = 'Vraag om recensie';
         return $list;
     }
@@ -185,49 +197,196 @@ final class SSC_Messages {
         return ['name' => sanitize_file_name($doc->get_filename()), 'data' => $pdf];
     }
 
+    /** Knop in WordPress en in de chat. */
     public static function send(array $in): string {
         $o = wc_get_order(absint($in['order'] ?? 0));
+        if (!$o instanceof WC_Order) throw new SSC_Error('ssc_not_found', 'Deze bestelling bestaat niet.', 404);
+        $me = wp_get_current_user();
         $kind = SSC_Module::text($in['kind'] ?? '', 20);
-        $key = SSC_Module::text($in['key'] ?? '', 36);
-        if (!$o instanceof WC_Order || !isset(self::choices($o)[$kind]) || !wp_is_uuid($key)) throw new SSC_Error('ssc_kind', 'Dit bericht past niet meer bij deze bestelling. Ververs de pagina.');
-        if (SSC_WhatsApp::mode() === 'off') throw new SSC_Error('ssc_off', 'WhatsApp versturen staat nog uit.');
+        self::by_staff($o, $kind, SSC_Module::text($in['key'] ?? '', 36), $me->display_name ?: 'Medewerker', !empty($in['again'] ?? true), SSC_Module::text($in['sure'] ?? '', 15));
+        return 'Verstuurd via WhatsApp: ' . self::KINDS[$kind][0] . '.';
+    }
+
+    /** Laatste keer dat dit bericht echt wegging, automatisch of met de hand; 0 = nog nooit. */
+    private static function last(WC_Order $o, string $kind): int {
+        global $wpdb;
+        return (int) $wpdb->get_var($wpdb->prepare('SELECT MAX(created) FROM ' . SSC_Store::t('message') . " WHERE (dedupe=%s OR dedupe LIKE %s) AND status NOT IN ('error','failed')", "$kind:{$o->get_id()}", $wpdb->esc_like("$kind:{$o->get_id()}:") . '%'));
+    }
+
+    /** Moet de medewerker het nummer eerst nakijken? Op een PDF staan naam en adres. */
+    private static function needs_check(WC_Order $o, string $kind, string $phone): bool {
+        return in_array($kind, ['invoice', 'receipt'], true) && !self::confirmed($o, $phone);
+    }
+
+    /**
+     * Een medewerker stuurt een bericht, of stuurt het nog een keer. Dit leest de bestelling alleen: betaling, voorraad en status
+     * veranderen hier nooit (getest). $key is één geopend venster: twee keer tikken geeft één bericht.
+     */
+    public static function by_staff(WC_Order $o, string $kind, string $key, string $staff, bool $again, string $sure = ''): void {
+        if (!wp_is_uuid($key) || $staff === '') throw new SSC_Error('ssc_fields', 'Ververs de pagina en probeer het opnieuw.', 400);
+        global $wpdb;
+        $t = SSC_Store::t('message');
+        $dedupe = "$kind:{$o->get_id()}:" . str_replace('-', '', $key);
+        $sent = fn() => $wpdb->get_var($wpdb->prepare("SELECT 1 FROM $t WHERE dedupe=%s AND status<>'error'", $dedupe));
+        if ($sent()) return; // al weg, het antwoord raakte kwijt
+        if (!isset(self::choices($o)[$kind])) throw new SSC_Error('ssc_kind', 'Dit bericht past niet meer bij deze bestelling. Ververs de pagina.', 409);
+        if (SSC_WhatsApp::mode() === 'off') throw new SSC_Error('ssc_off', 'WhatsApp versturen staat nog uit.', 503);
         $phone = self::phone($o);
-        if ($phone === '' || !SSC_WhatsApp::allowed_country($phone)) throw new SSC_Error('ssc_phone', 'Naar dit telefoonnummer kunnen we geen WhatsApp sturen.');
+        if ($phone === '' || !SSC_WhatsApp::allowed_country($phone) || !SSC_WhatsApp::may_send($phone)) throw new SSC_Error('ssc_phone', 'Naar dit telefoonnummer kunnen we geen WhatsApp sturen.', 422);
+        // Een typefout in het nummer mag een naam en adres niet bij een vreemde brengen.
+        if (self::needs_check($o, $kind, $phone) && $sure !== $phone) throw new SSC_Error('ssc_sure', 'Kijk eerst het nummer op de bestelling na met de klant en vink dat aan. Op de PDF staan naam en adres.', 409);
         $user = (int) $o->get_customer_id();
-        $doc = null;
-        if ($kind === 'invoice') {
-            // Op de factuur staan naam en adres. Een typefout in het nummer mag die niet bij een vreemde brengen.
-            if (!self::confirmed($o, $phone) && ($in['sure'] ?? '') !== $phone) throw new SSC_Error('ssc_sure', 'Kijk eerst het nummer op de bestelling na met de klant en vink dat aan. Op de factuur staan naam en adres.');
-            $doc = self::pdf($o);
-        }
-        if ($kind === 'review_ask' && (!self::confirmed($o, $phone) || !SSC_Store::customer($user)->wa_ok)) throw new SSC_Error('ssc_consent', 'Deze klant gaf geen toestemming voor dit soort berichten. Je kunt het wel zelf vragen, met de knop Open WhatsApp.');
+        if ($kind === 'review_ask' && (!self::confirmed($o, $phone) || !SSC_Store::customer($user)->wa_ok)) throw new SSC_Error('ssc_consent', 'Deze klant gaf geen toestemming voor dit soort berichten. Je kunt het wel zelf vragen, met de knop Open WhatsApp.', 403);
+        $last = self::last($o, $kind);
+        if ($last && !$again) throw new SSC_Error('ssc_again', 'Dit bericht ging al weg op ' . SSC_Module::date($last) . '. Nog een keer sturen?', 409, ['last' => gmdate('c', $last)]);
+        $today = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE staff<>'' AND status<>'error' AND created>%d AND dedupe LIKE %s", time() - DAY_IN_SECONDS, '%:' . $o->get_id() . ':%'));
+        if ($today >= self::PER_DAY) throw new SSC_Error('ssc_limit', 'Er gingen vandaag al ' . self::PER_DAY . ' berichten weg over deze bestelling.', 429);
+        if (!SSC_WhatsApp::within_budget($phone, $kind)) throw new SSC_Error('ssc_limit', 'De maandlimiet voor WhatsApp is bereikt.', 429);
+        $doc = in_array($kind, ['invoice', 'receipt'], true) ? self::pdf($o) : null;
         [$params, $button] = self::content($o, $kind);
-        // Eén sleutel per geopend venster: dubbel klikken geeft één bericht, opnieuw openen een nieuw.
-        $result = SSC_WhatsApp::deliver($phone, $kind, $params, $button, "$kind:{$o->get_id()}:" . str_replace('-', '', $key), $doc);
-        if ($result === 'sent') {
-            if ($kind === 'review_ask') update_user_meta($user, '_ssc_review_asked', time());
-            SSC_Store::log('staff_message', '#' . $o->get_order_number(), $user, self::KINDS[$kind][0], get_current_user_id());
-            return 'Verstuurd via WhatsApp: ' . self::KINDS[$kind][0] . '.';
+        $result = SSC_WhatsApp::deliver($phone, $kind, $params, $button, $dedupe, $doc);
+        SSC_Store::run("UPDATE $t SET staff=%s WHERE dedupe=%s", mb_substr($staff, 0, 40), $dedupe);
+        if ($result === 'skipped' && $sent()) return; // een verzoek op hetzelfde moment was eerder
+        if ($result !== 'sent') {
+            throw new SSC_Error('ssc_send', match ($result) {
+                'retry' => 'WhatsApp gaf geen antwoord. Probeer het zo nog eens.',
+                'failed' => 'WhatsApp weigerde dit bericht. De reden staat op de tab WhatsApp.',
+                default => 'Het bericht kon niet worden verstuurd.',
+            }, 502);
         }
-        throw new SSC_Error('ssc_send', match ($result) {
-            'retry' => 'WhatsApp gaf geen antwoord. Probeer het zo nog eens.',
-            'failed' => 'WhatsApp weigerde dit bericht. De reden staat op de tab WhatsApp.',
-            default => 'Niet verstuurd: het is al weg, de maandlimiet is bereikt, of dit nummer mag op deze omgeving niets krijgen.',
-        });
+        if ($kind === 'review_ask') update_user_meta($user, '_ssc_review_asked', time());
+        SSC_Store::log('staff_message', '#' . $o->get_order_number(), $user, self::KINDS[$kind][0] . ", $staff", get_current_user_id());
     }
 
     private static function content(WC_Order $o, string $kind): array {
-        if ($kind === 'invoice') return [[SSC_WhatsApp::param((string) $o->get_order_number(), 20)], null];
         return $kind === 'review_ask' ? [[], null] : SSC_WhatsApp::order_params($o, $kind);
+    }
+
+    /** De tekst zoals de klant hem krijgt, zonder de link van de knop. */
+    private static function text(WC_Order $o, string $kind): string {
+        $params = self::content($o, $kind)[0];
+        return strtr(self::KINDS[$kind][2], ['{1}' => $params[0] ?? '', '{2}' => $params[1] ?? '']);
+    }
+
+    private static function page_link(WC_Order $o, string $kind): string {
+        $button = self::content($o, $kind)[1];
+        return $button === null ? '' : SleepStore_Core::site_url() . '/bestelling/' . $button;
     }
 
     /** Link die WhatsApp opent met de tekst al ingevuld. Werkt ook als versturen via Meta uit staat. */
     private static function by_hand(WC_Order $o, string $kind, string $phone): string {
-        [$params, $button] = self::content($o, $kind);
-        $text = strtr(self::KINDS[$kind][2], ['{1}' => $params[0] ?? '', '{2}' => $params[1] ?? '']);
-        if ($kind === 'review_ask') $text = explode("\n\n", $text)[0] . rtrim("\n\n" . SSC_Store::setting('review_url'));
-        elseif ($button !== null) $text .= "\n\n" . SleepStore_Core::site_url() . '/bestelling/' . $button;
+        $text = $kind === 'review_ask' ? explode("\n\n", self::text($o, $kind))[0] . rtrim("\n\n" . SSC_Store::setting('review_url')) : rtrim(self::text($o, $kind) . "\n\n" . self::page_link($o, $kind));
         return 'https://wa.me/' . $phone . '?text=' . rawurlencode($text);
+    }
+
+    // Vanzelf, over een openstaande betaling: WhatsApp, en anders mail
+
+    /**
+     * Stuurt één van MUST, hooguit één keer per $tag. Waar als hij weg is (of al was), null als het straks nog eens mag,
+     * onwaar als deze klant niet te bereiken is.
+     */
+    public static function notify(WC_Order $o, string $kind, string $tag, bool $mail_only = false): ?bool {
+        global $wpdb;
+        $t = SSC_Store::t('message');
+        $dedupe = "$kind:{$o->get_id()}:$tag";
+        $sent = $wpdb->get_results($wpdb->prepare("SELECT status, channel, created FROM $t WHERE dedupe IN (%s,%s) AND status NOT IN ('error','failed')", $dedupe, "$dedupe:mail"));
+        foreach ($sent as $m) {
+            if ($m->status !== 'reserved' || $m->channel === 'mail') return true;
+            if ((int) $m->created > time() - 10 * MINUTE_IN_SECONDS) return null; // nu bezig
+            $mail_only = true; // afgebroken tijdens het versturen: niemand weet of het aankwam, dus ook per mail
+        }
+        $phone = self::phone($o);
+        if ($phone !== '' && !$mail_only) {
+            [$params, $button] = self::content($o, $kind);
+            $result = SSC_WhatsApp::deliver($phone, $kind, $params, $button, $dedupe);
+            if ($result === 'sent') return true;
+            if ($result === 'retry') return null;
+        }
+        $mail = sanitize_email((string) $o->get_billing_email());
+        if (!is_email($mail)) return false;
+        $n = SSC_Store::run("INSERT INTO $t (channel, kind, target, dedupe, created) VALUES ('mail',%s,%s,%s,%d) ON DUPLICATE KEY UPDATE created=IF(status='error',VALUES(created),created), status=IF(status='error','reserved',status)", $kind, $mail, "$dedupe:mail", time());
+        if (!$n) return true;
+        $ok = SleepStore_Core::mail($mail, strtr(self::MUST[$kind], ['{1}' => (string) $o->get_order_number()]), self::text($o, $kind) . "\n\n" . self::page_link($o, $kind));
+        SSC_Store::run("UPDATE $t SET status=%s WHERE dedupe=%s", $ok ? 'sent' : 'error', "$dedupe:mail");
+        return $ok ? true : null;
+    }
+
+    /** Hetzelfde op de achtergrond, met een paar pogingen. Afkeuren en annuleren wachten er dus nooit op. */
+    public static function queue(int $order_id, string $kind, string $tag, int $attempt = 1, bool $mail_only = false): void {
+        if (function_exists('as_schedule_single_action')) as_schedule_single_action(time() + ($attempt === 1 ? 0 : 300 * $attempt * $attempt), 'ssc_notify', [$order_id, $kind, $tag, $attempt, $mail_only], 'sleepstore-core');
+    }
+
+    public static function run_queue(int $order_id, string $kind, string $tag, int $attempt = 1, bool $mail_only = false): void {
+        $o = wc_get_order($order_id);
+        // Intussen kan er van alles gebeurd zijn.
+        $fits = $o instanceof WC_Order && match ($kind) {
+            'order_cancelled' => SSC_Expire::expired($o),
+            'proof_rejected' => !$o->is_paid() && !SSC_Proof::live($order_id) && SSC_Proof::why($o) !== '',
+            default => $o->has_status(['pending', 'on-hold']) && !SSC_Proof::live($order_id),
+        };
+        if (!$fits) return;
+        $done = self::notify($o, $kind, $tag, $mail_only || $attempt > 3);
+        if ($done === null && $attempt < 5) self::queue($order_id, $kind, $tag, $attempt + 1, $mail_only);
+        elseif (!$done) self::unreachable($o, $kind);
+    }
+
+    /** Een medewerker moet zelf bellen. Zo'n bestelling vervalt niet vanzelf, zie modules/annuleren. */
+    public static function unreachable(WC_Order $o, string $kind): void {
+        $o->add_order_note('Dit bericht kon niet weg, via WhatsApp en ook niet per mail: ' . self::KINDS[$kind][0] . '. Bel de klant.');
+        $o->update_meta_data('_ssc_unreachable', '1');
+        $o->save_meta_data();
+    }
+
+    /** Meta meldt soms pas later dat een nummer geen WhatsApp heeft. Dan alsnog per mail. */
+    private static function late_failure(string $wamid): void {
+        global $wpdb;
+        $m = $wpdb->get_row($wpdb->prepare('SELECT kind, dedupe, staff FROM ' . SSC_Store::t('message') . ' WHERE wamid=%s', $wamid));
+        if (!$m || !isset(self::MUST[$m->kind]) || $m->staff !== '') return;
+        [, $order, $tag] = explode(':', $m->dedupe) + [1 => '0', 2 => ''];
+        self::queue((int) $order, $m->kind, $tag, 1, true);
+    }
+
+    /** Naar het adres dat ook de nieuwe bestellingen krijgt. */
+    public static function mail_shop(string $subject, string $text): bool {
+        $to = ((array) get_option('woocommerce_new_order_settings', []))['recipient'] ?? '';
+        return SleepStore_Core::mail($to ?: (string) get_option('admin_email'), $subject, $text);
+    }
+
+    // Kassa, zie docs/contracts/kassa-berichten.md
+
+    private static function history_view(WC_Order $o): array {
+        return array_map(fn($m) => ['kind' => $m->kind, 'label' => self::KINDS[$m->kind][0] ?? $m->kind, 'status' => $m->status, 'statusLabel' => self::STATUS[$m->status] ?? $m->status, 'channel' => $m->channel, 'at' => gmdate('c', (int) $m->created), 'by' => $m->staff !== '' ? $m->staff : null], self::history($o));
+    }
+
+    private static function kassa_order(WP_REST_Request $req): WC_Order {
+        $o = wc_get_order((int) $req['id']);
+        if (!$o instanceof WC_Order) throw new SSC_Error('ssc_not_found', 'Deze bestelling bestaat niet.', 404);
+        return $o;
+    }
+
+    public static function kassa_view(WP_REST_Request $req): array {
+        $o = self::kassa_order($req);
+        $phone = self::phone($o);
+        $choices = [];
+        foreach (self::choices($o) as $k => $label) {
+            $last = self::last($o, $k);
+            $file = in_array($k, ['invoice', 'receipt'], true);
+            $choices[] = ['kind' => $k, 'label' => $label, 'text' => self::text($o, $k), 'file' => $file, 'check' => $phone !== '' && self::needs_check($o, $k, $phone), 'last' => $last ? gmdate('c', $last) : null, 'link' => $file || $phone === '' ? null : self::by_hand($o, $k, $phone)];
+        }
+        return [
+            'on' => SSC_WhatsApp::mode() !== 'off',
+            'phone' => ['display' => $phone !== '' ? SSC_Phone::display($phone) : null, 'digits' => $phone !== '' ? $phone : null, 'confirmed' => $phone !== '' && self::confirmed($o, $phone), 'ok' => $phone !== '' && SSC_WhatsApp::allowed_country($phone) && SSC_WhatsApp::may_send($phone)],
+            'choices' => $choices,
+            'history' => self::history_view($o),
+        ];
+    }
+
+    public static function kassa_send(WP_REST_Request $req): array {
+        $o = self::kassa_order($req);
+        $in = SSC_Module::body($req);
+        $kind = SSC_Module::text($in['kind'] ?? '', 20);
+        self::by_staff($o, $kind, SSC_Module::text($in['key'] ?? '', 36), SSC_Module::text($in['employee'] ?? '', 40), ($in['again'] ?? false) === true, SSC_Module::text($in['sure'] ?? '', 15));
+        return ['sent' => true, 'label' => self::choices($o)[$kind] ?? self::KINDS[$kind][0], 'history' => self::history_view($o)];
     }
 
     public static function history(WC_Order $o): array {
@@ -244,7 +403,7 @@ final class SSC_Messages {
         $sent = self::history($o);
         if ($sent) {
             echo '<ul class="ssc-verstuurd">';
-            foreach ($sent as $m) echo '<li><strong>' . esc_html(self::KINDS[$m->kind][0] ?? $m->kind) . '</strong> <span>' . esc_html((self::STATUS[$m->status] ?? $m->status) . ', ' . SSC_Module::date((int) $m->created)) . '</span></li>';
+            foreach ($sent as $m) echo '<li><strong>' . esc_html(self::KINDS[$m->kind][0] ?? $m->kind) . '</strong> <span>' . esc_html((self::STATUS[$m->status] ?? $m->status) . ($m->channel === 'mail' ? ' per mail' : '') . ', ' . SSC_Module::date((int) $m->created) . ($m->staff !== '' ? ", $m->staff" : '')) . '</span></li>';
             echo '</ul>';
         } else echo '<p>Nog geen berichten over deze bestelling.</p>';
         $choices = self::choices($o);
@@ -254,11 +413,14 @@ final class SSC_Messages {
             $popups = '';
             echo '<p>Sturen naar ' . esc_html(SSC_Phone::display($phone)) . (self::confirmed($o, $phone) ? ', bevestigd' : ', niet bevestigd') . '</p><div class="ssc-stuur">';
             foreach ($choices as $k => $label) {
-                if ($off && $k === 'invoice') continue; // een PDF kan niet mee in een link
-                $html = '<p class="ssc-tekst">' . nl2br(esc_html(strtr(self::KINDS[$k][2], ['{1}' => self::content($o, $k)[0][0] ?? '', '{2}' => self::content($o, $k)[0][1] ?? '']))) . '</p>';
-                if (!$off) $html .= SSC_Module::form('message_send', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '">'
-                    . ($k === 'invoice' && !self::confirmed($o, $phone) ? '<label><input type="checkbox" name="sure" value="' . $phone . '" required> Ik heb het nummer ' . esc_html(SSC_Phone::display($phone)) . ' nagekeken met de klant. Op de factuur staan naam en adres.</label>' : ''), 'Versturen', true);
-                if ($k !== 'invoice') $html .= '<p><a href="' . esc_attr(self::by_hand($o, $k, $phone)) . '" target="_blank" rel="noopener">Open WhatsApp</a> en stuur het zelf, vanaf je eigen nummer.</p>';
+                $file = in_array($k, ['invoice', 'receipt'], true);
+                if ($off && $file) continue; // een PDF kan niet mee in een link
+                $html = '<p class="ssc-tekst">' . nl2br(esc_html(self::text($o, $k))) . '</p>';
+                $last = self::last($o, $k);
+                if ($last) $html .= '<p><strong>Al gestuurd op ' . esc_html(SSC_Module::date($last)) . '.</strong></p>';
+                if (!$off) $html .= SSC_Module::form('message_send', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><input type="hidden" name="again" value="' . ($last ? 1 : 0) . '">'
+                    . (self::needs_check($o, $k, $phone) ? '<label><input type="checkbox" name="sure" value="' . $phone . '" required> Ik heb het nummer ' . esc_html(SSC_Phone::display($phone)) . ' nagekeken met de klant. Op de PDF staan naam en adres.</label>' : ''), $last ? 'Nog een keer versturen' : 'Versturen', true);
+                if (!$file) $html .= '<p><a href="' . esc_attr(self::by_hand($o, $k, $phone)) . '" target="_blank" rel="noopener">Open WhatsApp</a> en stuur het zelf, vanaf je eigen nummer.</p>';
                 [$button, $pop] = SSC_Module::popup_parts($label, $label, $html, 'button');
                 echo $button;
                 $popups .= $pop;
@@ -271,6 +433,8 @@ final class SSC_Messages {
 
     public static function hooks(): void {
         add_filter('ssc_defaults', fn($d) => $d + ['template_names' => [], 'stock_send' => true, 'review_url' => '']);
+        add_action('ssc_notify', [self::class, 'run_queue'], 10, 5);
+        add_action('ssc_message_failed', fn($wamid) => self::late_failure((string) $wamid));
         add_action('ssc_tab_whatsapp', function () {
             echo '<section class="ssc-paneel">';
             self::tab();

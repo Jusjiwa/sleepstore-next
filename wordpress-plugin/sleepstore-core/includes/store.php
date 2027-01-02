@@ -26,7 +26,7 @@ final class SSC_Store {
     /** Staat voor elke logregel zolang iemand anders dan een medewerker zelf wijzigt, zie modules/claude. */
     public static string $via = '';
 
-    const DB_VERSION = '1';
+    const DB_VERSION = '2';
 
     const DEFAULTS = [
         'countries' => ['597', '31'],   // landen die een code via WhatsApp krijgen
@@ -114,6 +114,7 @@ final class SSC_Store {
             visitor char(64) DEFAULT NULL,
             ip char(64) DEFAULT NULL,
             dedupe varchar(60) DEFAULT NULL,
+            staff varchar(40) NOT NULL DEFAULT '',
             status varchar(10) NOT NULL DEFAULT 'reserved',
             wamid varchar(190) DEFAULT NULL,
             error int(11) NOT NULL DEFAULT 0,
@@ -162,6 +163,16 @@ final class SSC_Store {
         } finally {
             $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $key));
         }
+    }
+
+    /** Bestelling zoals hij nu in de database staat. Binnen een slot nodig: wc_get_order geeft anders een kopie van voor het wachten. */
+    public static function fresh_order(int $id): ?WC_Order {
+        wc_get_container()->get(Automattic\WooCommerce\Caches\OrderCache::class)->remove($id);
+        clean_post_cache($id);
+        $table = wc_get_container()->get(Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore::class);
+        if (method_exists($table, 'clear_cached_data')) $table->clear_cached_data([$id]);
+        $o = wc_get_order($id);
+        return $o instanceof WC_Order ? $o : null;
     }
 
     /** Schrijft of stopt met een fout; $wpdb meldt fouten anders alleen stil als false. */

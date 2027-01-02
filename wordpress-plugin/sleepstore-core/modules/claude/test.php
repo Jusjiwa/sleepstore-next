@@ -128,6 +128,18 @@ T::ok('onderdeel uit, de rest blijft', !SSC_Store::enabled('zoeken') && SSC_Stor
 $set('onderdeel', 'zoeken', 'aan');
 T::ok('eigen schakelaar niet', $set('onderdeel', 'claude', 'uit')['isError'] && SSC_Store::enabled('claude'));
 T::ok('factuur of bericht dat niet kan', $go('bericht_sturen', ['bestelling' => $o->get_id(), 'soort' => 'order_received'])['isError']);
+$rc = $tool($do, 'bericht_sturen', ['bestelling' => $o->get_id(), 'soort' => 'payment_reminder']);
+T::ok('elk soort bericht is te vragen, de bestelling bepaalt of het mag', $rc['isError'] && str_contains($rc['content'][0]['text'], 'past niet'));
+$wpdb->insert(SSC_Store::t('message'), ['kind' => 'review_ask', 'dedupe' => "review_ask:{$o->get_id()}", 'channel' => 'wa', 'status' => 'delivered', 'target' => '', 'created' => time()]);
+$rc = $tool($do, 'bericht_sturen', ['bestelling' => $o->get_id(), 'soort' => 'review_ask'])['content'][0]['text'];
+T::ok('al verstuurd: dat zegt hij eerst', str_contains($rc, 'ging al weg op'));
+update_option('ssc_expire_from', time() - 30 * DAY_IN_SECONDS); SSC_Store::save(['expire_live' => true]);
+$late = new WC_Order(); $late->add_product(T::product('48'), 1); $late->set_payment_method('bacs'); $late->update_meta_data('_ssh_source', 'sleepstore_next'); $late->set_billing_first_name('Geheimnaam'); $late->calculate_totals(); $late->set_status('on-hold'); $late->save();
+$soon = function () use ($tool, $do) { return json_decode($tool($do, 'status')['content'][0]['text'], true)['vervalt_binnenkort']; };
+T::same('nog niet herinnerd: niet in de lijst', [], $soon());
+$late->update_meta_data('_ssc_reminded_at', (string) time()); $late->save();
+T::same('herinnerd: met nummer en dag, zonder naam', [[$late->get_id(), SSC_Expire::last_day($late)], false], [[$soon()[0]['bestelling'], $soon()[0]['vervalt_op']], str_contains(wp_json_encode($soon()), 'Geheimnaam')]);
+SSC_Store::save(['expire_live' => false]);
 T::same('daarna is niemand ingelogd als beheerder', '', SSC_Store::$via);
 set_transient('ssc_ml_' . md5('claude'), 30, 60);
 T::ok('rem op wijzigingen', $set('limiet', 'code_hour', '3')['isError'] && !$set('limiet', 'code_hour', '3', false)['isError']);

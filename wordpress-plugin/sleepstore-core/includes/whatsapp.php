@@ -9,6 +9,7 @@
  *                               Buiten productie is het verplicht: zonder lijst gaat er op een kopie van de winkel niets uit.
  *   SLEEPSTORE_WA_TOKEN         toegangstoken van de systeemgebruiker
  *   SLEEPSTORE_WA_PHONE_ID      id van het verzendnummer (niet het nummer zelf)
+ *   SLEEPSTORE_WA_NUMBER        het nummer zelf, voor de knop "Stuur betaalbewijs via WhatsApp". Nooit in de repo zetten
  *   SLEEPSTORE_WA_APP_SECRET    app geheim, voor de handtekening van de webhook
  *   SLEEPSTORE_WA_VERIFY_TOKEN  zelfgekozen woord voor het aanmelden van de webhook
  *
@@ -21,6 +22,7 @@ final class SSC_WhatsApp {
     const GRAPH_VERSION = 'v25.0'; // zelfde versie als Ad Studio; ander nummer kan met SLEEPSTORE_WA_VERSION
     const LANGUAGE = 'nl';
     const RESEND = 30; // seconden tussen twee codes
+    const REPLIES_DAY = 300; // antwoorden aan klanten, alles samen
 
     /** Soort bericht => naam van het sjabloon bij Meta. Teksten staan in sjablonen.md. */
     const TEMPLATES = [
@@ -30,6 +32,11 @@ final class SSC_WhatsApp {
         'order_ready' => 'sleepstore_bestelling_klaar',
         'phone_changed' => 'sleepstore_nummer_gewijzigd',
         'invoice' => 'sleepstore_factuur',
+        'receipt' => 'sleepstore_kassabon',
+        'payment_reminder' => 'sleepstore_betaling_herinnering',
+        'order_soldout' => 'sleepstore_uitverkocht',
+        'order_cancelled' => 'sleepstore_bestelling_geannuleerd',
+        'proof_rejected' => 'sleepstore_betaalbewijs_afgekeurd',
     ];
 
     private static function conf(string $name): string {
@@ -95,7 +102,7 @@ final class SSC_WhatsApp {
         return self::month_cost() / 1e6;
     }
 
-    private static function within_budget(string $phone, string $kind = 'code'): bool {
+    public static function within_budget(string $phone, string $kind = 'code'): bool {
         return self::month_cost() + self::cost($phone, $kind) <= (int) round((float) SSC_Store::setting('month_usd') * 1e6);
     }
 
@@ -158,7 +165,7 @@ final class SSC_WhatsApp {
             // Alleen op een ontwikkelcomputer, zie mode(): de inhoud in de serverlog in plaats van naar WhatsApp.
             error_log('[nep WhatsApp] ' . $kind . ' voor ...' . substr($to, -4) . ': ' . implode(' | ', $params));
             do_action('ssc_fake_message', $to, $kind, $params, $button, $doc);
-            return ['ok' => true, 'id' => 'fake.' . wp_generate_uuid4()];
+            return apply_filters('ssc_fake_result', ['ok' => true, 'id' => 'fake.' . wp_generate_uuid4()]);
         }
         $text = fn(string $t) => ['type' => 'text', 'text' => $t];
         $components = [];
@@ -169,14 +176,15 @@ final class SSC_WhatsApp {
         }
         if ($params) $components[] = ['type' => 'body', 'parameters' => array_map($text, array_values($params))];
         if ($button !== null) $components[] = ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [$text($button)]];
+        return self::post(['to' => $to, 'type' => 'template', 'template' => ['name' => self::template_name($kind), 'language' => ['code' => self::LANGUAGE]] + ($components ? ['components' => $components] : [])], $kind);
+    }
+
+    private static function post(array $message, string $kind): array {
         $res = wp_remote_post(self::url('messages'), [
             'timeout' => 8,
             'redirection' => 0,
             'headers' => ['Authorization' => 'Bearer ' . self::conf('SLEEPSTORE_WA_TOKEN'), 'Content-Type' => 'application/json'],
-            'body' => wp_json_encode([
-                'messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $to, 'type' => 'template',
-                'template' => ['name' => self::template_name($kind), 'language' => ['code' => self::LANGUAGE]] + ($components ? ['components' => $components] : []),
-            ]),
+            'body' => wp_json_encode(['messaging_product' => 'whatsapp', 'recipient_type' => 'individual'] + $message),
         ]);
         if (is_wp_error($res)) {
             $timeout = (bool) preg_match('/cURL error 28|timed out/i', $res->get_error_message());
@@ -191,8 +199,73 @@ final class SSC_WhatsApp {
         return ['ok' => false, 'code' => $status >= 500 || $status === 429 ? 'http_5xx' : 'http_4xx', 'meta' => $meta];
     }
 
+    private static function graph(string $path): string {
+        return 'https://graph.facebook.com/' . (self::conf('SLEEPSTORE_WA_VERSION') ?: self::GRAPH_VERSION) . "/$path";
+    }
+
     private static function url(string $what): string {
-        return 'https://graph.facebook.com/' . (self::conf('SLEEPSTORE_WA_VERSION') ?: self::GRAPH_VERSION) . '/' . self::conf('SLEEPSTORE_WA_PHONE_ID') . "/$what";
+        return self::graph(self::conf('SLEEPSTORE_WA_PHONE_ID') . "/$what");
+    }
+
+    // Antwoorden. Mag alleen binnen 24 uur nadat iemand ons schreef; daarom zonder sjabloon.
+
+    /**
+     * Antwoordt op één binnengekomen bericht, hooguit één keer ($wamid). $to is het nummer, of de code die Meta stuurt als iemand
+     * zijn nummer verbergt. $buttons: waarde => tekst, hooguit 3. Lukt het niet, dan is dat jammer: er hangt niets van af.
+     */
+    public static function reply(string $to, string $wamid, string $text, array $buttons = []): void {
+        global $wpdb;
+        $t = SSC_Store::t('message');
+        if (self::mode() === 'off' || !self::may_send($to)) return;
+        if ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE kind='reply' AND created>=%d", self::start_of('day'))) >= self::REPLIES_DAY) return;
+        if (!SSC_Store::run("INSERT IGNORE INTO $t (channel, kind, target, dedupe, created) VALUES ('wa','reply',%s,%s,%d)", $to, 'reply:' . substr(hash('sha256', $wamid), 0, 40), time())) return;
+        $id = (int) $wpdb->insert_id;
+        if (self::mode() === 'fake') {
+            do_action('ssc_fake_message', $to, 'reply', [$text, $buttons], null, null);
+            $result = ['ok' => true, 'id' => 'fake.' . wp_generate_uuid4()];
+        } else {
+            $body = $buttons
+                ? ['type' => 'interactive', 'interactive' => ['type' => 'button', 'body' => ['text' => $text], 'action' => ['buttons' => array_map(fn($v, $l) => ['type' => 'reply', 'reply' => ['id' => (string) $v, 'title' => mb_substr($l, 0, 20)]], array_keys($buttons), $buttons)]]]
+                : ['type' => 'text', 'text' => ['body' => $text, 'preview_url' => false]];
+            $result = self::post([ctype_digit($to) ? 'to' : 'recipient' => $to] + $body, 'reply');
+        }
+        self::settle($id, $result);
+    }
+
+    // Bestanden die klanten sturen
+
+    /** Haalt een bestand op bij Meta. null = probeer het later nog eens, onwaar = te groot of niet meer te krijgen. */
+    public static function media(string $id, int $max): string|null|false {
+        if (self::mode() === 'fake') return apply_filters('ssc_fake_media', false, $id);
+        if (self::mode() === 'off') return null;
+        return ctype_digit($id) ? self::download($id, $max) : false;
+    }
+
+    private static function download(string $id, int $max): string|null|false {
+        $with = ['timeout' => 20, 'redirection' => 0, 'headers' => ['Authorization' => 'Bearer ' . self::conf('SLEEPSTORE_WA_TOKEN')]];
+        $res = wp_remote_get(self::graph($id . '?phone_number_id=' . self::conf('SLEEPSTORE_WA_PHONE_ID')), $with);
+        $status = (int) wp_remote_retrieve_response_code($res);
+        if ($status !== 200) return in_array($status, [400, 404], true) ? false : null; // een verlopen token is te herstellen
+        $info = json_decode((string) wp_remote_retrieve_body($res), true);
+        if ((int) ($info['file_size'] ?? 0) > $max) return false;
+        $url = (string) ($info['url'] ?? '');
+        // Onze sleutel gaat mee in dit verzoek, dus alleen naar Meta zelf.
+        if (!preg_match('~^https://([a-z0-9-]+\.)+(fbsbx\.com|fbcdn\.net|facebook\.com|whatsapp\.net)/~', $url)) return false;
+        $res = wp_remote_get($url, $with + ['limit_response_size' => $max + 1]);
+        $data = (string) wp_remote_retrieve_body($res);
+        if ((int) wp_remote_retrieve_response_code($res) !== 200 || $data === '') return null;
+        return strlen($data) > $max ? false : $data;
+    }
+
+    /** Wist het bestand bij Meta als wij het hebben. Lukt dat niet, dan vervalt het daar vanzelf. */
+    public static function forget_media(string $id): void {
+        if (self::mode() !== 'live' || !ctype_digit($id)) return;
+        wp_remote_request(self::graph($id . '?phone_number_id=' . self::conf('SLEEPSTORE_WA_PHONE_ID')), ['method' => 'DELETE', 'timeout' => 5, 'redirection' => 0, 'headers' => ['Authorization' => 'Bearer ' . self::conf('SLEEPSTORE_WA_TOKEN')]]);
+    }
+
+    /** Het nummer waar klanten een bewijs heen sturen, alleen cijfers. Leeg zolang dat nog niet kan. */
+    public static function own_number(): string {
+        return self::mode() === 'off' ? '' : (SSC_Phone::normalize(self::conf('SLEEPSTORE_WA_NUMBER'))['digits'] ?? '');
     }
 
     /** Zet een PDF bij Meta klaar en geeft het id, of de fout zoals send_template. Zo komt er nooit een openbare link naar een factuur. */
@@ -238,12 +311,22 @@ final class SSC_WhatsApp {
             if (!$id) return 'skipped';
             $result = self::send_template($phone, $kind, $params, $button, $doc);
             self::settle($id, $result);
+            self::warn_budget();
             if ($result['ok'] || $result['code'] === 'timeout') return 'sent';
             return in_array($result['code'], ['network', 'http_5xx'], true) ? 'retry' : 'failed';
         } catch (Throwable $e) {
             error_log('[sleepstore-core] bericht: ' . get_class($e));
             return 'retry';
         }
+    }
+
+    /** Eén mail per maand aan de winkel als 80 procent van de maandlimiet op is. */
+    private static function warn_budget(): void {
+        $max = (float) SSC_Store::setting('month_usd');
+        $month = gmdate('Y-m', time() - 3 * HOUR_IN_SECONDS);
+        if ($max <= 0 || self::month_usd() < 0.8 * $max || get_option('ssc_budget_mail') === $month) return;
+        update_option('ssc_budget_mail', $month, false);
+        SSC_Messages::mail_shop('WhatsApp: 80 procent van de maandlimiet is op', 'Er is deze maand $' . number_format(self::month_usd(), 2, ',', '.') . ' van $' . number_format($max, 2, ',', '.') . " gebruikt. Is de limiet bereikt, dan gaan inlogcodes en berichten over bestellingen per mail. Op de eerste van de maand begint de teller opnieuw.\n\nLimiet aanpassen: " . SSC_Admin::url('whatsapp'));
     }
 
     // Bestelberichten
@@ -291,15 +374,15 @@ final class SSC_WhatsApp {
         if ($kind === 'order_ready') {
             return [[$number, self::fulfilment($o) === 'delivery' ? 'We bezorgen hem zaterdag.' : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.'], null];
         }
+        if ($kind === 'payment_reminder') return [[$number, SSC_Expire::last_day($o)], $link];
+        if ($kind === 'proof_rejected') return [[$number, SSC_Proof::why($o)], $link];
+        if ($kind === 'invoice' || $kind === 'receipt') return [[$number], null];
         return [[$number], $link];
     }
 
     public static function hooks(): void {
         add_action('ssc_order_message', [self::class, 'send_order'], 10, 3);
-        // Alleen bestellingen van de nieuwe site. Een minuut later, zodat een afgekeurde bestelling geen bericht krijgt.
-        add_action('woocommerce_rest_insert_shop_order_object', function ($o, $req, $creating) {
-            if ($creating && $o instanceof WC_Order && $o->get_meta('_ssh_source')) self::queue_order($o->get_id(), 'order_received', 60);
-        }, 10, 3);
+        // Bij het bestellen zelf gaat er geen WhatsApp (besluit eigenaar, 2 januari 2027): pas als er betaald is.
         $paid = function ($id) {
             $o = wc_get_order($id);
             if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid()) self::queue_order($o->get_id(), 'order_paid');
@@ -308,7 +391,7 @@ final class SSC_WhatsApp {
         add_action('woocommerce_order_status_completed', $paid);
     }
 
-    // Webhook van Meta: bezorgstatus. Aanmelden met GET, meldingen met POST en een handtekening over de ruwe body.
+    // Webhook van Meta: bezorgstatus en berichten van klanten (modules/betaalbewijs/whatsapp.php). Aanmelden met GET, meldingen met POST en een handtekening over de ruwe body.
 
     public static function webhook_get(WP_REST_Request $req) {
         $expected = self::conf('SLEEPSTORE_WA_VERIFY_TOKEN');
@@ -332,22 +415,22 @@ final class SSC_WhatsApp {
         foreach ((array) ($body['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $change) {
                 foreach ((array) ($change['value']['statuses'] ?? []) as $s) if (is_array($s)) self::apply_status($s);
-                foreach ((array) ($change['value']['messages'] ?? []) as $m) if (is_array($m)) self::apply_stop($m);
+                foreach ((array) ($change['value']['messages'] ?? []) as $m) if (is_array($m) && !self::apply_stop($m)) do_action('ssc_wa_message', $m);
             }
         }
-        // Andere binnenkomende berichten bewaren of beantwoorden we nog niet (fase 2).
         return ['ok' => true];
     }
 
     /** Wie STOP stuurt, krijgt geen aanbiedingen of vragen om een recensie meer. Inlogcodes en bestelberichten blijven. */
-    private static function apply_stop(array $m): void {
+    private static function apply_stop(array $m): bool {
         $from = is_string($m['from'] ?? null) ? $m['from'] : '';
         $text = $m['text']['body'] ?? '';
-        if (!ctype_digit($from) || !is_string($text) || !preg_match('/^\W*stop(\s+a\.?u\.?b\.?)?\W*$/iu', $text)) return;
+        if (!ctype_digit($from) || !is_string($text) || !preg_match('/^\W*stop(\s+a\.?u\.?b\.?)?\W*$/iu', $text)) return false;
         do_action('ssc_stop', $from);
         $user = SSC_Store::owner($from);
         SSC_Store::log('wa_stop', $from, $user);
         if ($user) SSC_Login::consent($user, ['waMarketing' => false]);
+        return true;
     }
 
     /** Meldingen komen dubbel en in willekeurige volgorde; de status gaat alleen vooruit. */
@@ -360,6 +443,7 @@ final class SSC_WhatsApp {
         if ($status === 'failed') $lower = ['sent'];
         if (!$lower) return;
         $in = "'" . implode("','", $lower) . "'";
-        SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET status=%s, error=%d WHERE wamid=%s AND status IN ($in)", $status, (int) ($s['errors'][0]['code'] ?? 0), $id);
+        $n = SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET status=%s, error=%d WHERE wamid=%s AND status IN ($in)", $status, (int) ($s['errors'][0]['code'] ?? 0), $id);
+        if ($n && $status === 'failed') do_action('ssc_message_failed', $id);
     }
 }

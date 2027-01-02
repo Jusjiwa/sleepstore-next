@@ -1,0 +1,65 @@
+<?php
+update_option('woocommerce_manage_stock', 'yes');
+$mails = []; $grab = function ($r, $a) use (&$mails) { $mails[] = $a; return true; }; add_filter('pre_wp_mail', $grab, 20, 2);
+$warned = function () use (&$mails) { return count(array_filter($mails, fn($m) => str_contains($m['subject'], 'niet alles is er'))); };
+$p = T::product('10', ['name' => 'Laatste kussen', 'manage_stock' => true, 'stock_quantity' => 1]);
+$n = fn($x = null) => (int) wc_get_product(($x ?? $p)->get_id())->get_stock_quantity();
+$make = function (string $from, int $qty = 1, $what = null, string $pay = 'bacs') use ($p) {
+    $o = new WC_Order(); $o->add_product(wc_get_product(($what ?? $p)->get_id()), $qty); $o->set_payment_method($pay);
+    if ($from === 'site') $o->update_meta_data('_ssh_source', 'sleepstore_next'); elseif ($from === 'kassa') $o->set_created_via('sleepstore-pos');
+    $o->calculate_totals(); $o->save(); $o->set_status('on-hold'); $o->save(); return $o->get_id();
+};
+$to = function (int $id, string $s) { $o = wc_get_order($id); $o->set_status($s); $o->save(); };
+$short = fn(int $id) => SSC_Stock::short(wc_get_order($id));
+
+$a = $make('site'); $b = $make('site'); $c = $make('site');
+T::same('drie in de wacht: voorraad blijft', 1, $n());
+T::same('nog leverbaar', [], $short($b));
+$to($c, 'cancelled'); T::same('onbetaald geannuleerd', 1, $n());
+$to($a, 'processing'); T::same('eerste betaald', [0, 0], [$n(), $warned()]);
+T::same('de ander kan niet meer', ['Laatste kussen'], $short($b));
+T::same('betaald: alles er', [], $short($a));
+$to($b, 'processing'); T::same('tweede betaald: waarschuwing', [-1, 1], [$n(), $warned()]);
+T::ok('notitie', str_contains(wp_json_encode(array_column(wc_get_order_notes(['order_id' => $b]), 'content')), '1 \u00d7 Laatste kussen'));
+T::ok('mail noemt geen klant', !str_contains(end($mails)['message'], '@'));
+T::same('op het overzicht', 1, count(SSC_Unpaid::todo()));
+$to($b, 'completed'); T::same('afgerond: niet nog eens', [-1, 1, 0], [$n(), $warned(), count(SSC_Unpaid::todo())]);
+$to($b, 'processing'); wc_update_product_stock(wc_get_product($p->get_id()), 5, 'increase');
+T::same('aangevuld: melding weg', [4, 0], [$n(), count(SSC_Unpaid::todo())]);
+$to($b, 'cancelled'); T::same('betaald geannuleerd: terug', 5, $n());
+$to($c, 'processing'); T::same('geannuleerd en toch betaald', 4, $n());
+
+// Regel wijzigen zolang hij niet betaald is
+require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+$d = $make('site'); $o = wc_get_order($d); $i = current($o->get_items()); $i->set_quantity(3); $i->save();
+wc_maybe_adjust_line_item_product_stock($i); T::same('regel gewijzigd in de wacht', 4, $n());
+$to($d, 'processing'); T::same('betaald: het nieuwe aantal eraf', 1, $n());
+$o = wc_get_order($d); $i = current($o->get_items()); $i->set_quantity(2); $i->save();
+wc_maybe_adjust_line_item_product_stock($i); T::same('regel gewijzigd na betaling', 2, $n());
+
+// De rest blijft zoals het was
+$k = $make('kassa'); T::same('kassa boekt meteen af', 1, $n());
+$w = $make('oud'); T::same('oude site ook', 0, $n());
+$before = $warned(); $make('kassa'); T::same('kassa onder nul: geen melding', [-1, $before], [$n(), $warned()]);
+$pre = T::product('10', ['name' => 'Pre order', 'manage_stock' => true, 'stock_quantity' => 0, 'backorders' => 'notify']);
+$e = $make('site', 2, $pre); T::same('nabestellen telt als leverbaar', [], $short($e));
+$to($e, 'processing'); T::same('en geeft geen melding', [-2, $before], [$n($pre), $warned()]);
+$x = T::product('10', ['name' => 'Zonder aantallen']); $f = $make('site', 3, $x); T::same('zonder voorraadbeheer', [], $short($f));
+$x->set_stock_status('outofstock'); $x->save(); T::same('uitverkocht gezet', ['Zonder aantallen'], $short($f));
+$x->delete(true); T::same('product weg', 1, count($short($f)));
+$two = T::product('10', ['name' => 'Twee over', 'manage_stock' => true, 'stock_quantity' => 2]);
+$o = wc_get_order($make('site', 1, $two)); $o->add_product($two, 2); $o->save();
+T::same('twee regels uit dezelfde voorraad', ['Twee over'], $short($o->get_id()));
+
+// Al afgeboekt voordat deze module aan ging
+$o = wc_get_order($make('site', 1, $two)); wc_reduce_stock_levels($o); $o->get_data_store()->set_stock_reduced($o->get_id(), true);
+$to($o->get_id(), 'processing'); T::same('niet dubbel afgeboekt', 1, $n($two));
+
+// Twee tegelijk betaald, laatste stuk
+$last = T::product('10', ['name' => 'Eén over', 'manage_stock' => true, 'stock_quantity' => 1]);
+$ids = [$make('site', 1, $last), $make('site', 1, $last)];
+T::parallel(6, '$o = wc_get_order(' . $ids[0] . '); $o->get_items(); $o->set_status("processing"); $o->save();');
+wp_cache_flush(); T::same('zes keer tegelijk op betaald gezet: één keer eraf', 0, $n($last));
+wp_cache_flush(); $to($ids[1], 'processing');
+T::same('precies één melding voor de tweede', 1, count(array_filter(SSC_Unpaid::todo(), fn($t) => str_contains($t[1], 'Eén over'))));
+remove_filter('pre_wp_mail', $grab, 20);

@@ -26,9 +26,14 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
 | `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
+| `aanbevelingen` | Hoe vaak een aanbeveling is getoond, toegevoegd en betaald, zonder te bewaren van wie | `POST /reco-log` |
+| `meta` | Meldt een aankoop bij Meta zodra de betaling is bevestigd, alleen met toestemming van de klant | geen |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
-| `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
-| `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
+| `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
+| `betaalbewijs` | Alles op het betaalscherm, en betaalbewijzen uploaden, bekijken en controleren. Zet een bestelling nooit zelf op betaald. Ook via WhatsApp (`whatsapp.php`): bestelnummer plus code koppelt vanzelf, de rest komt onder "Nog te koppelen". Afspraken: `docs/contracts/betaalbewijs.md` | `POST /payment/view`, `/payment/proof`, `/payment/proof/remove`, `GET /me/proofs/:id` |
+| `annuleren` | Onbetaalde bestellingen van de nieuwe site: herinnering op dag 6, vervallen op dag 7, en de klant kan hem daarna 7 dagen terughalen. Nodig: `betaalbewijs`. Kijkt eerst alleen mee; echt aanzetten met de knop op de tab Betaalbewijzen. Raakt nooit een bestelling van voor het aanzetten, en annuleert nooit zonder dat de klant bericht kreeg | `POST /payment/restore` |
+| `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
+| `kassa` | Koersen, klant, punten, voorraadbericht en WhatsApp over een bestelling (`docs/contracts/kassa-berichten.md`) aan de kassa | `/wc-sleepstore/v1/...` |
 | `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
 
 ### Het scherm in WordPress
@@ -86,6 +91,13 @@ Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op numm
 - Samenvoegen maakt het nummer van het oude account los en zet het klaar bij het nieuwe, als dat nog geen nummer heeft.
 - Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
 
+### Punten gebruiken bij afrekenen
+
+De site stuurt `_ssc_points_use` mee met de bestelling (`docs/contracts/core.md`). Core reserveert de punten vóór de bestelling er is,
+achter het slot, en hangt ze eraan zodra hij een nummer heeft. Daarna houdt `settle()` ze gelijk met de bestelling: geannuleerd, mislukt,
+weggegooid of alles terug geeft ze terug, weer actief schrijft ze opnieuw af. De korting heet `spaarpunten` en bestaat alleen in dat ene
+verzoek; niemand kan hem als code invullen. Een code `ss-…` is voor in de winkel en werkt niet online.
+
 ### Spaarpunten, waar de regels vandaan komen
 
 Van Justin: 1 punt per betaalde dollar, 100 punten is 5 dollar, na 14 dagen te gebruiken, vervalt 12 maanden na de laatste
@@ -103,13 +115,24 @@ define('SLEEPSTORE_WA_ONLY', '');             // proefnummers met komma's; ingev
 define('SLEEPSTORE_WA_TOKEN', '...');
 define('SLEEPSTORE_WA_PHONE_ID', '...');
 define('SLEEPSTORE_WA_APP_SECRET', '...');
+define('SLEEPSTORE_WA_NUMBER', '...');     // het nummer zelf: dan gaat de knop "Stuur betaalbewijs via WhatsApp" daarheen. Pas invullen als de webhook werkt
 define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
+define('SLEEPSTORE_META_DATASET_ID', '...');  // module meta; leeg = uit
+define('SLEEPSTORE_META_TOKEN', '...');
+define('SLEEPSTORE_META_TEST_CODE', '');     // ingevuld = alleen naar Test Events bij Meta
+define('SLEEPSTORE_PROOF_DIR', '/pad/buiten/public_html'); // map voor betaalbewijzen; weglaten mag als private_html naast public_html staat
 ```
+
+Betaalbewijzen staan nooit in de webmap: Core weigert zo'n map en zet uploaden dan uit, met een melding op het overzicht.
+Neem de map mee in de reservekopie. Uploaden vraagt `post_max_size` van minstens 8 MB, GD en exif.
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
 Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.
 Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
 zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
+
+Stuurt een andere plugin (zoals Meta for WooCommerce) ook `Purchase` naar dezelfde dataset, zet dat daar dan uit voordat `meta` aan gaat:
+Meta herkent twee servers die hetzelfde melden niet als dubbel.
 
 ## Bijwerken
 

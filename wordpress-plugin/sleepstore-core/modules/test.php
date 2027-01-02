@@ -65,13 +65,18 @@ final class T {
 }
 add_action('ssc_fake_message', function ($to, $kind, $params, $button) { T::$sent[] = [$to, $kind, $params, $button]; }, 10, 4);
 add_filter('pre_wp_mail', fn() => true);
-foreach (wc_get_orders(['limit' => -1, 'type' => 'shop_order', 'status' => array_keys(wc_get_order_statuses())]) as $o) $o->delete(true);
 foreach (get_posts(['post_type' => ['product', 'product_variation', 'shop_coupon', 'ssc_review'], 'numberposts' => -1, 'post_status' => 'any']) as $p) wp_delete_post($p->ID, true);
+
+// Betaalbewijzen van de proef: een eigen map, na afloop weg. Meer modules gebruiken hem.
+$proofs = sys_get_temp_dir() . '/ssc-bewijs-' . getmypid();
+if (!defined('SLEEPSTORE_PROOF_DIR')) define('SLEEPSTORE_PROOF_DIR', $proofs);
+register_shutdown_function(function () use ($proofs) { array_map('unlink', glob("$proofs/*") ?: []); @rmdir($proofs); });
 
 $only = $args[0] ?? '';
 foreach ($names as $name) {
     if ($only && $only !== $name) continue;
-    foreach (['points', 'alert', 'search', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
+    foreach (wc_get_orders(['limit' => -1, 'type' => 'shop_order', 'status' => array_keys(wc_get_order_statuses())]) as $o) $o->delete(true);
+    foreach (['points', 'alert', 'search', 'reco', 'proof', 'inbox', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
     T::$sent = [];
     $before = T::$bad;
     $n = T::$good;

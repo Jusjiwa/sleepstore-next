@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.9.0
+ * Version: 0.11.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -41,6 +41,9 @@ final class SleepStore_Core {
         require_once __DIR__ . '/modules/hulp.php';
         SSC_Messages::hooks();
         foreach (glob(__DIR__ . '/modules/*/module.php') ?: [] as $file) require_once $file;
+        // Punten uit: dan liever geen bestelling dan een zonder de beloofde korting.
+        add_filter('woocommerce_rest_pre_insert_shop_order_object', fn($order, $req, $creating) => $creating && $order instanceof WC_Order && (string) $order->get_meta('_ssc_points_use') !== '' && !SSC_Store::enabled('punten')
+            ? (new SSC_Error('ssc_off', 'Punten gebruiken kan nu niet.', 503))->rest() : $order, 5, 3);
     }
 
     private static function secret(): string {
@@ -178,7 +181,7 @@ final class SleepStore_Core {
     }
 
     public static function mail(string $to, string $subject, string $text): bool {
-        $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . wpautop(esc_html($text)) . '</div>';
+        $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . make_clickable(wpautop(esc_html($text))) . '</div>';
         return wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
     }
 
@@ -299,6 +302,11 @@ final class SleepStore_Core {
         return self::me($req);
     }
 
+    /** Gekocht in de winkel. De kassa zet created_via en deze meta op elke bestelling, zie docs/contracts/core.md. */
+    public static function is_kassa(WC_Order $o): bool {
+        return $o->get_created_via() === 'sleepstore-pos' || (string) $o->get_meta('_sspos_transaction_id') !== '';
+    }
+
     private static function order_view(WC_Order $o, bool $full = false): array {
         $view = [
             'id' => $o->get_id(),
@@ -308,17 +316,19 @@ final class SleepStore_Core {
             'total' => $o->get_total(),
             'currency' => $o->get_currency(),
             'paid' => $o->is_paid(),
-            'source' => $o->get_meta('_ssh_source') ?: ($o->get_meta('_sspos_order') ? 'kassa' : 'webshop'),
+            'source' => $o->get_meta('_ssh_source') ?: (self::is_kassa($o) ? 'kassa' : 'webshop'),
             'items' => count($o->get_items()),
+            'hasInvoice' => function_exists('wcpdf_get_document') && ($doc = wcpdf_get_document('invoice', $o, false)) && $doc->exists(),
         ];
         if ($full) {
             $view['orderKey'] = $o->get_order_key();
             $view['shippingTotal'] = (string) ((float) $o->get_shipping_total() + (float) $o->get_shipping_tax());
             $view['fulfilment'] = $o->get_meta('_ssh_fulfilment') ?: ($o->has_shipping_method('local_pickup') ? 'pickup' : 'delivery');
             $view['lines'] = array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => (string) ((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items()));
-            $view['hasInvoice'] = function_exists('wcpdf_get_document') && (bool) wcpdf_get_document('invoice', $o, false);
+            $view['discount'] = (string) ((float) $o->get_discount_total() + (float) $o->get_discount_tax());
+            $view['pointsUsed'] = SSC_Store::enabled('punten') ? SSC_Points::used($o->get_id()) : 0;
         }
-        return $view;
+        return $full ? apply_filters('ssc_order_view', $view, $o) : $view;
     }
 
     public static function orders(WP_REST_Request $req) {

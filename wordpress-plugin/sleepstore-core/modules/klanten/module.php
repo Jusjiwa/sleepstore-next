@@ -368,7 +368,49 @@ final class SSC_Help {
         echo '</div><section>'; // sluit het blok van SSC_Module::section
     }
 
+    // Winkelaankopen vanzelf bij het account
+
+    private static array $bought = [];
+
+    /**
+     * Aan de kassa afgerekend zonder klant aan de bon: hoort het nummer bij een account, dan komt de aankoop daar te staan.
+     * Dezelfde eisen als bij inloggen (link_by_phone): het nummer is met een code bevestigd, de achternaam klopt en het mailadres
+     * spreekt dat niet tegen. Maakte een medewerker de bestelling los, dan blijft hij los.
+     */
+    public static function link_shop(int $order_id): bool {
+        $o = wc_get_order($order_id);
+        if (!$o instanceof WC_Order || !SleepStore_Core::is_kassa($o) || $o->get_customer_id() || !in_array($o->get_meta('_ssc_linked'), ['', 'auto'], true)) return false;
+        $p = SSC_Phone::normalize($o->get_billing_phone());
+        $id = $p ? SSC_Store::owner($p['digits']) : 0;
+        if (!$id || !get_userdata($id) || SSC_Login::is_staff($id)) return false;
+        $c = new WC_Customer($id);
+        $last = SSC_Login::last_key($o->get_billing_last_name());
+        if ($last === '' || $last !== SSC_Login::last_key($c->get_last_name() ?: $c->get_billing_last_name())) return false;
+        $mail = strtolower(trim($o->get_billing_email()));
+        if ($mail !== '' && !in_array($mail, array_map('strtolower', [$c->get_email(), $c->get_billing_email()]), true)) return false;
+        $o->set_customer_id($id);
+        $o->update_meta_data('_ssc_linked', 'auto'); // terug te draaien, en voor de regel over spaarpunten
+        $o->save();
+        SSC_Store::log('orders_linked', '', $id, "#$order_id uit de winkel");
+        return true;
+    }
+
+    /** Aan het eind van het verzoek, vóór de punten (5): de kassa vult de bestelling in stappen. */
+    public static function flush_shop(): void {
+        $ids = array_keys(self::$bought);
+        self::$bought = [];
+        foreach ($ids as $id) {
+            try {
+                self::link_shop($id);
+            } catch (Throwable $e) {
+                error_log('[sleepstore-core] winkelaankoop: ' . get_class($e)); // de verkoop zelf gaat altijd door
+            }
+        }
+    }
+
     public static function boot(): void {
+        foreach (['woocommerce_new_order', 'woocommerce_update_order'] as $h) add_action($h, function ($id) { self::$bought[(int) $id] = true; });
+        add_action('shutdown', [self::class, 'flush_shop'], 4);
         SSC_Module::section('klanten', '', [self::class, 'page']);
         SSC_Module::todo(function () {
             global $wpdb;

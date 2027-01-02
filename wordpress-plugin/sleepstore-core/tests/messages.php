@@ -14,7 +14,7 @@ $send = fn(WC_Order $o, string $kind, array $more = []) => SSC_Messages::send($m
 
 // Wat er te kiezen is
 $new = $make('8680101', $u, 'on-hold'); $done = $make('8680101', $u, 'completed'); $shop = $make('8680101', $u, 'completed', false); $off = $make('8680101', $u, 'cancelled');
-T::same('onbetaald', ['order_received', 'order_ready'], array_keys(SSC_Messages::choices($new)));
+T::same('onbetaald', ['order_received'], array_keys(SSC_Messages::choices($new)));
 T::same('afgerond', ['order_paid', 'order_ready', 'invoice', 'review_ask'], array_keys(SSC_Messages::choices($done)));
 T::same('uit de winkel: geen link naar de nieuwe site, ophalen of bezorgen onbekend', ['invoice', 'review_ask'], array_keys(SSC_Messages::choices($shop)));
 T::same('geannuleerd', [], SSC_Messages::choices($off));
@@ -29,12 +29,14 @@ T::$sent = [];
 $key = wp_generate_uuid4();
 $send($new, 'order_received', ['key' => $key]);
 T::same('verstuurd, ook als vanzelf uit staat', ['5978680101', 'order_received'], array_slice(T::$sent[0], 0, 2));
-T::throws('dubbel klikken geeft één bericht', 'ssc_send', fn() => $send($new, 'order_received', ['key' => $key]));
+$send($new, 'order_received', ['key' => $key]);
+T::same('dubbel klikken geeft één bericht', 1, count(T::$sent));
+T::throws('nog een keer, maar niet bewust', 'ssc_again', fn() => $send($new, 'order_received', ['again' => '0']));
 $send($new, 'order_received');
 T::same('opnieuw sturen kan', 2, count(T::$sent));
 T::throws('past niet bij de bestelling', 'ssc_kind', fn() => $send($new, 'order_paid'));
 T::throws('onbekend soort', 'ssc_kind', fn() => $send($new, 'code'));
-T::throws('sleutel ontbreekt', 'ssc_kind', fn() => $send($new, 'order_received', ['key' => 'x']));
+T::throws('sleutel ontbreekt', 'ssc_fields', fn() => $send($new, 'order_received', ['key' => 'x']));
 T::throws('vast nummer', 'ssc_phone', fn() => $send($make('410101', 0, 'on-hold'), 'order_received'));
 T::same('in het logboek', 2, (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('log') . " WHERE type='staff_message' AND staff_id=$staff"));
 
@@ -112,5 +114,111 @@ foreach (['5978680110', '5978680111'] as $p) $wpdb->insert(SSC_Store::t('alert')
 do_action('ssc_stop', '5978680110');
 T::same('stop en aanmeldingen', ['5978680111'], $wpdb->get_col('SELECT phone FROM ' . SSC_Store::t('alert')));
 SSC_Store::save(['send' => [], 'stock_send' => true, 'review_ask' => false]);
+SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
+
+// Vanuit de kassa
+$api = function (string $m, $id, ?array $body = null) { $q = new WP_REST_Request($m, "/wc-sleepstore/v1/orders/$id/messages"); if ($body !== null) { $q->set_body(wp_json_encode($body)); $q->set_header('Content-Type', 'application/json'); } return rest_do_request($q); };
+$tap = fn(WC_Order $o, string $kind, array $more = []) => $api('POST', $o->get_id(), $more + ['kind' => $kind, 'key' => wp_generate_uuid4(), 'employee' => 'Naomi']);
+$code = fn(WP_REST_Response $r) => $r->get_status() . ' ' . ($r->get_data()['code'] ?? 'goed');
+foreach ([[0, 401], [$u, 403]] as [$who, $want]) { wp_set_current_user($who); T::same("rechten $want", [$want, $want], [$api('GET', $new->get_id())->get_status(), $tap($new, 'order_received')->get_status()]); }
+wp_set_current_user($staff);
+T::same('bestaat niet', '404 ssc_not_found', $code($api('GET', 999999)));
+T::$sent = [];
+$v = $api('GET', $new->get_id())->get_data();
+T::same('scherm', [true, ['display' => SSC_Phone::display('5978680101'), 'digits' => '5978680101', 'confirmed' => true, 'ok' => true], ['order_received'], []], [$v['on'], $v['phone'], array_column($v['choices'], 'kind'), $v['history']]);
+$c = $v['choices'][0];
+T::ok('tekst en link, nog nooit gestuurd', str_contains($c['text'], $new->get_order_number()) && str_contains($c['link'], 'wa.me/5978680101') && $c['last'] === null && !$c['file'] && !$c['check']);
+T::ok('geen rekeningnummer of ordersleutel in de tekst', !preg_match('/11709898|11709928|11709936|wc_order/', $c['text']));
+$key = wp_generate_uuid4();
+$r = $tap($new, 'order_received', ['key' => $key]);
+T::same('verstuurd met naam', [200, true, 'Hoe je betaalt', 'Naomi', 'wa', 'sent'], [$r->get_status(), $r->get_data()['sent'], $r->get_data()['label'], $r->get_data()['history'][0]['by'], $r->get_data()['history'][0]['channel'], $r->get_data()['history'][0]['status']]);
+T::same('zelfde venster nog eens: gewoon goed, één bericht', ['200 goed', 1], [$code($tap($new, 'order_received', ['key' => $key])), count(T::$sent)]);
+$r = $tap($new, 'order_received');
+T::ok('tweede keer vraagt eerst', $code($r) === '409 ssc_again' && strtotime($r->get_data()['data']['last'] ?? '') > time() - 60);
+T::same('"false" als tekst is geen ja', '409 ssc_again', $code($tap($new, 'order_received', ['again' => 'false'])));
+T::same('bewust nog een keer', ['200 goed', 2], [$code($tap($new, 'order_received', ['again' => true])), count(T::$sent)]);
+foreach (['zonder naam' => ['employee' => ' '], 'zonder sleutel' => ['key' => '']] as $what => $with) T::same($what, '400 ssc_fields', $code($tap($new, 'order_received', $with)));
+T::same('past niet', '409 ssc_kind', $code($tap($new, 'order_paid')));
+T::same('vast nummer', ['422 ssc_phone', null, false], [$code($tap($land = $make('410101', 0, 'on-hold'), 'order_received')), ($p = $api('GET', $land->get_id())->get_data()['phone'])['digits'], $p['ok']]);
+T::same('factuur aan onbevestigd nummer', ['409 ssc_sure', '200 goed'], [$code($tap($guest, 'invoice')), $code($tap($guest, 'invoice', ['sure' => '5978680102']))]);
+for ($i = 0; $i < SSC_Messages::PER_DAY - 2; $i++) $tap($new, 'order_received', ['again' => true]);
+T::same('hooguit 10 per dag per bestelling', ['429 ssc_limit', 10], [$code($tap($new, 'order_received', ['again' => true])), count(array_filter(T::$sent, fn($m) => $m[1] === 'order_received'))]);
+T::same('een andere bestelling kan nog', '200 goed', $code($tap($make('8680101', $u, 'on-hold'), 'order_received')));
+T::same('onbekend soort recensie zonder account', '403 ssc_consent', $code($tap($make('8680103', 0, 'completed'), 'review_ask')));
+
+// Kassabon bij een aankoop in de winkel, factuur bij de rest
+$till = $make('8680101', $u, 'completed', false); $till->update_meta_data('_sspos_transaction_id', wp_generate_uuid4()); $till->save();
+T::same('kassabon', ['receipt', 'review_ask'], array_keys(SSC_Messages::choices($till)));
+T::same('kassabon gaat weg als PDF', ['200 goed', true], [$code($tap($till, 'receipt')), str_starts_with($doc['data'] ?? '', '%PDF')]);
+
+// Sturen en opnieuw sturen raakt betaling, voorraad en status nooit
+$stock = T::product('48', ['manage_stock' => true, 'stock_quantity' => 7]);
+$snap = function (WC_Order $o) use ($stock) { $o = wc_get_order($o->get_id()); return [$o->get_status(), (string) $o->get_date_paid(), $o->get_transaction_id(), $o->get_payment_method(), $o->get_total(), (string) $o->get_date_modified(), $o->get_data_store()->get_stock_reduced($o->get_id()), wc_get_product($stock->get_id())->get_stock_quantity(), count(wc_get_order_notes(['order_id' => $o->get_id()])), array_map(fn($m) => [$m->key, $m->value], $o->get_meta_data()), SSC_Points::sums((int) $o->get_customer_id())['total'] ?? 0]; };
+foreach ([['on-hold', false], ['processing', false], ['completed', false], ['completed', true]] as [$status, $kassa]) {
+    $o = new WC_Order(); $o->set_customer_id($u); $o->set_billing_phone('8680101'); $o->add_product($stock, 1);
+    if ($kassa) $o->update_meta_data('_sspos_transaction_id', wp_generate_uuid4()); else { $o->update_meta_data('_ssh_source', 'sleepstore_next'); $o->update_meta_data('_ssh_fulfilment', 'delivery'); $o->set_payment_method('bacs'); }
+    $o->calculate_totals(); $o->save(); $o->update_status('on-hold');
+    if ($status !== 'on-hold') { $o->payment_complete(); $o->update_status($status); }
+    SSC_Points::flush();
+    foreach (array_keys(SSC_Messages::choices($o)) as $kind) {
+        $was = $snap($o);
+        T::same("sturen en opnieuw sturen $kind bij $status", ['200 goed', '200 goed'], [$code($tap($o, $kind)), $code($tap($o, $kind, ['again' => true]))]);
+        SSC_Points::flush();
+        T::same("$kind bij $status verandert niets aan de bestelling", $was, $snap($o));
+    }
+}
+
+// WhatsApp weigert of geeft geen antwoord
+$answer = ['ok' => false, 'code' => 'network'];
+$fake = function () use (&$answer) { return $answer; };
+add_filter('ssc_fake_result', $fake);
+$o = $make('8680101', $u, 'on-hold');
+$key = wp_generate_uuid4();
+T::same('geen antwoord', '502 ssc_send', $code($tap($o, 'order_received', ['key' => $key])));
+T::same('mislukt telt niet als gestuurd', null, $api('GET', $o->get_id())->get_data()['choices'][0]['last']);
+$answer = ['ok' => true, 'id' => 'fake.goed'];
+T::same('zelfde venster lukt daarna', '200 goed', $code($tap($o, 'order_received', ['key' => $key])));
+
+// Over een openstaande betaling: WhatsApp, en anders mail. Nooit twee keer hetzelfde
+$mails = [];
+$spy = function ($p, $a) use (&$mails) { if (str_starts_with($a['message'], '<div style="font-family:Arial')) $mails[] = [is_array($a['to']) ? $a['to'][0] : $a['to'], $a['subject'], $a['message']]; return true; };
+add_filter('pre_wp_mail', $spy, 20, 2);
+as_unschedule_all_actions('ssc_notify');
+$open = function (string $phone, string $mail = 'klant@example.test') use ($make) { $o = $make($phone, 0, 'on-hold'); $o->update_meta_data('_ssh_source', 'sleepstore_next'); $o->set_payment_method('bacs'); $o->set_billing_email($mail); $o->save(); return $o; };
+$o = $open('8680120'); T::$sent = [];
+T::same('via WhatsApp, een keer', [true, true, 1, 0], [SSC_Messages::notify($o, 'payment_reminder', '1'), SSC_Messages::notify($o, 'payment_reminder', '1'), count(T::$sent), count($mails)]);
+$o = $open('410101');
+T::same('vast nummer: per mail, een keer', [true, true, 1], [SSC_Messages::notify($o, 'payment_reminder', '1'), SSC_Messages::notify($o, 'payment_reminder', '1'), count($mails)]);
+T::ok('mail met bestelnummer en link, zonder rekeningnummer', $mails[0][0] === 'klant@example.test' && str_contains($mails[0][1], $o->get_order_number()) && str_contains($mails[0][2], '/bestelling/' . $o->get_id()) && !str_contains($mails[0][2], '117099'));
+T::same('geen nummer en geen mail', false, SSC_Messages::notify($open('410101', ''), 'payment_reminder', '1'));
+$answer = ['ok' => false, 'code' => 'network']; $o = $open('8680121');
+T::same('geen antwoord: straks nog eens', [null, 1], [SSC_Messages::notify($o, 'payment_reminder', '1'), count($mails)]);
+T::same('duurt het te lang, dan per mail', [true, 2], [SSC_Messages::notify($o, 'payment_reminder', '1', true), count($mails)]);
+$answer = ['ok' => false, 'code' => 'http_4xx', 'meta' => 131026];
+T::same('geweigerd: meteen per mail', [true, 3], [SSC_Messages::notify($open('8680122'), 'payment_reminder', '1'), count($mails)]);
+$answer = ['ok' => true, 'id' => 'fake.laat']; $o = $open('8680123');
+SSC_Messages::notify($o, 'order_soldout', '5');
+SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET status='failed' WHERE wamid='fake.laat'");
+do_action('ssc_message_failed', 'fake.laat');
+$jobs = as_get_scheduled_actions(['hook' => 'ssc_notify', 'status' => 'pending', 'per_page' => 50]);
+T::same('later toch niet aangekomen: mail staat klaar', [[$o->get_id(), 'order_soldout', '5', 1, true]], array_values(array_map(fn($j) => $j->get_args(), $jobs)));
+SSC_Messages::run_queue($o->get_id(), 'order_soldout', '5', 1, true);
+T::same('en gaat weg', 4, count($mails));
+$o->update_status('processing'); SSC_Messages::run_queue($o->get_id(), 'payment_reminder', '6');
+T::same('intussen betaald: geen herinnering meer', 4, count($mails));
+$o = $open('410101', ''); SSC_Messages::run_queue($o->get_id(), 'payment_reminder', '1');
+T::ok('niet te bereiken: notitie om te bellen', wc_get_order($o->get_id())->get_meta('_ssc_unreachable') === '1' && str_contains(wc_get_order_notes(['order_id' => $o->get_id()])[0]->content, 'Bel de klant'));
+as_unschedule_all_actions('ssc_notify');
+remove_filter('ssc_fake_result', $fake);
+
+// Bijna op: één mail per maand, niet bij elk bericht
+delete_option('ssc_budget_mail'); $mails = [];
+SSC_Store::save(['month_usd' => 0.01]);
+$wpdb->insert(SSC_Store::t('message'), ['channel' => 'wa', 'kind' => 'invoice', 'status' => 'sent', 'cost' => 8000, 'created' => time()]);
+$warn = new ReflectionMethod('SSC_WhatsApp', 'warn_budget'); $warn->setAccessible(true); $warn->invoke(null); $warn->invoke(null);
+T::ok('80 procent: één mail', count($mails) === 1 && str_contains($mails[0][1], '80 procent'));
+delete_option('ssc_budget_mail');
+remove_filter('pre_wp_mail', $spy, 20);
+SSC_Store::save(['month_usd' => 100.0]);
 SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 wp_set_current_user(0);

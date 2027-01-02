@@ -181,12 +181,12 @@ final class SSC_Claude {
         $klant = ['klant' => $n('Klantnummer')];
         $reden = ['reden' => $s('Waarom, voor het logboek. Zonder persoonsgegevens'), 'code' => $go];
         return [
-            'status' => [false, 'Werkt alles?', 'Gezondheid van de koppelingen: laatste contact van de site en de kassa, WhatsApp, dagelijkse controle, wachtende en mislukte taken, wat aandacht vraagt, cijfers van de nieuwe site, koersen en alle instellingen. Begin hiermee.', [], []],
+            'status' => [false, 'Werkt alles?', 'Gezondheid van de koppelingen: laatste contact van de site en de kassa, WhatsApp, dagelijkse controle, wachtende en mislukte taken, onbetaalde bestellingen die binnenkort vervallen, wat aandacht vraagt, cijfers van de nieuwe site, koersen en alle instellingen. Begin hiermee.', [], []],
             'klant_zoeken' => [false, 'Klant zoeken', 'Zoekt op telefoonnummer, mailadres, naam, klantnummer of bestelnummer (#1234).', ['zoek' => $s('Waarop je zoekt')], ['zoek']],
             'klant_bekijken' => [false, 'Klant bekijken', 'Koppeling van nummer en mail, toestemmingen, laatste bestellingen, punten en logboek van één klant.', ['klant' => $n('Klantnummer')], ['klant']],
             'bestelling_bekijken' => [false, 'Bestelling bekijken', 'Status, totaal, producten, ophalen of bezorgen, verstuurde berichten en welke berichten nog kunnen.', ['bestelling' => $n('Bestelnummer')], ['bestelling']],
             'berichten_bekijken' => [false, 'WhatsApp cijfers', 'Per soort en per maand: verstuurd, aangekomen, gelezen, mislukt en kosten, en wat de laatste 7 dagen mislukte.', [], []],
-            'winkel_bekijken' => [false, 'Zoekwoorden en voorraadvragen', 'Waar klanten 30 dagen lang op zochten, wat ze niet vonden, en op welke uitverkochte producten ze wachten.', [], []],
+            'winkel_bekijken' => [false, 'Zoekwoorden, aanbevelingen en voorraadvragen', 'Waar klanten 30 dagen lang op zochten, wat ze niet vonden, welke aanbevelingen werken, en op welke uitverkochte producten ze wachten.', [], []],
             'logboek_bekijken' => [false, 'Logboek', 'Laatste gebeurtenissen: wijzigingen door medewerkers en Claude, fouten en inlogacties.', ['alleen_fouten' => $b('Alleen onverwachte fouten')], []],
             'klant_aanpassen' => [true, 'Klant rechtzetten', 'Punten boeken, uitloggen, een blokkade wissen, of een nummer of bestelling losmaken.', $klant + [
                 'actie' => $s('Wat er moet gebeuren', ['punten', 'overal_uitloggen', 'blokkade_wissen', 'nummer_losmaken', 'bestelling_losmaken']),
@@ -202,10 +202,10 @@ final class SSC_Claude {
                 'klant_gecontroleerd' => $b('De eigenaar zei dat gecontroleerd is dat dit echt de klant is'),
                 'ook_van_ander' => $b('Doorgaan terwijl het nummer of de bestelling ook bij een ander staat. Alleen na een aparte ja'),
             ] + $reden, ['klant', 'actie', 'reden']],
-            'bericht_sturen' => [true, 'WhatsApp sturen', 'Stuurt een bestaand bericht over een bestelling opnieuw naar de klant, ook de factuur als PDF. Vrije tekst kan niet.', [
+            'bericht_sturen' => [true, 'WhatsApp sturen', 'Stuurt een bestaand bericht over een bestelling naar de klant, ook de factuur of kassabon als PDF. Welke nu kunnen staat in bestelling_bekijken. Vrije tekst kan niet.', [
                 'bestelling' => $n('Bestelnummer'),
-                'soort' => $s('Welk bericht', ['order_received', 'order_paid', 'order_ready', 'invoice', 'review_ask']),
-                'nagekeken_nummer' => $s('Alleen bij een factuur naar een niet bevestigd nummer: het volledige nummer dat de eigenaar met de klant nakeek'),
+                'soort' => $s('Welk bericht', ['order_received', 'payment_reminder', 'order_paid', 'order_ready', 'invoice', 'receipt', 'order_cancelled', 'review_ask']),
+                'nagekeken_nummer' => $s('Alleen bij een factuur of kassabon naar een niet bevestigd nummer: het volledige nummer dat de eigenaar met de klant nakeek'),
                 'code' => $go,
             ], ['bestelling', 'soort']],
             'instellen' => [true, 'Instelling wijzigen', 'Koers, onderdeel aan of uit, automatisch bericht aan of uit, of een limiet voor WhatsApp.', [
@@ -310,6 +310,7 @@ final class SSC_Claude {
             'dagelijkse_controle' => self::seen((int) get_option('ssc_seen_dagtaak')),
             'whatsapp' => ['live' => 'aan', 'fake' => 'alleen proef', 'off' => 'uit'][SSC_WhatsApp::mode()],
             'taken' => ['te_laat' => $jobs(['status' => 'pending', 'date' => gmdate('Y-m-d H:i:s', time() - 15 * MINUTE_IN_SECONDS), 'date_compare' => '<=']), 'mislukt_7_dagen' => $jobs(['status' => 'failed', 'date' => gmdate('Y-m-d H:i:s', time() - WEEK_IN_SECONDS), 'date_compare' => '>='])],
+            'vervalt_binnenkort' => self::expiring(),
             'vraagt_aandacht' => array_map(fn($r) => $r['kort'] ?? "$r[0]. $r[1]", SSC_Admin::attention()),
             'nieuwe_site_30_dagen' => SSC_Admin::site_numbers(),
             'koersen' => $rates ? array_map([SSC_Rates::class, 'decimal'], $rates) : 'niet ingesteld',
@@ -317,6 +318,12 @@ final class SSC_Claude {
             'automatische_berichten' => self::plain(array_map(fn($k) => $k[0], array_intersect_key($kinds, array_flip(SSC_Messages::SWITCH))), fn($k) => SSC_Messages::auto($k) ? 'aan' : 'uit'),
             'limieten' => self::plain(array_map(fn($l) => $l[0], SSC_Messages::LIMITS), fn($k) => SSC_Store::setting($k)),
         ];
+    }
+
+    /** Onbetaalde bestellingen waarvan de klant al een herinnering kreeg, met de dag waarop ze vervallen. */
+    private static function expiring(): array {
+        $open = wc_get_orders(['type' => 'shop_order', 'status' => ['pending', 'on-hold'], 'meta_key' => '_ssc_reminded_at', 'meta_compare' => 'EXISTS', 'limit' => 50, 'orderby' => 'ID', 'order' => 'ASC']);
+        return array_values(array_map(fn($o) => self::order_line($o) + ['vervalt_op' => SSC_Expire::last_day($o)], array_filter($open, [SSC_Expire::class, 'will_expire'])));
     }
 
     private static function order_line(WC_Order $o): array {
@@ -402,7 +409,8 @@ final class SSC_Claude {
         $out = [];
         if (SSC_Store::enabled('zoeken')) foreach (['meest_gezocht' => false, 'niet_gevonden' => true] as $k => $none) $out[$k] = array_map(fn($r) => self::free($r->term) . " ($r->n keer)", SSC_Search::top($none));
         if (SSC_Store::enabled('voorraadmelding')) $out['wacht_op_voorraad'] = array_map(fn($r) => (($p = wc_get_product((int) ($r->variation_id ?: $r->product_id))) ? $p->get_name() : "product $r->product_id") . ": $r->n", $wpdb->get_results('SELECT product_id, variation_id, COUNT(*) n FROM ' . SSC_Store::t('alert') . " WHERE status IN ('waiting','manual') GROUP BY product_id, variation_id ORDER BY n DESC LIMIT 40"));
-        return $out ?: ['melding' => 'Zoeklogboek en voorraadmelding staan uit.'];
+        if (SSC_Store::enabled('aanbevelingen')) $out['aanbevelingen'] = array_map(fn($r) => "{$r['place']}, bij {$r['from']}: {$r['to']}. {$r['shown']} keer getoond, {$r['added']} keer toegevoegd, {$r['sold']} verkocht", SSC_Reco::report());
+        return $out ?: ['melding' => 'Zoeklogboek, aanbevelingen en voorraadmelding staan uit.'];
     }
 
     private static function do_logboek_bekijken(array $a): array {
@@ -461,7 +469,8 @@ final class SSC_Claude {
     private static function do_bericht_sturen(array $a, bool $go): string {
         $o = self::order($a['bestelling']);
         if (!isset(SSC_Messages::choices($o)[$a['soort']])) throw new SSC_Error('ssc_kind', 'Dit bericht past niet bij deze bestelling. Kijk bij bestelling_bekijken wat wel kan.');
-        if (!$go) return 'Dit gaat er gebeuren: WhatsApp "' . SSC_Messages::KINDS[$a['soort']][0] . "\" over bestelling {$a['bestelling']} naar " . (($p = SSC_Phone::normalize((string) $o->get_billing_phone())) ? SSC_Phone::display($p['digits']) : 'een nummer dat niet klopt') . (SSC_WhatsApp::mode() === 'off' ? '. Let op: WhatsApp staat nu uit, dus dit lukt nog niet' : '') . '.';
+        $before = array_filter(SSC_Messages::history($o), fn($m) => $m->kind === $a['soort'] && !in_array($m->status, ['error', 'failed'], true));
+        if (!$go) return ($before ? 'Let op: dit bericht ging al weg op ' . SSC_Module::date((int) reset($before)->created) . '. ' : '') . 'Dit gaat er gebeuren: WhatsApp "' . SSC_Messages::KINDS[$a['soort']][0] . "\" over bestelling {$a['bestelling']} naar " . (($p = SSC_Phone::normalize((string) $o->get_billing_phone())) ? SSC_Phone::display($p['digits']) : 'een nummer dat niet klopt') . (SSC_WhatsApp::mode() === 'off' ? '. Let op: WhatsApp staat nu uit, dus dit lukt nog niet' : '') . '.';
         return SSC_Messages::send(['order' => $a['bestelling'], 'kind' => $a['soort'], 'key' => self::once('bericht', $a['bestelling'], $a['soort']), 'sure' => SSC_Phone::normalize($a['nagekeken_nummer'] ?? '')['digits'] ?? '']);
     }
 

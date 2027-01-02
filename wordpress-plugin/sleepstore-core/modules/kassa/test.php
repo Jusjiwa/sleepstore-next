@@ -21,6 +21,12 @@ T::same('voorraadbericht aan de kassa', ['ok' => true], $do('POST', '/stock-aler
 T::same('bron kassa', 'kassa', $wpdb->get_var('SELECT source FROM ' . SSC_Store::t('alert') . " WHERE product_id={$p->get_id()}"));
 
 wp_set_current_user(0);
+// Zo herkennen we een aankoop in de winkel
+$o = new WC_Order(); $o->set_customer_id($u); $o->set_created_via('sleepstore-pos'); $o->save();
+$o2 = new WC_Order(); $o2->set_customer_id($u); $o2->save();
+$list = array_column(T::site('GET', '/me/orders', ['customer' => $u, 'v' => SleepStore_Core::session_of($u)['sessionVersion']])->get_data(), 'source', 'id');
+T::same('winkel of online', ['kassa', 'webshop'], [$list[$o->get_id()] ?? '', $list[$o2->get_id()] ?? '']);
+$o->delete(true); $o2->delete(true);
 if (!function_exists('sspos_create_order')) { echo "companion.php ontbreekt: bestellingen van de kassa niet getest\n"; return; }
 wp_set_current_user(T::customer('shop_manager'));
 // Bestelling van de kassa met klant en code, via de companion uit sleepstore-pos

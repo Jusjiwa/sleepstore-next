@@ -21,6 +21,8 @@ Meta bepaalt de tekst zelf. Kies bij het aanmaken:
 >
 > Je bestelling is definitief zodra je betaling binnen is.
 
+Gaat alleen als een medewerker hem stuurt. Bij het bestellen zelf gaat er geen WhatsApp uit.
+
 Knop, website met variabel eind: tekst "Bekijk hoe je betaalt", adres `https://sleepstore.sr/bestelling/{{1}}`
 
 Voorbeeld: 7547, "SRD 1.482 of USD 38,00 of EUR 35", knop `7547?key=wc_order_voorbeeld`
@@ -72,3 +74,45 @@ Kop: document (PDF).
 
 Voorbeeld: 7547. Geen knop. Gaat alleen als een medewerker hem vanuit de bestelling stuurt. Op de factuur staan naam en adres, dus
 is het nummer niet door de klant zelf bevestigd, dan moet de medewerker aanvinken dat het is nagekeken.
+
+## 9. `sleepstore_kassabon`, categorie Utility
+
+Kop: document (PDF).
+
+> Hier is de bon van je aankoop {{1}} bij SleepStore. Vragen? Bel 468 000.
+
+Voorbeeld: 7547. Geen knop. Gaat alleen als een medewerker hem stuurt, met dezelfde controle van het nummer als bij de factuur.
+
+## Over een openstaande betaling
+
+Houd deze vier zakelijk. Een aansporing om te kopen maakt er bij Meta marketing van: dan kosten ze ongeveer 6 cent in plaats van 0,8 cent
+en is er toestemming nodig. Kan WhatsApp niet, dan gaat dezelfde tekst per mail. Knop bij alle vier: tekst "Open je bestelling", adres
+`https://sleepstore.sr/bestelling/{{1}}`, voorbeeld `7547?key=wc_order_voorbeeld`.
+
+## 10. `sleepstore_betaling_herinnering`, categorie Utility
+
+> We hebben nog geen betaalbewijs voor je bestelling {{1}}. Zonder betaalbewijs vervalt hij op {{2}}.
+>
+> Heb je betaald? Open dan je bestelling en stuur je betaalbewijs.
+
+Voorbeeld: 7547, "9 jan 2027"
+
+## 11. `sleepstore_uitverkocht`, categorie Utility
+
+> Niet alles uit je bestelling {{1}} is nog op voorraad. Betaal daarom niet meer.
+>
+> Heb je al betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000.
+
+## 12. `sleepstore_bestelling_geannuleerd`, categorie Utility
+
+> Je bestelling {{1}} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.
+>
+> Heb je wel betaald of wil je alsnog betalen? Open dan je bestelling.
+
+## 13. `sleepstore_betaalbewijs_afgekeurd`, categorie Utility
+
+> We konden je betaalbewijs voor bestelling {{1}} niet goedkeuren: {{2}}.
+>
+> Open je bestelling en stuur een nieuw betaalbewijs. Vragen? Bel 468 000.
+
+Voorbeeld: 7547, "het bedrag klopt niet"

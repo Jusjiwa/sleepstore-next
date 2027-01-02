@@ -10,12 +10,13 @@ if (!defined('ABSPATH')) exit;
 final class SSC_Admin {
     const CAP = 'manage_woocommerce';
     const PAGE = 'sleepstore-core';
-    const TABS = ['overzicht' => 'Overzicht', 'klanten' => 'Klanten', 'punten' => 'Spaarpunten', 'voorraad' => 'Weer op voorraad', 'recensies' => 'Recensies', 'zoeken' => 'Zoekwoorden', 'koersen' => 'Koersen', 'whatsapp' => 'WhatsApp', 'instellingen' => 'Instellingen'];
+    const TABS = ['overzicht' => 'Overzicht', 'klanten' => 'Klanten', 'betaalbewijs' => 'Betaalbewijzen', 'punten' => 'Spaarpunten', 'voorraad' => 'Weer op voorraad', 'recensies' => 'Recensies', 'zoeken' => 'Zoekwoorden', 'aanbevelingen' => 'Aanbevelingen', 'koersen' => 'Koersen', 'whatsapp' => 'WhatsApp', 'instellingen' => 'Instellingen'];
     const LOG = [
         'staff_link' => 'Nummer gekoppeld, wacht op code', 'staff_unlink' => 'Nummer losgemaakt', 'staff_unlink_oud' => 'Nummer was losgemaakt, nu weer gekoppeld', 'staff_mail' => 'Mailadres aangepast',
         'staff_order' => 'Bestelling verplaatst', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'staff_message' => 'WhatsApp gestuurd', 'account' => 'Account gemaakt',
         'phone_verified' => 'Nummer bevestigd', 'phone_released' => 'Nummer ging naar een ander account', 'orders_linked' => 'Bestellingen gekoppeld', 'orders_left' => 'Bestellingen niet gekoppeld',
         'order_proof' => 'Bestelnummer geprobeerd', 'email_changed' => 'Mailadres gewijzigd', 'wa_ok' => 'Aanbiedingen via WhatsApp', 'wa_stop' => 'Klant stuurde STOP', 'mail_ok' => 'Aanbiedingen per mail', 'settings' => 'Instellingen', 'rate' => 'Koers aangepast', 'error' => 'Fout in SleepStore', 'claude' => 'Claude',
+        'proof_paid' => 'Betaling gezien op de bank', 'proof_rejected' => 'Betaalbewijs afgekeurd', 'proof_moved' => 'Betaalbewijs verplaatst', 'proof_deleted' => 'Betaalbewijs verwijderd', 'expire_keep' => 'Vanzelf vervallen gewijzigd',
     ];
 
     public static function hooks(): void {
@@ -95,7 +96,7 @@ final class SSC_Admin {
         if ($n) $list[] = [$n === 1 ? 'Er was 1 onverwachte fout deze week' : "Er waren $n onverwachte fouten deze week", 'Bij een verzoek van de site of de kassa. De plek staat bij de gebeurtenissen.', 'Bekijken', self::url('instellingen')];
         $m = $wpdb->get_row($wpdb->prepare("SELECT SUM(channel='wa') wa, SUM(channel<>'wa') mail FROM " . SSC_Store::t('message') . " WHERE status IN ('error','failed') AND created>%d", $week));
         if ($m->wa) $list[] = [$m->wa == 1 ? '1 WhatsApp bericht kwam niet aan' : "{$m->wa} WhatsApp berichten kwamen niet aan", 'In de afgelopen 7 dagen.', 'Bekijken', self::url('whatsapp')];
-        if ($m->mail) $list[] = [$m->mail == 1 ? '1 mail met een inlogcode kon niet weg' : "{$m->mail} mails met een inlogcode konden niet weg", 'In de afgelopen 7 dagen. Kijk de instellingen van de mail na.', 'Bekijken', self::url('whatsapp')];
+        if ($m->mail) $list[] = [$m->mail == 1 ? '1 mail aan een klant kon niet weg' : "{$m->mail} mails aan klanten konden niet weg", 'In de afgelopen 7 dagen. Kijk de instellingen van de mail na.', 'Bekijken', self::url('whatsapp')];
         if (SSC_WhatsApp::mode() === 'live' && SSC_WhatsApp::month_usd() >= 0.8 * (float) SSC_Store::setting('month_usd')) $list[] = ['De maandlimiet van WhatsApp is bijna bereikt', 'Daarna krijgen klanten hun code per mail.', 'Limiet aanpassen', self::url('whatsapp')];
         // Punten bijwerken en berichten versturen lopen als achtergrondtaak van WooCommerce.
         $daily = (int) get_option('ssc_seen_dagtaak');

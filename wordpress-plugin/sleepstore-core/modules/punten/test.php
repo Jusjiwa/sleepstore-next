@@ -38,6 +38,11 @@ $o = wc_get_order($o->get_id()); $o->set_status('cancelled'); $o->save(); SSC_Po
 T::same('geannuleerd', 0, $sum($u));
 $o->set_status('completed'); $o->save(); SSC_Points::flush();
 T::same('toch weer betaald', 90, $sum($u));
+wc_get_order($o->get_id()); // dit verzoek kent hem als betaald; een ander annuleert hem nu
+T::parallel(1, "remove_action('shutdown', ['SSC_Points', 'flush'], 5); \$o = wc_get_order({$o->get_id()}); \$o->set_status('cancelled'); \$o->save();");
+SSC_Points::sync($o->get_id());
+T::same('leest de bestelling vers', 0, $sum($u));
+$o = SSC_Store::fresh_order($o->get_id()); $o->set_status('completed'); $o->save(); SSC_Points::flush();
 $o->delete(true); SSC_Points::flush();
 T::same('verwijderd', 0, $sum($u));
 
@@ -105,6 +110,134 @@ T::ok('code vervallen', (new WC_Coupon($code))->get_date_expires()->getTimestamp
 $n = T::customer(); $o = $order($n, [[$pillow, 3]], 20, 'completed'); SSC_Points::redeem($n, 'negatief-saldo-sleutel');
 $refund($o, 144);
 T::same('onder nul', [-100, 0], [$sum($n), $ready($n)]);
+
+// Gebruiken bij afrekenen, via dezelfde route als de site
+$admin = T::customer('administrator'); $me = get_current_user_id();
+$site = function (int $user, array $lines, string $use, array $more = []) use ($admin) {
+    wp_set_current_user($admin);
+    $r = new WP_REST_Request('POST', '/wc/v3/orders');
+    $r->set_header('Content-Type', 'application/json');
+    $r->set_body(wp_json_encode($more + ['customer_id' => $user, 'status' => 'on-hold', 'payment_method' => 'bacs', 'set_paid' => false,
+        'line_items' => array_map(fn($l) => ['product_id' => $l[0]->get_id(), 'quantity' => $l[1]], $lines),
+        'shipping_lines' => [['method_id' => 'flat_rate', 'method_title' => 'Bezorgen', 'total' => '10']],
+        'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssh_checkout_id', 'value' => wp_generate_uuid4()], ['key' => '_ssc_points_use', 'value' => $use]]]));
+    $res = rest_do_request($r); SSC_Points::flush(); wp_set_current_user(0);
+    return $res;
+};
+$status = function (int $id, string $to) { $o = wc_get_order($id); $o->set_status($to); $o->save(); SSC_Points::flush(); return $o; };
+$loose = fn() => (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . SSC_Store::t('points') . ' WHERE order_id=0 AND type=\'spent\'');
+$p = T::customer(); $order($p, [[$pillow, 8]], 20, 'completed'); // 384 punten
+T::same('te gebruiken in hele stappen', 300, SSC_Points::usable($p));
+$r = $site($p, [[$pillow, 2]], '300'); $d = $r->get_data(); $id = (int) ($d['id'] ?? 0);
+T::same('bestelling met 15 dollar korting', [201, 91.0, 15.0, 'spaarpunten', 'on-hold'], [$r->get_status(), (float) $d['total'], (float) $d['discount_total'], $d['coupon_lines'][0]['code'] ?? '', $d['status'] ?? '']);
+T::same('punten eraf', [84, 300, 0], [$sum($p), SSC_Points::used($id), $loose()]);
+$status($id, 'processing'); $status($id, 'completed');
+T::same('betaald: korting en verzendkosten sparen niet', 84 + 81, $sum($p));
+$status($id, 'cancelled');
+T::same('geannuleerd: punten terug', [384, 0], [$sum($p), SSC_Points::used($id)]);
+$status($id, 'cancelled'); SSC_Points::daily();
+T::same('en maar één keer', 384, $sum($p));
+T::ok('terughalen kan', SSC_Points::can_restore(wc_get_order($id)));
+$status($id, 'on-hold');
+T::same('weer actief: weer eraf', [84, 300], [$sum($p), SSC_Points::used($id)]);
+$o = wc_get_order($id); $o->calculate_totals(); $o->save();
+T::same('opnieuw uitrekenen houdt de korting', 91.0, (float) $o->get_total());
+$o->recalculate_coupons(); $o->save(); SSC_Points::flush();
+T::same('ook via de coupons', [91.0, 84], [(float) wc_get_order($id)->get_total(), $sum($p)]);
+$o = wc_get_order($id); $o->remove_coupon('spaarpunten'); $o->save(); SSC_Points::flush();
+T::same('korting eraf gehaald: punten terug', 384, $sum($p));
+
+$r = $site($p, [[$pillow, 2]], '300'); $id = $r->get_data()['id']; $status($id, 'processing');
+$refund(wc_get_order($id), 20);
+T::same('deel terug: punten blijven gebruikt', 300, SSC_Points::used($id));
+$refund(wc_get_order($id), 71);
+T::same('alles terug: punten terug, gespaarde eraf', [384, 0], [$sum($p), SSC_Points::used($id)]);
+$r = $site($p, [[$pillow, 2]], '300'); wc_get_order($r->get_data()['id'])->delete(true); SSC_Points::flush();
+T::same('verwijderd: punten terug', 384, $sum($p));
+$r = $site($p, [[$pillow, 2]], '300'); wc_get_order($r->get_data()['id'])->delete(); SSC_Points::flush();
+T::same('prullenbak: punten terug', 384, $sum($p));
+
+$err = fn($r) => [$r->get_status(), $r->get_data()['code'] ?? '', $r->get_data()['data']['usable'] ?? $r->get_data()['data']['max'] ?? null];
+$count = fn() => count(wc_get_orders(['limit' => -1, 'return' => 'ids', 'type' => 'shop_order']));
+$had = $count(); $small = T::product('10');
+T::same('te veel punten', [409, 'ssc_points', 300], $err($site($p, [[$pillow, 2]], '400')));
+T::same('nooit gratis', [409, 'ssc_points_max', 100], $err($site($p, [[$small, 1]], '200')));
+T::same('te klein voor korting', [409, 'ssc_points_max', 0], $err($site($p, [[T::product('5'), 1]], '100')));
+foreach (['150', '-100', '1e2', '100.0', ' 100', '0'] as $bad) T::same("vreemd aantal $bad", [400, 'ssc_points_order'], array_slice($err($site($p, [[$pillow, 2]], $bad)), 0, 2));
+T::same('gast', [400, 'ssc_points_order'], array_slice($err($site(0, [[$pillow, 2]], '100')), 0, 2));
+T::same('met nog een coupon', [400, 'ssc_points_order'], array_slice($err($site($p, [[$pillow, 2]], '100', ['coupon_lines' => [['code' => 'x']]])), 0, 2));
+T::same('niets besteld, niets afgeschreven', [$had, 384, 0], [$count(), $sum($p), $loose()]);
+T::same('zonder punten verzonnen code', 400, (function () use ($admin, $pillow) { wp_set_current_user($admin); $r = new WP_REST_Request('POST', '/wc/v3/orders'); $r->set_body_params(['line_items' => [['product_id' => $pillow->get_id(), 'quantity' => 1]], 'coupon_lines' => [['code' => 'spaarpunten']]]); $s = rest_do_request($r)->get_status(); wp_set_current_user(0); return $s; })());
+$mods = (array) SSC_Store::setting('modules');
+SSC_Store::save(['modules' => ['punten' => false] + $mods]);
+T::same('punten staan uit', [503, 'ssc_off'], array_slice($err($site($p, [[$pillow, 2]], '100')), 0, 2));
+SSC_Store::save(['modules' => $mods]);
+$order($staff, [[$pillow, 9]], 20, 'completed');
+T::same('medewerker', [409, 'ssc_points', 0], $err($site($staff, [[$pillow, 2]], '100')));
+// WooCommerce weigert de bestelling zelf
+T::ok('bestelling mislukt', $site($p, [[$pillow, 2]], '100', ['line_items' => [['product_id' => 99999999, 'quantity' => 1]]])->get_status() >= 400);
+T::same('mislukt: niets afgeschreven', [384, 0], [$sum($p), $loose()]);
+$no = fn($v, $c) => $c->get_code() === 'spaarpunten' ? false : $v; add_filter('woocommerce_coupon_is_valid', $no, 99, 2);
+T::same('korting mislukt: geen bestelling', 400, $site($p, [[$pillow, 2]], '100')->get_status()); remove_filter('woocommerce_coupon_is_valid', $no, 99);
+T::same('en de punten terug', [384, 0], [$sum($p), $loose()]);
+// Server stopte na het reserveren
+$wpdb->insert(SSC_Store::t('points'), ['user_id' => $p, 'type' => 'spent', 'points' => -300, 'unique_key' => 'u:weg', 'coupon' => 'spaarpunten', 'note' => '', 'available_at' => time(), 'created' => time() - 1000]);
+T::same('afgebroken poging houdt niets vast', 201, $site($p, [[$pillow, 2]], '300')->get_status());
+T::same('opgeruimd', [84, 0], [$sum($p), $loose()]);
+
+// Samen met vanzelf vervallen en terughalen (modules/annuleren)
+$h = T::customer(); $order($h, [[$pillow, 8]], 20, 'completed'); // 384
+update_option('ssc_expire_from', time() - 30 * DAY_IN_SECONDS);
+SSC_Store::save(['expire_live' => true, 'send' => [], 'month_usd' => 100.0]);
+$id = (int) $site($h, [[$pillow, 2]], '300')->get_data()['id'];
+$noon = intdiv(time() - 3 * HOUR_IN_SECONDS, DAY_IN_SECONDS) * DAY_IN_SECONDS + 15 * HOUR_IN_SECONDS;
+$expire = function (int $id) use ($noon) { $o = wc_get_order($id); $o->set_date_created($noon - 8 * DAY_IN_SECONDS); $o->update_meta_data('_ssc_reminded_at', (string) ($noon - 2 * DAY_IN_SECONDS)); $o->save(); SSC_Expire::run($noon); SSC_Points::flush(); as_unschedule_all_actions('ssc_notify'); return wc_get_order($id)->get_status(); };
+$pay = function (string $path, int $id, array $more = []) { $r = T::site('POST', $path, [], $more + ['order' => $id, 'key' => wc_get_order($id)->get_order_key()]); SSC_Points::flush(); return $r->get_status(); };
+$pdf = ['file' => base64_encode("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")];
+T::same('vervallen: punten terug', ['cancelled', 384], [$expire($id), $sum($h)]);
+T::same('terughalen zonder bewijs kost nog niets', [200, 384], [$pay('/payment/restore', $id), $sum($h)]);
+T::same('met bewijs: weer actief en punten eraf', [201, 'on-hold', 84, 300], [$pay('/payment/proof', $id, $pdf), wc_get_order($id)->get_status(), $sum($h), SSC_Points::used($id)]);
+$id = (int) $site($h2 = (function () use ($order, $pillow) { $c = T::customer(); $order($c, [[$pillow, 8]], 20, 'completed'); return $c; })(), [[$pillow, 2]], '300')->get_data()['id'];
+$expire($id); $site($h2, [[$pillow, 2]], '300');
+T::same('punten intussen gebruikt: niet terug te halen', [409, 84], [$pay('/payment/restore', $id), $sum($h2)]);
+SSC_Store::save(['expire_live' => false]);
+
+// Winkelcode en online
+$q = T::customer(); $order($q, [[$pillow, 5]], 20, 'completed'); // 240
+$c1 = SSC_Points::redeem($q, 'winkelcode-sleutel-1')['code']; $c2 = SSC_Points::redeem($q, 'winkelcode-sleutel-2');
+T::ok('korte code', (bool) preg_match('/^SS-[A-Z2-9]{4}-[A-Z2-9]{4}$/', $c1));
+T::same('ongebruikte codes tellen online mee', [40, 200, 'open'], [$sum($q), $c2['usable'], $c2['status']]);
+T::same('winkelcode werkt niet online', 400, $site(0, [[$pillow, 1]], '', ['coupon_lines' => [['code' => $c1]]])->get_status());
+$r = $site($q, [[$pillow, 2]], '100');
+T::same('oudste code terug naar punten', [201, 40, 100], [$r->get_status(), $sum($q), SSC_Points::usable($q)]);
+T::same('teruggezette code niet meer in het overzicht', [$c2['code']], array_column(SSC_Points::overview($q)['coupons'], 'code'));
+wp_cache_flush();
+$x = new WC_Order(); $x->add_product($pillow, 1); $x->calculate_totals(); $x->save();
+T::ok('teruggezette code werkt niet meer', is_wp_error($x->apply_coupon($c1)));
+// De kassa had hem net gecontroleerd toen hij werd teruggezet
+$it = new WC_Order_Item_Coupon(); $it->set_code(strtolower($c1)); $it->set_discount(5); $x->add_item($it); $x->set_status('completed'); $x->save(); SSC_Points::flush();
+T::same('toch gebruikt: kost alsnog 100', 40, $sum($q));
+T::same('code 2 eerst terug, dan afgeschreven', 0, SSC_Points::usable($q));
+$x->set_status('cancelled'); $x->save(); SSC_Points::flush(); SSC_Points::daily();
+T::same('en terug bij annuleren', 100, SSC_Points::usable($q));
+T::ok('terughalen kan niet met uitgegeven punten', (function () use ($site, $status, $q, $pillow, $r) { $id = $r->get_data()['id']; $status($id, 'cancelled'); $n = $site($q, [[$pillow, 2]], '200')->get_status(); return $n === 201 && !SSC_Points::can_restore(wc_get_order($id)); })());
+
+// Tegelijk
+$m = T::customer(); $order($m, [[$pillow, 5]], 20, 'completed'); // 240
+$code2 = "wp_set_current_user($admin); \$r = new WP_REST_Request('POST', '/wc/v3/orders'); \$r->set_body_params(['customer_id' => $m, 'status' => 'on-hold', 'line_items' => [['product_id' => {$pillow->get_id()}, 'quantity' => 2]], 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssh_checkout_id', 'value' => wp_generate_uuid4()], ['key' => '_ssc_points_use', 'value' => '200']]]); echo rest_do_request(\$r)->get_status();";
+$out = T::parallel(8, $code2);
+T::same('acht bestellingen tegelijk, één met punten', [1, 40], [count(array_keys($out, '201')), $sum($m)]);
+$m2 = T::customer(); $order($m2, [[$pillow, 5]], 20, 'completed'); $uuid = wp_generate_uuid4();
+$out = T::parallel(6, str_replace(['=> ' . $m . ',', 'wp_generate_uuid4()'], ['=> ' . $m2 . ',', "'$uuid'"], $code2));
+T::same('zes keer dezelfde poging', [1, 40], [count(array_keys($out, '201')), $sum($m2)]);
+$s = SleepStore_Core::session_of($m2);
+$d = T::site('GET', '/me/points', ['customer' => $m2, 'v' => $s['sessionVersion']])->get_data();
+T::same('overzicht', [0, 'spent', -200], [$d['usable'], $d['history'][0]['type'], $d['history'][0]['points']]);
+T::ok('met bestelnummer', $d['history'][0]['order'] !== '');
+$mid = (int) wc_get_orders(['customer_id' => $m2, 'status' => 'on-hold', 'limit' => 1, 'return' => 'ids'])[0];
+$d = T::site('GET', "/me/orders/$mid", ['customer' => $m2, 'v' => $s['sessionVersion']])->get_data();
+T::same('in de bestelling', [200, 10.0], [$d['pointsUsed'], (float) $d['discount']]);
+wp_set_current_user($me);
 
 // Vervallen
 $e = T::customer(); $order($e, [[$pillow, 1]], 370, 'completed');
