@@ -57,6 +57,16 @@ describe("aanbevelingen in de winkelmand", () => {
     expect(aanbevelingen(w, [mand(20559, 2)])).toEqual([]);
   });
 
+  it("raadt nooit aan wat al in de mand ligt, ook niet in een andere kleur of maat (QA bevinding 9)", () => {
+    const echt = bouwWinkel(MOMENTOPNAME);
+    for (const p of echt) {
+      for (const v of p.varianten.filter((x) => x.productId)) {
+        const zelfde = aanbevelingen(echt, [mand(v.productId!, v.variationId ?? 0)], 9).filter((a) => p.varianten.some((x) => x.productId === a.to));
+        expect(zelfde, p.sleutel).toEqual([]);
+      }
+    }
+  });
+
   it("toont nooit iets wat uitverkocht is, nageleverd wordt of al in de mand ligt", () => {
     const w = bouwWinkel([LAKENSET, product(20584, [[5, { Maat: "240 x 220 cm" }, 99, "outofstock"]]), product(23160, 48, { stockStatus: "onbackorder" })]);
     expect(aanbevelingen(w, [mand(20559, 2)])).toEqual([]);

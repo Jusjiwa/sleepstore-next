@@ -52,7 +52,7 @@ const DEKBED = ["bamboe-touch-dekbed", "hoteldekbed-percale"];
 const LAKENSET = ["bamboekatoen-lakenset"];
 const COOLING = ["cryotex-cooling-dekbed"];
 const WATERDICHT = ["waterdicht-hoeslaken"];
-/** Hetzelfde product in een andere kleur. */
+/** Hetzelfde product in een andere kleur. Staat in de lijst van de eigenaar, maar levert niets op: wat in de mand ligt bevelen we nooit aan, ook niet in een andere kleur of maat (overdracht 7.1). */
 const KLEUR = "andere-kleur" as const;
 
 type Plek = string[] | typeof KLEUR;
@@ -114,7 +114,7 @@ export function aanbevelingen(winkel: WinkelProduct[], mand: Mandproduct[], max 
     return [];
   });
   const delenInMand = new Set(regels.flatMap((r) => r.product.delen));
-  const inMand = new Set(regels.map((r) => r.variant.productId));
+  const inMand = new Set(regels.map((r) => r.product));
   const uit: Aanbeveling[] = [];
   /** Hooguit één kaartje per onderdeel: niet twee kussens of twee dekbedden naast elkaar. */
   const gebruikt = new Set<string>();
@@ -134,9 +134,9 @@ export function aanbevelingen(winkel: WinkelProduct[], mand: Mandproduct[], max 
     });
   };
 
-  const maak = (doel: WinkelProduct, van: Regel, andereKleur: boolean): Aanbeveling | null => {
-    if (!andereKleur && (gebruikt.has(onderdeel(doel)) || doel.delen.some((d) => delenInMand.has(d)))) return null;
-    const varianten = passend(doel, van).filter((v) => !inMand.has(v.productId) && (!andereKleur || v.kleur !== van.variant.kleur));
+  const maak = (doel: WinkelProduct, van: Regel): Aanbeveling | null => {
+    if (inMand.has(doel) || gebruikt.has(onderdeel(doel)) || doel.delen.some((d) => delenInMand.has(d))) return null;
+    const varianten = passend(doel, van);
     if (varianten.length === 0) return null;
     // Liefst dezelfde kleur als wat er al ligt (wit bij wit), anders de eerste in de volgorde van de winkel.
     const kleuren = doel.kleuren.filter((k) => varianten.some((v) => v.kleur === k.naam));
@@ -167,9 +167,9 @@ export function aanbevelingen(winkel: WinkelProduct[], mand: Mandproduct[], max 
     for (const van of volgorde) {
       if (uit.length >= max) return uit;
       const keuze = COMBINATIES[van.product.sleutel]?.[plek];
-      if (!keuze) continue;
-      for (const doel of keuze === KLEUR ? [van.product] : keuze.flatMap((s) => winkel.filter((p) => p.sleutel === s))) {
-        const a = maak(doel, van, keuze === KLEUR);
+      if (!keuze || keuze === KLEUR) continue;
+      for (const doel of keuze.flatMap((s) => winkel.filter((p) => p.sleutel === s))) {
+        const a = maak(doel, van);
         if (!a || uit.some((u) => u.to === a.to)) continue;
         uit.push(a);
         gebruikt.add(onderdeel(doel));

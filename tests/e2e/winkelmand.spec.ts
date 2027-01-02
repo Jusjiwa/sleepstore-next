@@ -78,7 +78,7 @@ const LAKENSET = { productId: 20559, variationId: 20561, qty: 1, name: "Bamboeka
 const metMand = (page: Page, regels: object[]) => page.addInitScript((r) => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify(r)), regels);
 const regelsIn = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1") ?? "[]"));
 
-test("past hier goed bij: drie kaartjes, gemeten bij tonen en toevoegen, en de herkomst gaat mee naar de bestelling", async ({ page }) => {
+test("past hier goed bij: kaartjes, gemeten bij tonen en toevoegen, en de herkomst gaat mee naar de bestelling", async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { gemeld: unknown[] };
     w.gemeld = [];
@@ -92,8 +92,9 @@ test("past hier goed bij: drie kaartjes, gemeten bij tonen en toevoegen, en de h
   await page.goto("/");
   await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
   const rij = venster(page).getByRole("region", { name: "Past hier goed bij" });
-  await expect(rij.getByRole("listitem")).toHaveCount(3);
-  await expect.poll(async () => (await gemeld()).filter((e) => e.type === "shown").length).toBe(3);
+  // Een dekbed en een kussen. De lakenset in een andere kleur stond hier ook, maar wat al in de mand ligt bevelen we nooit aan (overdracht 7.1).
+  await expect(rij.getByRole("listitem")).toHaveCount(2);
+  await expect.poll(async () => (await gemeld()).filter((e) => e.type === "shown").length).toBe(2);
   expect((await gemeld()).every((e) => e.place === "cart" && e.from === 20559)).toBe(true);
 
   await rij.getByRole("button", { name: "Hotel Verenkussen in winkelmand" }).click();

@@ -252,7 +252,13 @@ const PAST_ERBIJ: Record<CategorieSlug, CategorieSlug[]> = {
 /** Paper, op productslug: waar de lijst in content/producten.ts ontbreekt. */
 const BEKIJK_OOK: Record<string, string[]> = { "cryotex-cooling-dekbed": ["signature-4-delige-beddengoedset-ocean-teal", "hotel-verenkussen", "cryotex-orthiflex-pillow"] };
 
-const kaartje = (k: WinkelKaart): KaartjeProduct => ({ naam: k.naam, href: k.href, beeld: EIGEN_BEELDEN[k.slug]?.klein ? { ...EIGEN_BEELDEN[k.slug].klein!, alt: "" } : k.beeld, srd: k.prijsSrd });
+const kaartje = (winkel: WinkelProduct[], k: WinkelKaart): KaartjeProduct => ({
+  naam: k.naam,
+  href: k.href,
+  beeld: EIGEN_BEELDEN[k.slug]?.klein ? { ...EIGEN_BEELDEN[k.slug].klein!, alt: "" } : k.beeld,
+  srd: k.prijsSrd,
+  nummers: [...new Set(winkel.find((p) => p.sleutel === k.sleutel)?.varianten.flatMap((v) => v.productId ?? []))],
+});
 
 /** Alleen wat er is en te koop is: vier kaartjes waar Paper er vier tekent, anders drie. */
 export function bekijkOok(winkel: WinkelProduct[], { product: p, kleur }: Pagina): KaartjeProduct[] {
@@ -260,9 +266,9 @@ export function bekijkOok(winkel: WinkelProduct[], { product: p, kleur }: Pagina
   const hier = (k: WinkelKaart) => k.sleutel !== p.sleutel || (p.kleurpagina === "eigen" && k.slug !== kleur?.slug);
   const bruikbaar = (k: WinkelKaart | null): k is WinkelKaart => !!k && hier(k) && k.voorraad !== "uitverkocht";
   // Staat deze kleur zelf in het rijtje, dan komt de eerste kleur ervoor in de plaats.
-  if (vast) return vast.map((slug) => kaartVanSlug(winkel, slug === kleur?.slug ? p.slug : slug)).filter(bruikbaar).map(kaartje);
+  if (vast) return vast.map((slug) => kaartVanSlug(winkel, slug === kleur?.slug ? p.slug : slug)).filter(bruikbaar).map((k) => kaartje(winkel, k));
   const gekozen = PAST_ERBIJ[p.categorie].flatMap((c, i, lijst) => kaartenIn(winkel, c).filter(bruikbaar).slice(0, c === p.categorie ? 2 : lijst.length < 3 ? 2 : 1));
-  return [...new Map(gekozen.map((k) => [k.href, k])).values()].slice(0, 3).map(kaartje);
+  return [...new Map(gekozen.map((k) => [k.href, k])).values()].slice(0, 3).map((k) => kaartje(winkel, k));
 }
 
 /** "Combineer met percale katoen dekbedset" onder een hoofdkussen (Paper). Uitverkocht: dan geen kaartje. */
@@ -271,6 +277,6 @@ export function combineer(winkel: WinkelProduct[], { product: p }: Pagina): Kaar
   const k = set && kaartVanSlug(winkel, set.slug);
   if (!set || !k || k.voorraad === "uitverkocht") return null;
   const cents = laagstePrijs(set);
-  return { ...kaartje(k), naam: "Combineer met percale katoen dekbedset", regel: `${bedragKaart(cents)} · ${dollars(cents)}. 2 kussenslopen inbegrepen.` };
+  return { ...kaartje(winkel, k), naam: "Combineer met percale katoen dekbedset", regel: `${bedragKaart(cents)} · ${dollars(cents)}. 2 kussenslopen inbegrepen.` };
 }
 

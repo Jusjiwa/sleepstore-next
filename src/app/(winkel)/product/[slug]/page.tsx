@@ -6,6 +6,7 @@ import { Recensieblok } from "@/components/blokken/Recensieblok";
 import { Vragenblok } from "@/components/blokken/Vragenblok";
 import { Winkelblok } from "@/components/blokken/Winkelblok";
 import { JsonLd } from "@/components/JsonLd";
+import { NietInMand } from "@/components/product/NietInMand";
 import { BekijkOok, Hulpblok, Keurmerk, Productkaartje, RecensieLijst, Specificaties, Uitklappers, Verhaalblok } from "@/components/product/onder";
 import { ProductBovenkant } from "@/components/product/ProductBovenkant";
 import { Cijfers, Kenmerken, Vergelijking } from "@/components/product/uitleg";
@@ -90,9 +91,9 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           {/* Zonder verhaalblok eronder staan de specificaties meteen open (Paper: hoeslaken, sierkussen, gift voucher). */}
           <Uitklappers items={uitklappers} eersteOpen={uitklappers[0].titel === "Specificaties" && !["dekbedden", "lakensets"].includes(p.categorie)} />
           {combinatie && (
-            <div className="mt-8">
+            <NietInMand als="div" nummers={combinatie.nummers} className="mt-8">
               <Productkaartje product={combinatie} as="h2" />
-            </div>
+            </NietInMand>
           )}
         </ProductBovenkant>
       </div>
