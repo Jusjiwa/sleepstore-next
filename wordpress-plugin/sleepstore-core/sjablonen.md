@@ -29,7 +29,18 @@ Voorbeeld: 7547, "SRD 1.482 of USD 38,00 of EUR 35", knop `7547?key=wc_order_voo
 
 ## 3. `sleepstore_betaling_ontvangen`, categorie Utility
 
-> Je betaling voor bestelling {{1}} is binnen. Dank je wel. We maken je bestelling klaar en sturen je een bericht zodra hij zover is.
+> Je betaling voor bestelling {{1}} is binnen. Dank je wel.
+>
+> {{2}} Vragen? Bel 468 000.
+
+Gaat als de bestelling op In behandeling komt, één keer. `{{2}}` is één van deze zinnen:
+
+- ophalen: "Je kunt hem ophalen in Hermitage Mall, Unit 54."
+- bezorgen: "We bezorgen hem zaterdag 9 januari." (op zaterdag betaald: de zaterdag erna)
+- alles pre order: "Hij is nog niet op voorraad. We sturen je een bericht zodra hij binnen is."
+- deels pre order: "Een deel kun je ophalen in Hermitage Mall, Unit 54." of "Een deel bezorgen we zaterdag 9 januari.", met daarachter "De rest is nog niet
+  op voorraad. We sturen je een bericht zodra die binnen is."
+- niet zeker: "Op je bestelpagina zie je hoe je hem ontvangt."
 
 Knop: tekst "Bekijk je bestelling", adres `https://sleepstore.sr/bestelling/{{1}}`
 
@@ -41,7 +52,7 @@ Voorbeeld: 7547, "Je kunt hem ophalen in Hermitage Mall, Unit 54." of "We bezorg
 
 ## 5. `sleepstore_nummer_gewijzigd`, categorie Utility
 
-> Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {{1}}. Heb jij dit niet gedaan? Bel dan meteen 468 000.
+> De gegevens van je klantaccount bij SleepStore zijn bijgewerkt. Berichten over je bestellingen gaan vanaf nu naar het telefoonnummer dat eindigt op {{1}}. Heb jij dit niet gedaan? Bel dan meteen 468 000.
 
 Voorbeeld: 1177. Geen knop.
 
@@ -62,8 +73,8 @@ voor dit product heeft aangemeld (module voorraadmelding). Reken op het tarief v
 >
 > Liever geen berichten? Stuur STOP of bel 468 000.
 
-Knop, website met vast adres: tekst "Schrijf een recensie", adres: de pagina op Facebook of Google waar klanten een recensie
-schrijven (nog te kiezen). Geen variabelen. Dit bericht gaat hooguit eens per jaar, alleen naar wie aanbiedingen via WhatsApp
+Knop, website met vast adres: tekst "Schrijf een recensie", adres `https://www.facebook.com/sleepstore.sr/reviews`, hetzelfde als bij
+de instelling in de module recensies. Geen variabelen. Dit bericht gaat hooguit eens per jaar, alleen naar wie aanbiedingen via WhatsApp
 goed vindt (module recensies). Bied er nooit iets voor aan: dat mag niet van Google en Facebook.
 
 ## 8. `sleepstore_factuur`, categorie Utility
@@ -107,7 +118,7 @@ Voorbeeld: 7547, "9 jan 2027"
 
 > Je bestelling {{1}} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.
 >
-> Heb je wel betaald of wil je alsnog betalen? Open dan je bestelling.
+> Heb je wel betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000.
 
 ## 13. `sleepstore_betaalbewijs_afgekeurd`, categorie Utility
 

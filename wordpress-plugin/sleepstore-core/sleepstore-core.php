@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.12.1
+ * Version: 0.12.2
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -25,6 +25,8 @@ final class SleepStore_Core {
 
     public static function init(): void {
         add_action('rest_api_init', [self::class, 'routes']);
+        // Voor de mails van WooCommerce (10): hangt daar een factuur aan, dan is het dezelfde.
+        foreach (['processing', 'completed'] as $s) add_action("woocommerce_order_status_$s", [self::class, 'make_invoice'], 5, 2);
         // Bestellingen gaan overal via WooCommerce zelf, dus ook met de aparte besteltabellen (HPOS).
         add_action('before_woocommerce_init', fn() => class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class) && \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true));
         // Ook na het bijwerken van de bestanden, waar WordPress geen activatie voor kent.
@@ -396,6 +398,25 @@ final class SleepStore_Core {
     public static function order(WP_REST_Request $req) {
         $o = self::own_order($req);
         return is_wp_error($o) ? $o : self::order_view($o);
+    }
+
+    /**
+     * Betaald (In behandeling of Afgerond, besluit eigenaar 2 januari 2027): de factuur krijgt meteen zijn nummer en datum, zodat de
+     * klant hem in zijn account ziet. Er gaat geen mail en er wordt geen PDF gemaakt. Lukt het niet, dan gaat de betaling gewoon door.
+     */
+    public static function make_invoice($id, $o = null): void {
+        if (!function_exists('wcpdf_get_document')) return;
+        try {
+            $o = $o instanceof WC_Order ? $o : wc_get_order($id);
+            if (!$o instanceof WC_Order || !$o->is_paid()) return;
+            SSC_Store::lock("invoice:$id", function () use ($o) {
+                // Twee keer tegelijk op betaald: de tweede moet het nummer van de eerste zien. Wel hetzelfde object, want de mails krijgen dat ook.
+                $o->read_meta_data(true);
+                wcpdf_get_document('invoice', $o, true);
+            });
+        } catch (Throwable $e) {
+            error_log('[sleepstore-core] factuur: ' . get_class($e));
+        }
     }
 
     /** De factuur als PDF van WP Overnight (PDF Invoices & Packing Slips), base64, zodat de site hem kan doorgeven. */

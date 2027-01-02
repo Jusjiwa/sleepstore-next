@@ -18,6 +18,7 @@ final class SSC_Unpaid {
     const META = '_ssc_short'; // [[product dat de voorraad beheert, naam, tekort], ...]
 
     const PLACED = '_ssc_placed';     // is ooit echt geplaatst, dus nooit meer 'niet afgemaakt'
+    const LATER = '_ssc_later';       // op de regel: 1 = pre order toen hij werd geplaatst, 0 = op voorraad
     const UNFINISHED = 'unfinished';  // in _ssh_cancel_reason
 
     private static array $short = [];
@@ -65,7 +66,12 @@ final class SSC_Unpaid {
     /** Eén regel van de bestelling is afgeboekt. Onder nul terwijl nabestellen uit staat: dan is er te veel verkocht. */
     public static function reduced($item, array $change, $o): void {
         $p = $change['product'];
-        if ($change['to'] >= 0 || $p->backorders_allowed() || !self::mine($o)) return;
+        if ($change['to'] >= 0 || !self::mine($o)) return;
+        if ($p->backorders_allowed()) { // iemand betaalde eerder: deze is alsnog een pre order
+            $item->update_meta_data(self::LATER, '1');
+            $item->save_meta_data();
+            return;
+        }
         self::$short[$o->get_id()][] = [$p->get_stock_managed_by_id(), $item->get_name(), min($change['from'] - $change['to'], -$change['to'])];
     }
 
@@ -104,8 +110,23 @@ final class SSC_Unpaid {
         $undone = $o->get_meta('_ssh_cancel_reason') === self::UNFINISHED;
         if ($o->get_meta(self::PLACED) && !$undone) return;
         $o->update_meta_data(self::PLACED, '1');
+        foreach ($o->get_items() as $i) {
+            if ($i->get_meta(self::LATER) !== '') continue;
+            $i->update_meta_data(self::LATER, SSC_Stock::preorder($i) ? '1' : '0');
+            $i->save_meta_data();
+        }
         if ($undone) $o->delete_meta_data('_ssh_cancel_reason');
         $o->save_meta_data();
+    }
+
+    /** Wat is er al van deze bestelling? 'all', 'some', 'none', of leeg als dat niet zeker is. */
+    public static function ready(WC_Order $o): string {
+        if ($o->get_meta(self::META)) return ''; // betaald, maar te weinig voorraad: de winkel belt
+        // Intussen binnengekomen: dan is het geen pre order meer.
+        $later = array_map(fn($i) => $i->get_meta(self::LATER) === '1' && $i->get_product() && !SSC_Stock::preorder($i) ? '0' : $i->get_meta(self::LATER), array_values($o->get_items()));
+        if (!$later || in_array('', $later, true)) return ''; // regel later toegevoegd, of module stond uit
+        $n = count(array_keys($later, '1', true));
+        return $n === 0 ? 'all' : ($n === count($later) ? 'none' : 'some');
     }
 
     /** Annuleert wat de site een uur geleden begon en nooit afmaakte. Geeft het aantal. */

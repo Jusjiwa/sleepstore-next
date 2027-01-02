@@ -92,7 +92,7 @@ voor een nieuwe code zien.
 | `POST /me/phone/start`, `/me/phone/confirm`, `/me/email/start`, `/me/email/confirm` | Nummer of mailadres wijzigen met een code, zie `login.ts` |
 | `GET /me/orders` | `[{ id, number, status, date, total, currency, paid, source, items, hasInvoice, orderKey, shippingTotal, discount, amounts, restore, pointsUsed, fulfilment, lines, proofs }]`, de laatste 50 |
 | `GET /me/orders/:id` | Precies hetzelfde voor één bestelling (sinds 0.12.0). `lines: [{ name, qty, total, productId, variationId }]`, `proofs` zie `betaalbewijs.md` |
-| `GET /me/orders/:id/invoice` | `{ filename, pdf }`, pdf als base64. Nog geen factuur: `404 ssc_no_pdf` |
+| `GET /me/orders/:id/invoice` | `{ filename, pdf }`, pdf als base64. Nog geen factuur: `404 ssc_no_pdf`. Sinds 0.12.2 is de factuur er zodra de bestelling `processing` of `completed` is, zonder extra mail |
 | `GET /me/points` | Zie Spaarpunten |
 | `POST /me/points/redeem` | Code voor in de winkel, zie Spaarpunten |
 
@@ -103,7 +103,7 @@ voor een nieuwe code zien.
 - Betaalscherm: `/bestelling/{id}?key={orderKey}`. Alleen tonen bij `source: "sleepstore_next"` met status `pending` of `on-hold`.
 - `restore`: `{ can, until }` als de bestelling is vervallen en terug te halen is, anders `null`. Terughalen zelf gaat met `POST /payment/restore`.
 - Winkelaankopen komen vanzelf bij het account als het nummer door de klant is bevestigd en de achternaam klopt (**nieuw**). De site hoeft niets te doen.
-  Ze geven standaard geen punten; dat is één vinkje op de tab Spaarpunten.
+  Ze geven ook punten (0.12.1); uit te zetten met één vinkje op de tab Spaarpunten.
 - Opnieuw bestellen: gebruik `productId` en `variationId` uit `lines`, en haal prijs en voorraad vers op.
 
 ## Afrekenen

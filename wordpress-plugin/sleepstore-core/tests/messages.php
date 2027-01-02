@@ -4,8 +4,8 @@ $staff = T::customer('shop_manager');
 wp_set_current_user($staff);
 SSC_Store::save(['send' => [], 'template_names' => [], 'stock_send' => true, 'review_ask' => false, 'review_url' => '', 'month_usd' => 100.0]);
 if (!function_exists('wcpdf_get_document')) {
-    // Stand in voor de factuurplugin.
-    function wcpdf_get_document($type, $order, $init = false) { return new class($order) { public function __construct(private $o) {} public function get_filename() { return 'factuur ' . $this->o->get_order_number() . '.pdf'; } public function get_pdf() { return $GLOBALS['ssc_pdf'] ?? '%PDF-1.4 proef'; } }; }
+    // Stand in voor de factuurplugin: het nummer komt op de bestelling te staan zodra hij echt wordt gemaakt.
+    function wcpdf_get_document($type, $order, $init = false) { if (!empty($GLOBALS['ssc_pdf_stuk'])) throw new Error('stuk'); if ($init && $order->get_meta('_wcpdf_invoice_number') === '') { $order->update_meta_data('_wcpdf_invoice_number', (string) ($GLOBALS['ssc_pdf_nr'] = ($GLOBALS['ssc_pdf_nr'] ?? 0) + 1)); $order->save_meta_data(); } return new class($order) { public function __construct(private $o) {} public function exists() { return $this->o->get_meta('_wcpdf_invoice_number') !== ''; } public function get_filename() { return 'factuur ' . $this->o->get_order_number() . '.pdf'; } public function get_pdf() { return $GLOBALS['ssc_pdf'] ?? '%PDF-1.4 proef'; } }; }
 }
 $u = T::customer();
 SSC_Store::set_customer($u, ['phone' => '5978680101', 'phone_at' => time()]);
@@ -15,7 +15,8 @@ $send = fn(WC_Order $o, string $kind, array $more = []) => SSC_Messages::send($m
 // Wat er te kiezen is
 $new = $make('8680101', $u, 'on-hold'); $done = $make('8680101', $u, 'completed'); $shop = $make('8680101', $u, 'completed', false); $off = $make('8680101', $u, 'cancelled');
 T::same('onbetaald', ['order_received'], array_keys(SSC_Messages::choices($new)));
-T::same('afgerond', ['order_paid', 'order_ready', 'invoice', 'review_ask'], array_keys(SSC_Messages::choices($done)));
+T::same('in behandeling', ['order_paid', 'order_ready', 'invoice'], array_keys(SSC_Messages::choices($make('8680101', $u, 'processing'))));
+T::same('afgerond', ['order_ready', 'invoice', 'review_ask'], array_keys(SSC_Messages::choices($done)));
 T::same('uit de winkel: geen link naar de nieuwe site, ophalen of bezorgen onbekend', ['invoice', 'review_ask'], array_keys(SSC_Messages::choices($shop)));
 T::same('geannuleerd', [], SSC_Messages::choices($off));
 
@@ -79,7 +80,7 @@ remove_filter('pre_http_request', $catch, 10);
 // Blok bij de bestelling
 $box = function (WC_Order $o) { remove_all_actions('admin_footer'); ob_start(); SSC_Messages::box($o); $a = ob_get_clean(); ob_start(); do_action('admin_footer'); return [$a, ob_get_clean()]; };
 [$a, $b] = $box($done);
-T::ok('geen formulier in het formulier van WooCommerce', !str_contains($a, '<form') && substr_count($b, 'value="ssc_message_send"') === 4);
+T::ok('geen formulier in het formulier van WooCommerce', !str_contains($a, '<form') && substr_count($b, 'value="ssc_message_send"') === 3);
 T::ok('geschiedenis van deze bestelling', substr_count($a, '<li>') === 2 && !str_contains($a, 'Bestelling ontvangen'));
 [, $b] = $box($guest);
 T::ok('vinkje bij onbevestigd nummer', str_contains($b, 'name="sure"') && str_contains($b, '+5978680102 nagekeken') && str_contains($b, 'https://wa.me/5978680102?text='));
@@ -116,7 +117,7 @@ T::same('stop en aanmeldingen', ['5978680111'], $wpdb->get_col('SELECT phone FRO
 SSC_Store::save(['send' => [], 'stock_send' => true, 'review_ask' => false]);
 SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 
-// Betaald aan de kassa en meteen mee: geen "We maken je bestelling klaar". Nog te bezorgen: wel
+// In behandeling is betaald: dan gaat het bericht. Afgerond is al meegenomen of bezorgd: dan niet (meer)
 SSC_Store::save(['send' => ['order_paid']]);
 $auto = function (string $status, array $meta) use ($make, $u) {
     as_unschedule_all_actions('ssc_order_message');
@@ -125,8 +126,52 @@ $auto = function (string $status, array $meta) use ($make, $u) {
     return count(as_get_scheduled_actions(['hook' => 'ssc_order_message', 'status' => 'pending']));
 };
 $pos = ['_sspos_transaction_id' => wp_generate_uuid4()];
-T::same('bericht na betalen: kassa en mee, kassa en bezorgen, bank', [0, 1, 1], [$auto('completed', $pos), $auto('processing', $pos), $auto('completed', [])]);
+T::same('bericht na betalen: kassa en mee, kassa en bezorgen, bank meteen afgerond, bank', [0, 1, 0, 1], [$auto('completed', $pos), $auto('processing', $pos), $auto('completed', []), $auto('processing', [])]);
 as_unschedule_all_actions('ssc_order_message');
+$hand = $make('8680101', $u, 'on-hold'); $hand = wc_get_order($hand->get_id()); $hand->update_status('processing'); // zoals in het scherm, zonder zelf een betaaldatum te zetten
+T::same('met de hand op In behandeling', 1, count(as_get_scheduled_actions(['hook' => 'ssc_order_message', 'args' => [$hand->get_id(), 'order_paid', 1], 'status' => 'pending'])));
+T::$sent = []; SSC_WhatsApp::send_order($hand->get_id(), 'order_paid'); SSC_WhatsApp::send_order($hand->get_id(), 'order_paid');
+T::same('één keer', 1, count(T::$sent));
+wc_get_order($hand->get_id())->update_status('completed'); SSC_WhatsApp::send_order($hand->get_id(), 'order_paid');
+T::same('niet nog eens bij Afgerond', [1, 1], [count(T::$sent), count(as_get_scheduled_actions(['hook' => 'ssc_order_message', 'args' => [$hand->get_id(), 'order_paid', 1], 'status' => 'pending']))]);
+as_unschedule_all_actions('ssc_order_message');
+
+// Hoe de klant hem krijgt
+$sr = fn(string $t) => strtotime("$t -03:00");
+$y = (int) gmdate('Y') + 1; while (gmdate('w', strtotime("$y-01-09 UTC")) !== '6') $y++; // een jaar met zaterdag 9 januari
+T::same('zaterdag in Suriname', ['zaterdag 9 januari', 'zaterdag 9 januari', 'zaterdag 16 januari', 'zaterdag 16 januari', ''], array_map(['SSC_WhatsApp', 'saturday'], [$sr("$y-01-03 09:00"), $sr("$y-01-08 23:30"), $sr("$y-01-09 00:10"), $sr("$y-01-09 23:30"), time() - 30 * DAY_IN_SECONDS]));
+$stocked = T::product('48', ['manage_stock' => true, 'stock_quantity' => 1, 'backorders' => 'notify']); $coming = T::product('48', ['manage_stock' => true, 'stock_quantity' => 0, 'backorders' => 'notify']);
+$flag = T::product('48'); $flag->set_stock_status('onbackorder'); $flag->save();
+$order = function (array $products, string $how) use ($u) { $o = new WC_Order(); $o->set_customer_id($u); $o->set_billing_phone('8680101'); $o->set_payment_method('bacs'); foreach ($products as $p) $o->add_product(wc_get_product($p->get_id()), 1); $o->update_meta_data('_ssh_source', 'sleepstore_next'); $o->update_meta_data('_ssh_fulfilment', $how); $o->calculate_totals(); $o->save(); $o->update_status('on-hold'); return $o->get_id(); };
+$next = function (int $id) { $o = wc_get_order($id); if (!$o->is_paid()) $o->update_status('processing'); return SSC_WhatsApp::order_params(wc_get_order($id), 'order_paid')[0][1]; };
+$sat = SSC_WhatsApp::saturday(time());
+[$one, $two] = [$order([$stocked], 'pickup'), $order([$stocked], 'pickup')];
+T::same('laatste stuk, ophalen', 'Je kunt hem ophalen in Hermitage Mall, Unit 54.', $next($one));
+T::same('iemand was eerder: alsnog pre order', 'Hij is nog niet op voorraad. We sturen je een bericht zodra hij binnen is.', $next($two));
+T::same('bezorgen', "We bezorgen hem $sat.", $next($order([T::product('48')], 'delivery')));
+T::same('alles pre order', array_fill(0, 2, 'Hij is nog niet op voorraad. We sturen je een bericht zodra hij binnen is.'), [$next($order([$coming], 'pickup')), $next($order([$flag, $coming], 'delivery'))]);
+T::same('deels pre order', ['Een deel kun je ophalen in Hermitage Mall, Unit 54. De rest is nog niet op voorraad. We sturen je een bericht zodra die binnen is.', "Een deel bezorgen we $sat. De rest is nog niet op voorraad. We sturen je een bericht zodra die binnen is."], [$next($order([T::product('48'), $coming], 'pickup')), $next($order([T::product('48'), $flag], 'delivery'))]);
+$wait = $order([$flag], 'pickup'); $flag->set_stock_status('instock'); $flag->save();
+T::same('binnengekomen voor de betaling', 'Je kunt hem ophalen in Hermitage Mall, Unit 54.', $next($wait));
+$last = T::product('48', ['manage_stock' => true, 'stock_quantity' => 1]); [$one, $two] = [$order([$last], 'pickup'), $order([$last], 'pickup')]; $next($one);
+T::same('betaald maar op: niets beloven', 'Op je bestelpagina zie je hoe je hem ontvangt.', $next($two));
+$late = wc_get_order($order([T::product('48')], 'delivery')); $late->update_status('processing'); $late->set_date_paid(time() - 30 * DAY_IN_SECONDS); $late->save();
+T::same('zaterdag al voorbij', 'Op je bestelpagina zie je hoe je hem ontvangt.', $next($late->get_id()));
+
+// Factuur: er zodra er betaald is, één nummer
+$nr = fn(int $id) => SSC_Store::fresh_order($id)->get_meta('_wcpdf_invoice_number');
+$view = new ReflectionMethod('SleepStore_Core', 'order_view');
+$id = $order([T::product('48')], 'pickup');
+T::same('nog niet betaald: geen factuur', ['', false], [$nr($id), $view->invoke(null, wc_get_order($id))['hasInvoice']]);
+$stale = wc_get_order($id); wc_get_order($id)->update_status('processing'); $first = $nr($id);
+T::ok('in behandeling: factuur', $first !== '' && $view->invoke(null, wc_get_order($id))['hasInvoice']);
+$stale->get_meta_data(); $stale->set_status('processing'); SleepStore_Core::make_invoice($id, $stale); // een oude kopie: eerst was er nog geen nummer
+T::same('tweede verzoek geen nieuw nummer, en het object kent hem', [$first, $first], [$nr($id), $stale->get_meta('_wcpdf_invoice_number')]);
+wc_get_order($id)->update_status('completed'); T::same('afgerond: hetzelfde nummer', $first, $nr($id));
+$till = new WC_Order(); $till->add_product(T::product('48'), 1); $till->set_created_via('sleepstore-pos'); $till->calculate_totals(); $till->set_status('completed'); $till->save();
+T::ok('kassa meteen afgerond: factuur', $nr($till->get_id()) !== '');
+$GLOBALS['ssc_pdf_stuk'] = true; $id = $order([T::product('48')], 'pickup'); wc_get_order($id)->update_status('processing'); unset($GLOBALS['ssc_pdf_stuk']);
+T::same('factuurplugin stuk: betaling gaat door', ['processing', ''], [wc_get_order($id)->get_status(), $nr($id)]);
 SSC_Store::save(['send' => []]);
 
 // Vanuit de kassa

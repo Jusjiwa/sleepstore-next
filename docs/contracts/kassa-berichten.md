@@ -95,7 +95,7 @@ wil niemand.
 | `order_received` | Hoe je betaalt | Nieuwe site, nog niet betaald | Orderbevestiging, betaalinstructies |
 | `payment_reminder` | Vraag om het betaalbewijs | Nieuwe site, geen bewijs, en hij vervalt straks vanzelf | Andere ordercommunicatie |
 | `order_soldout` | Niet alles is er nog | Nieuwe site, niet betaald, geen bewijs, en iets is op. Komt dan in plaats van de twee hierboven | Andere ordercommunicatie |
-| `order_paid` | Betaling ontvangen | Nieuwe site, betaald | Betaalbevestiging, orderbevestiging |
+| `order_paid` | Betaling ontvangen | Nieuwe site, In behandeling | Betaalbevestiging, orderbevestiging |
 | `order_ready` | Klaar om op te halen, of We bezorgen zaterdag | Betaald; het label hangt af van ophalen of bezorgen | Afhaalbevestiging, bestelling ligt klaar, bezorginformatie |
 | `invoice` | Factuur als PDF | Betaald, niet van de kassa | Factuur |
 | `receipt` | Kassabon als PDF | Betaald, van de kassa | Kassabon |
