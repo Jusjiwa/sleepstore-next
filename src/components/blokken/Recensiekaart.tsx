@@ -13,25 +13,30 @@ const Rondje = ({ naam }: { naam: string }) => (
   </span>
 );
 
-const Naam = ({ recensie, kort = false }: { recensie: Recensie; kort?: boolean }) => (
-  <div className="min-w-0 flex-1">
-    <p className="letter-klein truncate font-bold">{recensie.naam}</p>
-    {kort ? (
-      <>
-        <span className="md:hidden">
-          <Bronregel bron={korteBron(recensie.bron)} />
-        </span>
-        <span className="max-md:hidden">
-          <Bronregel bron={recensie.bron} />
-        </span>
-      </>
-    ) : (
-      <Bronregel bron={recensie.bron} />
-    )}
-  </div>
-);
+/** kort: waar de maand afgekort staat ("dec 2026") omdat de kaart daar smal is. */
+const Naam = ({ recensie, kort }: { recensie: Recensie; kort?: "telefoon" | "tablet" }) => {
+  const [smal, breed] = kort === "tablet" ? ["max-md:hidden kop:hidden", "md:max-kop:hidden"] : ["md:hidden", "max-md:hidden"];
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="letter-klein truncate font-bold">{recensie.naam}</p>
+      {kort ? (
+        <>
+          <span className={smal}>
+            <Bronregel bron={korteBron(recensie.bron)} />
+          </span>
+          <span className={breed}>
+            <Bronregel bron={recensie.bron} />
+          </span>
+        </>
+      ) : (
+        <Bronregel bron={recensie.bron} />
+      )}
+    </div>
+  );
+};
 
-export function Recensiekaart({ recensie }: { recensie: Recensie }) {
+/** voluit: op de recensiepagina is de kaart op de telefoon breed genoeg voor de hele maand; in de rij niet. */
+export function Recensiekaart({ recensie, voluit = false }: { recensie: Recensie; voluit?: boolean }) {
   const tekst = useRef<HTMLParagraphElement>(null);
   // Schatting voor de eerste weergave; daarna meet de kaart of de tekst echt past.
   const [teLang, setTeLang] = useState(recensie.tekst.length > 190);
@@ -52,7 +57,7 @@ export function Recensiekaart({ recensie }: { recensie: Recensie }) {
       </p>
       <div className="flex items-center gap-3">
         <Rondje naam={recensie.naam} />
-        <Naam recensie={recensie} kort />
+        <Naam recensie={recensie} kort={voluit ? "tablet" : "telefoon"} />
         {teLang && (
           <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Lees de hele recensie van ${recensie.naam}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-sand after:absolute after:inset-0 after:rounded-xl focus-visible:rounded-full">
             <PlusIcon className="size-4" strokeWidth={2.25} />
