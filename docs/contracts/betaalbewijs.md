@@ -77,6 +77,7 @@ Staat de module uit, dan bestaan de routes niet en geeft WordPress `404 rest_no_
   // Alleen voor de klant; ontbreekt bij de betaallink:
   "createdAt": "2027-01-02T10:00:00+00:00",
   "fulfilment": "pickup",                // pickup | delivery
+  "ready": "all",                        // 0.12.3: all | some | none | "", zie hieronder. Ontbreekt bij een oudere Core
   "lines": [{ "name": "Hotel Verenkussen", "qty": 2, "total": "96.00", "productId": 31, "variationId": 0 }],   // dollars, inclusief BTW en na korting; 0 = geen variatie
   "shipping": "10.00",
   "points": null,                        // null | { "used": 300, "discount": "15.00" }: dollars, al verwerkt in lines en amounts
@@ -100,6 +101,10 @@ Nooit in dit antwoord: naam, adres, telefoon, mail, de reden van afkeuren door e
 | `paid` | Een medewerker bevestigde de betaling | "Betaling ontvangen" met de bestelling. Geen bankgegevens, geen bewijzen (`proofs` is leeg) | "Deze bestelling is al betaald. Maak niets meer over." |
 | `cancelled` | Vervallen, geannuleerd of terugbetaald (dan zonder uploadvak: `canUpload` is onwaar) | Geen bankgegevens. "Bestelling terughalen" als `restore.can`, en het uploadvak bij "Ik heb al betaald" | "Deze bestelling is vervallen. Maak niets meer over." met het uploadvak |
 
+- `ready` zegt of alles op voorraad is: `all` ja, `some` een deel is pre order, `none` alles is pre order, `""` niet zeker. Niet zeker is: nog niet
+  geplaatst, iets is intussen op, betaald maar te weinig voorraad, of de module onbetaald staat uit. Beloof dan niets. Het is dezelfde regel als
+  in het WhatsApp bericht na betaling. Vóór de betaling is het de stand van nu: betaalt iemand anders eerder, dan kan `all` nog `none` of `""` worden.
+  Bij Afgerond is het altijd `all`.
 - Bankgegevens staan er alleen bij `open`. Dat is de enige regel die de site daarvoor nodig heeft.
 - `soldout` is een voorstel dat Justin nog niet zag. Terugdraaien kan in Core, de site hoeft dan niets te wijzigen.
 - Een bewijs in `proofs` heeft status `new` (wordt gecontroleerd), `ok` (gecontroleerd) of `rejected`. Bij `rejected` staat er ook

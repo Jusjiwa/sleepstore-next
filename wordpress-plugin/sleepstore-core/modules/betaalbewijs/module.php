@@ -155,6 +155,8 @@ final class SSC_Proof {
         return $out + [
             'createdAt' => $o->get_date_created() ? gmdate('c', $o->get_date_created()->getTimestamp()) : null,
             'fulfilment' => SSC_WhatsApp::fulfilment($o) ?: 'pickup',
+            // Zelfde regel als het bericht na betaling (SSC_WhatsApp::next_step), zodat die twee nooit iets anders zeggen.
+            'ready' => $short ? '' : SSC_Unpaid::ready($o),
             'lines' => array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => $money((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items())),
             'shipping' => $money((float) $o->get_shipping_total() + (float) $o->get_shipping_tax()),
             'points' => self::points($o),

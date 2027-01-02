@@ -35,6 +35,19 @@ $notes = fn(WC_Order $o) => implode("\n", array_column(wc_get_order_notes(['orde
 $staff = T::customer('shop_manager');
 update_option('pws_usd_to_srd', '39'); update_option('pws_usd_to_eur', '0.89');
 
+// Wat er al is: hetzelfde als het bericht na betaling
+$coming = T::product('48', ['manage_stock' => true, 'stock_quantity' => 0, 'backorders' => 'notify']); $single = T::product('48', ['manage_stock' => true, 'stock_quantity' => 1]);
+$with = function (array $extra, bool $only = false) use ($make) { $o = $make(); if ($only) $o->remove_order_items('line_item'); foreach ($extra as $p) $o->add_product(wc_get_product($p->get_id()), 1); $o->save(); $o->update_status('on-hold'); return wc_get_order($o->get_id()); };
+$ready = fn(WC_Order $o) => $view(wc_get_order($o->get_id()))['ready'];
+T::same('klaar, deels, pre order, nog niet geplaatst', ['all', 'some', 'none', ''], array_map($ready, [$with([]), $some = $with([$coming]), $none = $with([$coming], true), $make()]));
+T::ok('de betaler ziet het niet', !array_key_exists('ready', $view($some, true)));
+$none->update_status('processing'); T::same('pre order betaald', ['paid', 'none'], [$view($none)['state'], $ready($none)]);
+T::ok('bericht zegt hetzelfde', str_contains(SSC_WhatsApp::order_params(wc_get_order($none->get_id()), 'order_paid')[0][1], 'nog niet op voorraad'));
+$none->update_status('completed'); T::same('afgerond: de klant heeft hem', 'all', $ready($none));
+$first = $with([$single]); $second = $with([$single]); $first->update_status('processing');
+T::same('intussen op, niet betaald', ['soldout', ''], [$view($second)['state'], $ready($second)]);
+$second->update_status('processing'); T::same('betaald maar te weinig', ['paid', ''], [$view($second)['state'], $ready($second)]);
+
 // Wie mag erbij
 $o = $make();
 $missing = '404 ssc_not_found';

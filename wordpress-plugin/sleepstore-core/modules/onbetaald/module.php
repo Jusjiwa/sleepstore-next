@@ -121,6 +121,7 @@ final class SSC_Unpaid {
 
     /** Wat is er al van deze bestelling? 'all', 'some', 'none', of leeg als dat niet zeker is. */
     public static function ready(WC_Order $o): string {
+        if ($o->has_status('completed')) return 'all'; // de klant heeft hem al
         if ($o->get_meta(self::META)) return ''; // betaald, maar te weinig voorraad: de winkel belt
         // Intussen binnengekomen: dan is het geen pre order meer.
         $later = array_map(fn($i) => $i->get_meta(self::LATER) === '1' && $i->get_product() && !SSC_Stock::preorder($i) ? '0' : $i->get_meta(self::LATER), array_values($o->get_items()));
