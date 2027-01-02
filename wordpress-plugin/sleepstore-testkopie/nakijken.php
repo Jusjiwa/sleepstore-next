@@ -4,7 +4,8 @@
  *   1. Kan de server foto's van een iPhone (HEIC) lezen, en waar komen betaalbewijzen te staan?
  *   2. Maakt het versturen van een PDF een factuurnummer aan?
  *   3. Gaat er een mail weg als de kassa een vervallen bestelling weer opent?
- *   4. Hoe blijft een bestelling van de site achter als de kassa er een winkelcode op zet en Core die weigert?
+ *   4. Hoe lang duurt de lijst met bestellingen voor de klant met de meeste?
+ *   5. Hoe blijft een bestelling van de site achter als de kassa er een winkelcode op zet en Core die weigert?
  *
  *   cd public_html && wp --user=<beheerder> eval-file /pad/nakijken.php
  *
@@ -119,7 +120,24 @@ else {
     $say('mail bij weer openen', $mails);
 }
 
-echo "== 4. Winkelcode op een bestelling van de site\n";
+echo "== 4. Snelheid van Mijn account\n";
+$top = wc_get_orders(['limit' => 1000, 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order']);
+$count = array_count_values(array_filter(array_map(fn($o) => $o->get_customer_id(), $top)));
+arsort($count);
+foreach (array_slice(array_keys($count), 0, 10) as $who) {
+    if (SSC_Login::is_staff($who)) continue;
+    wp_cache_flush();
+    $q = new WP_REST_Request('GET', '/sleepstore/v1/me/orders');
+    $q->set_query_params(['customer' => $who, 'v' => SleepStore_Core::session_of($who)['sessionVersion']]);
+    $queries = get_num_queries();
+    $t = microtime(true);
+    $list = SleepStore_Core::orders($q);
+    $say('klant met de meeste bestellingen', is_wp_error($list) ? $list->get_error_code() : count($list) . ' bestellingen, ' . round((microtime(true) - $t) * 1000) . ' ms zonder cache, ' . (get_num_queries() - $queries) . ' vragen aan de database, ' . round(strlen(wp_json_encode($list)) / 1024) . ' KB');
+    break;
+}
+unset($top);
+
+echo "== 5. Winkelcode op een bestelling van de site\n";
 if (!SSC_Store::enabled('punten')) echo "punten staat uit\n";
 else {
     $add = new ReflectionMethod('SSC_Points', 'add');
