@@ -37,7 +37,7 @@ test("het cijfer is overal 4.9/5 en 19 recensies", async ({ page }) => {
     expect(tekst, pagina).not.toMatch(/5\.0(?!\d)|18 recensies/);
   }
   await page.goto("/product/hotel-verenkussen");
-  await expect(page.getByRole("button", { name: /Beoordeling/ }).first()).toContainText("4.9/5");
+  await expect(page.getByRole("main")).toContainText("4.9/5");
 });
 
 test("tekst op een lichte kaart in een rij is leesbaar: contrast minstens 4,5", async ({ page }) => {

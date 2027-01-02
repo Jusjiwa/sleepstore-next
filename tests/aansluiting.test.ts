@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { DOORVERWIJZINGEN, doorverwijzingen } from "@/config/doorverwijzingen";
 import { fotoAdressen } from "@/config/fotoadressen";
-import { bouwWinkel } from "@/lib/catalog/winkel";
+import { WINKEL_FAMILIES } from "@/config/structure";
+import { bouwWinkel, productpagina } from "@/lib/catalog/winkel";
 import { MOMENTOPNAME, product } from "./hulp/producten";
 
 vi.mock("server-only", () => ({}));
@@ -71,9 +72,26 @@ describe("next.config", () => {
     expect(fotoAdressen("geen adres")).toHaveLength(2);
     expect(fotoAdressen(" https://winkel.example.test/wp/ ").at(-1)).toEqual({ protocol: "https", hostname: "winkel.example.test", port: "", pathname: "/wp/wp-content/uploads/**" });
   });
-  it("heeft de doorverwijzingen klaar maar nog uit", () => {
-    expect(doorverwijzingen()).toEqual([]);
-    expect(doorverwijzingen(true)).toBe(DOORVERWIJZINGEN);
+  it("heeft de doorverwijzingen aan, en geen enkele komt weer bij een oud adres uit", () => {
+    expect(doorverwijzingen()).toBe(DOORVERWIJZINGEN);
+    const past = (pad: string) => DOORVERWIJZINGEN.find((d) => new RegExp(`^${d.source.replace(/\/:\w+\*/g, "(/.*)?").replace(/:\w+/g, "[^/]+")}$`).test(pad));
+    expect(past("/c/hoeslakens/jersey-hoeslakens")?.destination).toBe("/hoeslakens?soort=jersey");
+    for (const d of DOORVERWIJZINGEN.filter((x) => !x.destination.includes(":"))) expect(past(d.destination.split(/[?#]/)[0]), d.source).toBeUndefined();
+  });
+  it("brengt elke oude productslug in één stap op de goede pagina met de goede kleur", () => {
+    const w = bouwWinkel(MOMENTOPNAME, { ontwerp: false });
+    for (const familie of WINKEL_FAMILIES) {
+      for (const lid of familie.members) {
+        const raak = productpagina(w, lid.slug);
+        if (!raak) continue;
+        const regel = DOORVERWIJZINGEN.find((d) => d.source === `/p/${lid.slug}`);
+        const [pad, vraag] = (regel?.destination ?? `/product/${lid.slug}`).split("?");
+        const kleur = new URLSearchParams(vraag).get("kleur") ?? undefined;
+        const eind = productpagina(w, pad.split("/")[2], kleur);
+        expect(eind?.soort, lid.slug).toBe("pagina");
+        if (eind?.soort === "pagina" && (regel || familie.kleurpagina === "eigen") && familie.members.length > 1) expect(eind.kleur?.slug, lid.slug).toBe(lid.slug);
+      }
+    }
   });
 });
 
