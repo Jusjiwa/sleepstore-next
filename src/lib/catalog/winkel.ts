@@ -321,7 +321,8 @@ export function mandregel(p: WinkelProduct, kleur?: string): CartLine | null {
   return v && opVoorraad(v) ? naarMandregel(p, v) : null;
 }
 
-function regelVan(p: WinkelProduct, v: WinkelVariant, qty: number): CartLine | null {
+/** De regel voor de winkelmand, ook van een variant die nu uitverkocht is. null: bestaat niet in WooCommerce. */
+export function regelVan(p: WinkelProduct, v: WinkelVariant, qty = 1): CartLine | null {
   if (v.productId === null || v.variationId === null) return null;
   const kleur = p.kleuren.find((k) => k.naam === v.kleur);
   return { productId: v.productId, variationId: v.variationId, qty, name: p.naam, variant: keuzeTekst(v), image: (kleur?.beeld ?? p.beeld)?.src ?? null, priceCents: v.prijsUsdCents, href: variantHref(p, v) };

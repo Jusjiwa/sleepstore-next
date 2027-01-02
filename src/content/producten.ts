@@ -3,6 +3,7 @@
 // Wat Paper niet heeft en wij zelf schreven staat op bron "eigen", met alleen feiten uit het SEO document en de winkel.
 // Het blok met punten op de foto ("kijkje in het kussen") en de video's staan in src/config/extras.ts.
 
+import { SITE } from "@/config/site";
 import { bestandsnaam } from "@/lib/catalog/fotos";
 import type { Foto, WinkelProduct } from "@/lib/catalog/winkel";
 
@@ -471,7 +472,7 @@ export const PRODUCTTEKSTEN: Record<string, Producttekst | undefined> = {
   "gift-voucher": {
     bron: "paper",
     punten: [{ icoon: "gift", tekst: "Echte kaart om te geven" }, { icoon: "banknote", tekst: "Kies $50, $100 of $150" }, { icoon: "calendar-check", tekst: "Geldig tot 1 januari 2028" }],
-    specificaties: [["Soort", "Fysieke cadeaukaart"], ["Waarde", "$50, $100 of $150"], ["Ophalen", "Hermitage Mall, Unit 54"]],
+    specificaties: [["Soort", "Fysieke cadeaukaart"], ["Waarde", "$50, $100 of $150"], ["Ophalen", SITE.address.line1]],
     bekijkOok: [],
   },
 };
@@ -526,7 +527,6 @@ export const KUSSENKAARTEN: Record<string, { kort: string; punten: [string, stri
     scores: [score("Stevigheid", 7, "Stevig"), score("Hoogte", 6, "Halfhoog"), score("Verkoeling", 3, "Neutraal"), score("Ventilatie", 4, "Gemiddeld")],
   },
 };
-export const KUSSENKAART_KNOP = "Bekijk kussen";
 
 /** Keuzehulp op de categoriepagina Lakensets (Paper). */
 export const LAKENSET_KEUZEHULP = {

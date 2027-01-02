@@ -76,9 +76,6 @@ export function formatUsd(cents: number, exact = false): string {
 export const formatSrd = (srd: number) => `SRD ${group(srd, ".")}`;
 export const formatEur = (eur: number) => `€${group(eur, ".")}`;
 
-/** "$149 · SRD 5.811": de dollarprijs met het SRD bedrag erachter (één keer omgerekend vanaf dit USD bedrag). */
-export const formatUsdSrd = (cents: number, exact = false) => `${formatUsd(cents, exact)} · ${formatSrd(usdCentsToSrd(cents))}`;
-
 /** Alle drie de bedragen voor één definitief USD totaal. */
 export const allCurrencies = (usdCents: number, rates?: Rates) => ({ usdCents, srd: usdCentsToSrd(usdCents, rates), eur: usdCentsToEur(usdCents, rates) });
 
@@ -93,9 +90,6 @@ export const srdGetal = (srd: number): string => group(srd, ".");
 /** Kaart, slider en overzicht: alleen het SRD bedrag, "3.471". */
 export const bedragKaart = (cents: number, rates?: Rates): string => srdGetal(usdCentsToSrd(cents, rates));
 
-/** Productpagina: het SRD bedrag groot met de dollarprijs klein ernaast. */
-export const bedragProduct = (cents: number, rates?: Rates): { srd: string; usd: string } => ({ srd: bedragKaart(cents, rates), usd: dollars(cents) });
-
 /** Winkelmand, afrekenen en lopende tekst: "SRD 3.471 ($89)". */
 export const bedragMand = (cents: number, rates?: Rates): string => Object.values(bedragDelen(cents, rates)).join(" ");
 
@@ -104,8 +98,3 @@ export const bedragDelen = (cents: number, rates?: Rates): { srd: string; usd: s
 
 /** In het aantalvakje bij kussens: "Bespaar SRD 468 (10%)". null als er geen korting is. */
 export const bespaarTekst = (bespaarCents: number, procent: number, rates?: Rates): string | null => (bespaarCents > 0 && procent > 0 ? `Bespaar ${formatSrd(usdCentsToSrd(bespaarCents, rates))} (${procent}%)` : null);
-
-/** Totaal van een bestelling: eerst alle dollars optellen, daarna één keer omrekenen. Nooit afgeronde SRD regels optellen. */
-export function totaal(regels: { priceCents: number; qty: number }[], bezorgkostenCents = 0, rates?: Rates) {
-  return allCurrencies(regels.reduce((n, r) => n + r.priceCents * r.qty, bezorgkostenCents), rates);
-}

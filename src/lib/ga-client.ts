@@ -35,12 +35,6 @@ export function setAnalytics(gaId: string, mag: boolean) {
   return !uit;
 }
 
-/** Direct vóór het doorsturen naar de betaalpagina: de schakelaar moet om zijn voordat de URL verandert. */
-export function pauseAnalytics() {
-  uit = true;
-  setOff(true);
-}
-
 /** Een gebeurtenis naar Google Analytics, bijvoorbeeld add_to_cart. Doet niets zolang Google Analytics uitstaat. */
 export function gaEvent(name: string, params: Record<string, unknown>) {
   if (window.gtag) window.gtag("event", name, params);

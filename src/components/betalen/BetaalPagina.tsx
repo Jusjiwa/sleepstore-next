@@ -5,6 +5,7 @@ import { useState } from "react";
 import { dayLabel, type Currency, type CustomerPaymentView, type PayerPaymentView, type PaymentPage, type PayerPage, type RestoreResponse } from "@/lib/payment";
 import type { Bestelregel } from "@/lib/view/bestelregels";
 import type { BewijsStand } from "@/lib/view/bewijs";
+import { postJson } from "@/lib/verzoek";
 import { useInlogVenster } from "../afrekenen/useInlogVenster";
 import { BetaalpaginaAnder, BetalingOntvangen, Betaalscherm, NietTeBetalen } from "./Betaalscherm";
 import { useBewijs } from "./useBewijs";
@@ -26,12 +27,14 @@ export function BetaalPagina({ view: vanServer, access, currency, signedIn, rege
   const { openInloggen, venster } = useInlogVenster();
   const ontvangst = view.fulfilment === "delivery" ? "bezorgen" : "ophalen";
   const upload = uploadVan(bewijs, view);
+  // De voorbeeldbestelling hoort bij wie er is ingelogd. Een oudere winkel zegt niet of er een account bij hoort.
+  const bijAccount = demo ? signedIn : (view.account ?? signedIn);
 
   if (view.state === "paid") return <BetalingOntvangen nummer={view.number} ontvangst={ontvangst} demo={demo} />;
 
   if (view.state !== "open") {
     const haalTerug = async () => {
-      const r = (await fetch("/api/betaling/terughalen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ access }) })
+      const r = (await postJson("/api/betaling/terughalen", { access })
         .then((a) => a.json())
         .catch(() => null)) as RestoreResponse | null;
       if (r?.ok) {
@@ -68,8 +71,10 @@ export function BetaalPagina({ view: vanServer, access, currency, signedIn, rege
         stand={bewijs.stand}
         upload={upload}
         betaalPad={view.payerPath}
-        punten={view.points}
-        ingelogd={signedIn}
+        // Ingelogd, maar de bestelling hoort niet bij een account: dan is er niets te beloven.
+        punten={signedIn && !bijAccount ? 0 : view.points}
+        kortingCents={view.spent?.discountCents}
+        bijAccount={bijAccount}
         onAccount={openInloggen}
         melding={view.restoring ? "Je bestelling is terug. Hij is weer actief zodra je betaalbewijs binnen is." : undefined}
         demo={demo}

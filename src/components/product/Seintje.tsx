@@ -7,6 +7,13 @@ import { FoutIcon, GeluktIcon } from "../Icons";
 import { TelefoonVeld } from "../ui/TelefoonVeld";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
 
+/** "+597 8123456" in landcode en nummer; zonder landcode is het een Surinaams nummer. */
+const splits = (nummer: string) => {
+  const [, code, rest] = /^(\+\d+) (.*)$/.exec(nummer) ?? [];
+  return code ? { code, rest } : { code: undefined, rest: nummer };
+};
+const heel = (nummer: string) => (nummer && !nummer.startsWith("+") ? `+597 ${nummer}` : nummer);
+
 export type SeintjeUitslag = "gelukt" | "nummer" | "verbinding";
 
 export function Seintje({
@@ -18,13 +25,22 @@ export function Seintje({
   /** "dit kussen", "deze kleur", "deze maat" of "dit product". */
   wat: string;
   onVerstuur: (nummer: string) => Promise<SeintjeUitslag>;
-  /** Van wie ingelogd is, zonder landcode. */
+  /** Van wie ingelogd is. Mag later binnenkomen: het vult alleen een leeg veld. */
   beginNummer?: string;
   /** Alleen voor de controlepagina: meteen in deze toestand. */
   begin?: SeintjeUitslag;
 }) {
   const id = useId();
-  const [nummer, setNummer] = useState(beginNummer ? `+597 ${beginNummer}` : "");
+  const [nummer, setNummer] = useState(heel(beginNummer));
+  const [bekend, setBekend] = useState(beginNummer);
+  const [versie, setVersie] = useState(0);
+  if (beginNummer !== bekend) {
+    setBekend(beginNummer);
+    if (!nummer) {
+      setNummer(heel(beginNummer));
+      setVersie(versie + 1);
+    }
+  }
   const [uitslag, setUitslag] = useState<SeintjeUitslag | undefined>(begin);
   const [bezig, setBezig] = useState(false);
 
@@ -39,8 +55,10 @@ export function Seintje({
     setBezig(false);
   };
 
+  const begint = splits(bekend);
   return (
-    <div className="grid gap-3">
+    // Met data-hj-suppress: een opname van Hotjar mag het nummer nooit laten zien.
+    <div data-hj-suppress="" className="grid gap-3">
       <VoorraadRegel voorraad="uitverkocht" />
       {uitslag === "gelukt" ? (
         <p role="status" className="letter-knop flex gap-2">
@@ -51,9 +69,11 @@ export function Seintje({
         <form onSubmit={verstuur} noValidate className="grid gap-3">
           <p className="text-knop font-medium text-muted">Laat je WhatsApp nummer achter. Je krijgt één bericht zodra {wat} weer op voorraad is.</p>
           <TelefoonVeld
+            key={versie}
             id={id}
             label="WhatsApp nummer"
-            beginNummer={beginNummer}
+            beginCode={begint.code}
+            beginNummer={begint.rest}
             fout={uitslag === "nummer" ? "Vul een geldig WhatsApp nummer in." : undefined}
             onWaarde={(n) => {
               setNummer(n);

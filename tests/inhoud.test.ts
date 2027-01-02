@@ -5,7 +5,6 @@ import { CATEGORIETEKSTEN } from "@/content/categorieen";
 import * as contact from "@/content/contact";
 import { blokfoto, KUSSENKAARTEN, LAKENSET_KEUZEHULP, PRODUCTTEKSTEN, type Blokbeeld } from "@/content/producten";
 import { PRODUCTVRAGEN } from "@/content/productvragen";
-import * as uitverkocht from "@/content/uitverkocht";
 import { homepageVragen, vasteVragen, vragenBijCategorie, vragenBijProduct, vragenpagina } from "@/content/vragen";
 import { PRIVACYBELEID } from "@/content/privacybeleid";
 import { voorwaarden } from "@/content/voorwaarden";
@@ -25,9 +24,9 @@ function teksten(x: unknown): string[] {
   return [];
 }
 const alles = [
-  ...teksten([CATEGORIETEKSTEN, PRODUCTTEKSTEN, PRODUCTVRAGEN, KUSSENKAARTEN, LAKENSET_KEUZEHULP, contact, uitverkocht, PAGINAS]),
+  ...teksten([CATEGORIETEKSTEN, PRODUCTTEKSTEN, PRODUCTVRAGEN, KUSSENKAARTEN, LAKENSET_KEUZEHULP, contact, PAGINAS]),
   ...teksten(CATEGORIEEN.map((c) => categorieSeo(c.slug))),
-  ...teksten([homepageVragen(), vragenpagina(), voorwaarden(), uitverkocht.seintje("kussen")]),
+  ...teksten([homepageVragen(), vragenpagina(), voorwaarden()]),
   ...teksten(WINKEL_FAMILIES.map((f) => [f.title, f.tagline, f.highlights])),
   ...teksten(demo.map((p) => [p.specificaties, p.kleuren.map((k) => k.naam)])),
 ].filter((t) => !/^(\/|https?:|tel:|mailto:)/.test(t));

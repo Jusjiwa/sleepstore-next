@@ -1,4 +1,4 @@
-// Gedeeld door de tests van het afrekenen en het betaalscherm.
+// Gedeeld door de tests van het afrekenen, het betaalscherm, het account en de productpagina.
 import { expect, type Page } from "@playwright/test";
 
 export const KUSSEN = { productId: 23160, variationId: 23192, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 4800, href: "/" };
@@ -24,6 +24,14 @@ export async function vulIn(page: Page) {
 }
 export const bestelknop = (page: Page) => page.locator("main form button[type=submit]");
 export const melding = (page: Page) => page.locator("main form").getByRole("alert").last();
+
+/** Met de code van de demo. */
+export const inloggen = async (plek: Pick<Page, "getByLabel" | "getByRole">, nummer = "8123456") => {
+  await plek.getByLabel("WhatsApp nummer", { exact: true }).fill(nummer);
+  await plek.getByRole("button", { name: "Stuur code via WhatsApp" }).click();
+  await plek.getByLabel("Code", { exact: true }).fill("123456");
+  await plek.getByRole("button", { name: "Inloggen", exact: true }).click();
+};
 
 /** Echte bestanden, in de browser gemaakt. `vol` is ruis en dus groot. */
 export async function foto(page: Page, type: "image/jpeg" | "image/png", breed: number, hoog: number, vol = false) {

@@ -1,7 +1,7 @@
 // De omzetting van de catalogus naar productpagina en categoriepagina, op de echte gegevens van de winkel.
 import { describe, expect, it } from "vitest";
 import { CATEGORIEEN } from "@/config/categorieen";
-import { bouwWinkel, naarMandregel, paginaSlugs, productpagina, variantHref, variantUitAdres } from "@/lib/catalog/winkel";
+import { bouwWinkel, regelVan, paginaSlugs, productpagina, variantHref, variantUitAdres } from "@/lib/catalog/winkel";
 import { filters, kopfoto, vergelijking } from "@/lib/view/categorie";
 import { begin, gekozen, leesAdres, maakAdres } from "@/lib/view/koop";
 import { bekijkOok, bovenkant, koopProduct, specificatiesVan, type Pagina } from "@/lib/view/koopproduct";
@@ -20,7 +20,7 @@ describe.each(paginas.map((p) => [p.canoniek, p] as const))("%s", (_, pagina) =>
       expect(gekozen(varianten, keuze), v.href).toBe(v);
       if (/maat|aantal|vulling|waarde/.test(search)) expect(variantUitAdres(pagina.product, Object.fromEntries(new URLSearchParams(search)), bron.kleur)).toBe(bron);
       expect(new URL(maakAdres(groepen, varianten, keuze, { pathname, search: "" }), "https://x.test").searchParams.get("maat")).toBe(new URLSearchParams(search).get("maat"));
-      expect(v.regel).toEqual(naarMandregel(pagina.product, bron));
+      expect(v.regel).toEqual(regelVan(pagina.product, bron));
     }
   });
   it("heeft drie punten, een foto en andere producten eronder", () => {

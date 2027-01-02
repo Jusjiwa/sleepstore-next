@@ -3,6 +3,7 @@
 // wel of geen knop) komt binnen als prop; zie docs/contracts/betaalbewijs.md.
 import { useState, type ReactNode } from "react";
 import { SITE, whatsappHelpUrl } from "@/config/site";
+import { PUNTEN } from "@/lib/checkout-schema";
 import type { Transfer } from "@/lib/payment";
 import type { BewijsStand } from "@/lib/view/bewijs";
 import { LINKS } from "@/lib/view/links";
@@ -36,16 +37,16 @@ const Stap = ({ kop, id, children }: { kop: string; id?: string; children: React
 );
 
 /** Onder het betaalbewijs. Zonder account een uitnodiging, met account alleen wat er onderweg is. */
-export function AccountBlok({ punten, ingelogd, onAccount }: { punten: number; ingelogd: boolean; onAccount?: () => void }) {
+export function AccountBlok({ punten, bijAccount, onAccount }: { punten: number; /** De bestelling hoort bij een account. */ bijAccount: boolean; onAccount?: () => void }) {
   if (punten <= 0) return null;
   const aantal = <b className="font-bold">{punten} punten</b>;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-sand p-4 md:flex-nowrap">
       <p className="letter-knop flex min-w-0 flex-1 basis-full items-center gap-3 font-medium! md:basis-auto">
         <VarkenRondje className="size-7" />
-        {ingelogd ? <span>{aantal} onderweg, te gebruiken 14 dagen na je betaling.</span> : <span>Maak een account en krijg alsnog {aantal} voor deze bestelling</span>}
+        {bijAccount ? <span>{aantal} onderweg, te gebruiken {PUNTEN.wachtDagen} dagen na je betaling.</span> : <span>Maak een account en krijg alsnog {aantal} voor deze bestelling</span>}
       </p>
-      {!ingelogd && (
+      {!bijAccount && (
         <Knop soort="tweede" onClick={onAccount} className="shrink-0 bg-transparent">
           Account maken
         </Knop>
@@ -54,11 +55,10 @@ export function AccountBlok({ punten, ingelogd, onAccount }: { punten: number; i
   );
 }
 
-const WINKEL = `${SITE.address.line1} (boven de DA), Paramaribo`;
 /** Hoe de klant zijn bestelling krijgt, na de betaling. */
 const ontvangstTekst = (ontvangst: Ontvangst, betaald: boolean) =>
   ontvangst === "ophalen"
-    ? `${betaald ? "Je bestelling ligt" : "Na ontvangst van je betaling ligt je bestelling"} voor je klaar in ${WINKEL}. ${SITE.hours}.`
+    ? `${betaald ? "Je bestelling ligt" : "Na ontvangst van je betaling ligt je bestelling"} voor je klaar in ${SITE.adres.stad}. ${SITE.hours}.`
     : `${betaald ? "We bezorgen je bestelling" : "Na ontvangst van je betaling bezorgen we je bestelling"} op zaterdag op het opgegeven adres in Paramaribo.`;
 const Contact = ({ voor }: { voor: string }) => (
   <p className="letter-tekst">
@@ -99,7 +99,8 @@ export function Betaalscherm({
   upload,
   betaalPad,
   punten,
-  ingelogd = false,
+  kortingCents,
+  bijAccount = false,
   onAccount,
   melding,
   demo,
@@ -121,7 +122,9 @@ export function Betaalscherm({
   betaalPad: string | null;
   /** Spaarpunten van deze bestelling; 0: geen blok. */
   punten: number;
-  ingelogd?: boolean;
+  /** Korting met spaarpunten. Zit al in de regels en het totaal. */
+  kortingCents?: number;
+  bijAccount?: boolean;
   onAccount?: () => void;
   /** Boven de stappen, bijvoorbeeld na het terughalen. */
   melding?: string;
@@ -153,13 +156,13 @@ export function Betaalscherm({
         <Stap id="betaalbewijs" kop="2. Stuur je betaalbewijs">
           {upload && <BetaalbewijsUpload stand={stand} {...upload} />}
           <div className="mt-2">
-            <AccountBlok punten={punten} ingelogd={ingelogd} onAccount={onAccount} />
+            <AccountBlok punten={punten} bijAccount={bijAccount} onAccount={onAccount} />
           </div>
         </Stap>
         <Stap kop="3. Wij bevestigen je bestelling">
           <p className="letter-tekst text-muted">{ontvangstTekst(ontvangst, false)}</p>
         </Stap>
-        <Besteloverzicht regels={regels} ontvangst={ontvangst} ontvangstCents={ontvangstCents} totaal={bedragen} reken={alsTotaal(bedragen)} />
+        <Besteloverzicht regels={regels} ontvangst={ontvangst} ontvangstCents={ontvangstCents} kortingCents={kortingCents} kortingVerwerkt totaal={bedragen} reken={alsTotaal(bedragen)} />
         <TekstLink href={LINKS.home} className="letter-knop mx-auto inline-flex min-h-11 items-center">
           Terug naar de homepage
         </TekstLink>

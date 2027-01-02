@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RATES, allCurrencies, centsToDecimalString, formatEur, formatSrd, formatUsd, formatUsdSrd, parseRates, parseUsdToCents, setRates, usdCentsToEur, usdCentsToSrd } from "@/lib/money";
+import { RATES, allCurrencies, bedragMand, centsToDecimalString, formatEur, formatSrd, formatUsd, parseRates, parseUsdToCents, setRates, usdCentsToEur, usdCentsToSrd } from "@/lib/money";
 
 /**
  * Referentie: PHP round($usd * $koers, 0) zoals de Piralco plugin het doet, nagebootst met floats.
@@ -80,14 +80,14 @@ describe("koersen uit de winkel", () => {
   it("de interface gebruikt de koers die de winkel opgeeft, tot hij weer wordt gezet", () => {
     try {
       setRates({ srdPerUsd: 40, eurPerUsd: 0.9 });
-      expect(formatUsdSrd(12900)).toBe("$129 · SRD 5.160");
+      expect(bedragMand(12900)).toBe("SRD 5.160 ($129)");
       expect(allCurrencies(10000)).toEqual({ usdCents: 10000, srd: 4000, eur: 90 });
       // Een uitdrukkelijk meegegeven koers gaat voor (afrekenen, betaalpagina).
       expect(allCurrencies(10000, RATES)).toEqual({ usdCents: 10000, srd: 3900, eur: 92 });
     } finally {
       setRates(RATES);
     }
-    expect(formatUsdSrd(12900)).toBe("$129 · SRD 5.031");
+    expect(bedragMand(12900)).toBe("SRD 5.031 ($129)");
   });
 
   it("leest alleen koersen die kloppen: een getal, binnen bereik, hooguit twee decimalen", () => {

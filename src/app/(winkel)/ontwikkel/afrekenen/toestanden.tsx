@@ -30,7 +30,7 @@ export function AfrekenVoorbeeld({ ingelogd = false, preorder = false }: { ingel
   return (
     <>
       <Afrekenen
-        regels={preorder ? [{ ...REGELS[0], name: "OrthiFlex Pillow", variant: "", melding: "Nog niet op voorraad." }, REGELS[1]] : REGELS}
+        regels={preorder ? [{ ...REGELS[0], name: "OrthiFlex Pillow", variant: "", melding: "Nog niet op voorraad. Ophalen in de winkel." }, REGELS[1]] : REGELS}
         bezorgCents={1000}
         ingelogd={ingelogd}
         punten={ingelogd ? { usable: 147, cost: 100, value: 5 } : null}
@@ -81,7 +81,7 @@ export function UploadVoorbeeld({ begin }: { begin?: BewijsStand }) {
 
 export function BetaalVoorbeeld({ begin, ingelogd }: { begin?: BewijsStand; ingelogd?: boolean }) {
   const proef = useProefUpload(begin);
-  return <Betaalscherm nummer="12345" bedragen={TOTAAL} gegevens={GEGEVENS} beginMunt={begin ? "SRD" : null} ontvangst="ophalen" ontvangstCents={0} regels={REGELS} betaalPad="/betalen/voorbeeld" punten={124} ingelogd={ingelogd} onAccount={() => {}} {...proef} />;
+  return <Betaalscherm nummer="12345" bedragen={TOTAAL} gegevens={GEGEVENS} beginMunt={begin ? "SRD" : null} ontvangst="ophalen" ontvangstCents={0} regels={REGELS} betaalPad="/betalen/voorbeeld" punten={124} bijAccount={ingelogd} onAccount={() => {}} {...proef} />;
 }
 
 export function AnderVoorbeeld({ staat }: { staat: "open" | "betaald" | "vervallen" }) {

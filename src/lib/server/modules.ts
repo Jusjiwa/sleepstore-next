@@ -115,6 +115,8 @@ export interface PointsCoupon {
   status: "open" | "used" | "expired";
 }
 export interface PointsOverview extends PointsBalance {
+  /** Zoveel staat het saldo onder nul; total is dan 0 (getMyPoints). Nieuwe punten vullen dit eerst aan. */
+  deficit?: number;
   coupons: PointsCoupon[];
   history: { type: "earned" | "correction" | "redeemed" | "spent" | "returned" | "expired" | "manual"; points: number; order: string; date: number; availableAt: number }[];
 }

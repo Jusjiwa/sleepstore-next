@@ -89,7 +89,7 @@ describe("als bestellen niet lukt", () => {
     expect(mis({ code: "out_of_stock", fields: { lines: "9:9" } })).toEqual({ soort: "out_of_stock", tekst: "Tekst.", mand: true });
   });
   it("geeft het nieuwe bedrag en de punten door", () => {
-    expect(mis({ code: "price_changed", newTotalCents: 5 }).totaalCents).toBe(5);
+    expect(mis({ code: "price_changed", newTotalCents: 5, prices: { "7431:7434": 5 } })).toMatchObject({ totaalCents: 5, prijzen: { "7431:7434": 5 } });
     expect(mis({ code: "points_changed", newTotalCents: 5 })).toMatchObject({ punten: 0, totaalCents: 5 });
     expect(mis({ code: "points_changed", newTotalCents: 5, usePoints: 100 }).punten).toBe(100);
   });

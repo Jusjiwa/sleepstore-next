@@ -43,12 +43,12 @@ export function Winkelblok() {
             <ul className="mt-2 grid gap-3">
               <Regel teken={<PinIcon className="size-5" />}>
                 <a href={SITE.mapsUrl} className="streep relative after:absolute after:-inset-y-2.5 after:inset-x-0">
-                  Hermitage Mall, Unit 54 <span className="max-md:block">(boven de DA)</span>
+                  {SITE.address.line1} <span className="max-md:block">(boven de DA)</span>
                 </a>
               </Regel>
               <Regel teken={<ClockIcon className="size-5" />}>
-                <span className="md:hidden">Ma t/m za, 09:00 tot 21:00</span>
-                <span className="max-md:hidden">Maandag t/m zaterdag, 09:00 tot 21:00</span>
+                <span className="md:hidden">{SITE.uren.kort}</span>
+                <span className="max-md:hidden">{SITE.uren.lang}</span>
               </Regel>
             </ul>
           </div>

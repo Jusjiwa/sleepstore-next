@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { begin, gekozen, kies, laagste, leesAdres, maakAdres, optieUit, punten, seintjeOver, seintjeVoor, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import { spaarpunten } from "@/lib/checkout-schema";
+import { begin, gekozen, kies, laagste, leesAdres, maakAdres, optieUit, seintjeOver, seintjeVoor, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 
 const v = (kleur: string, maat: string, cents: number, voorraad: Variant["voorraad"] = "op-voorraad", id = cents): Variant => ({ productId: 1, variationId: id, keuzes: { Kleur: kleur, Maat: maat }, cents, voorraad, href: "/product/x", regel: null });
 const VARIANTEN = [v("Wit", "80", 1300), v("Wit", "180", 2500), v("Wit", "200", 2700, "uitverkocht"), v("Paars", "80", 1100, "uitverkocht", 5), v("Paars", "180", 2500, "uitverkocht", 6)];
@@ -40,7 +41,7 @@ describe("prijs", () => {
   });
   it("is bij een uitverkochte kleur de laagste prijs van die kleur", () => expect(laagste(VARIANTEN, { Kleur: "Paars" })).toBe(1100));
   it("bestaat niet voor een combinatie die er niet is", () => expect(laagste(VARIANTEN, { Kleur: "Groen" })).toBeNull());
-  it("geeft een punt per hele dollar", () => expect([punten(1300), punten(9999), punten(50)]).toEqual([13, 99, 0]));
+  it("geeft een punt per hele dollar", () => expect([spaarpunten(1300), spaarpunten(9999), spaarpunten(50)]).toEqual([13, 99, 0]));
 });
 
 describe("uitverkocht", () => {

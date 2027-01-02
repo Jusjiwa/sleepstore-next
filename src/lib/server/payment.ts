@@ -3,6 +3,7 @@
 import "server-only";
 import { z } from "zod";
 import { SITE } from "@/config/site";
+import { spaarpunten } from "@/lib/checkout-schema";
 import { centsToDecimalString, formatEur, formatSrd, formatUsd, parseUsdToCents } from "@/lib/money";
 import {
   DEMO_PAYMENTS,
@@ -115,7 +116,7 @@ function customerView(order: number, raw: unknown): CustomerPaymentView {
     soldOut: d.soldOut,
     restore: d.restore,
     restoring: d.restoring,
-    points: Math.floor(d.lines.reduce((s, l) => s + l.total, 0) / 100),
+    points: spaarpunten(d.lines.reduce((s, l) => s + l.total, 0)),
     spent: d.points ? { used: d.points.used, discountCents: d.points.discount } : null,
     ...(d.account === undefined ? {} : { account: d.account }),
     chosenCurrency: d.currency ?? null,

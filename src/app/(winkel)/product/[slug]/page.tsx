@@ -17,8 +17,9 @@ import { vragenBijProduct } from "@/content/vragen";
 import { winkel } from "@/lib/catalog";
 import { paginaSlugs, productpagina } from "@/lib/catalog/winkel";
 import { IS_DEMO } from "@/lib/flags";
-import { kruimelpad, kruimelsVoorPagina, kruimelsVoorProduct, metadataVan, productBlokken, productgegevens, productSeo } from "@/lib/seo";
+import { kruimelsVoorProduct, metadataVan, productBlokken, productSeo } from "@/lib/seo";
 import { bekijkOok, bovenkant, combineer, filmVan, kenmerkenVan, onderhoudVan, specificatiesVan, verhaalVan } from "@/lib/view/koopproduct";
+import { bezorgen } from "@/lib/server/winkelbedragen";
 import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
 
 /** Een onbekend adres wacht op de hele pagina, zodat het meteen een echte 404 is en niet eerst een 200. */
@@ -41,13 +42,13 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   // Een kleur die bij een ander product hoort. next.config.ts stuurt deze al door; dit is voor een nieuwe kleur.
   if (pagina.soort === "doorverwijzing") permanentRedirect(pagina.naar);
 
-  const { product: p, kleur, titel, canoniek } = pagina;
+  const { product: p, kleur } = pagina;
   const slug = kleur?.slug ?? p.slug;
   const tekst = PRODUCTTEKSTEN[p.sleutel];
   const extra = EXTRAS[slug] ?? EXTRAS[p.slug] ?? {};
   const boven = bovenkant(pagina);
   const voucher = p.categorie === "gift-vouchers";
-  const kruimels = voucher ? kruimelsVoorPagina(titel, canoniek) : kruimelsVoorProduct(pagina);
+  const kruimels = kruimelsVoorProduct(pagina);
 
   const specificaties = specificatiesVan(p);
   const onderhoud = onderhoudVan(p);
@@ -81,7 +82,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
 
   return (
     <>
-      <JsonLd blokken={voucher ? [productgegevens(pagina), kruimelpad(kruimels)] : productBlokken(pagina)} />
+      <JsonLd blokken={productBlokken(pagina)} />
       {/* data-productpagina: verbergt de regel met recensies en USP's onder de kop (globals.css). */}
       <div data-productpagina className="inhoud">
         <ProductBovenkant {...boven} metAdres kruimels={{ tussen: kruimels.slice(1, -1).map(({ naam, pad }) => ({ naam, href: pad })) }}>
@@ -108,7 +109,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       {verhaal.length > 0 && <Verhaalblok delen={verhaal} />}
       {recensieblok && <Recensieblok recensies={HOMEPAGE_RECENSIES} />}
       <Winkelblok />
-      <Vragenblok vragen={vragenBijProduct(p.sleutel)} />
+      <Vragenblok vragen={vragenBijProduct(p.sleutel, await bezorgen())} />
       <BekijkOok producten={bekijkOok(w, pagina)} />
     </>
   );

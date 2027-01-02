@@ -2,11 +2,10 @@
 // Het hele afrekenscherm, zonder server: wat de klant kiest gaat via onBestel naar buiten (components/afrekenen/Kassa.tsx).
 // Lukt het niet, dan geeft onBestel terug waarom en blijft alles wat is ingevuld staan.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { maxPoints, pointsDiscountCents, type PointsOffer } from "@/lib/checkout-schema";
+import { maxPoints, pointsDiscountCents, spaarpunten, type PointsOffer } from "@/lib/checkout-schema";
 import { lineKey } from "@/lib/cart";
 import { RATES, type Rates } from "@/lib/money";
 import { controleer, straatFout, veldFout, type Fouten, type Gegevens, type Tegenslag } from "@/lib/view/afrekenen";
-import { punten as gespaard } from "@/lib/view/koop";
 import { inMunt, inMunten, metKoers, type Munt } from "@/lib/view/munt";
 import type { Recensie } from "@/lib/view/types";
 import { RecensieScore } from "../blokken/RecensieScore";
@@ -132,11 +131,15 @@ export function Afrekenen({
   const inzet = ingelogd && punten ? Math.min(maxPoints(punten, regelsom), puntenTot) : 0;
   const puntenAan = gebruikt && inzet > 0;
   const korting = puntenAan && punten ? pointsDiscountCents(punten, inzet) : 0;
-  const ontvangstCents = ontvangst === "ophalen" ? 0 : (bezorgCents ?? 0);
   // Noemt de winkel een ander totaal, dan geldt dat tot de klant iets wijzigt aan wat hij bestelt.
-  const inhoud = JSON.stringify([regels.map((r) => [lineKey(r), r.qty, r.priceCents]), ontvangst, puntenAan ? inzet : 0]);
-  const berekend = regelsom - korting + ontvangstCents;
-  const totaalCents = tegen?.totaalCents !== undefined && tegen.bij === inhoud ? tegen.totaalCents : berekend;
+  const inhoudVan = (r: OverzichtRegel[], punten: number) => JSON.stringify([r.map((x) => [lineKey(x), x.qty, x.priceCents]), ontvangst, punten]);
+  const inhoud = inhoudVan(regels, puntenAan ? inzet : 0);
+  const tarief = ontvangst === "ophalen" ? 0 : (bezorgCents ?? 0);
+  const berekend = regelsom - korting + tarief;
+  const nieuw = tegen?.totaalCents !== undefined && tegen.bij === inhoud ? tegen : null;
+  const totaalCents = nieuw?.totaalCents ?? berekend;
+  // Kennen we de prijs van elke regel, dan zit een verschil in de bezorgkosten; anders in de producten.
+  const ontvangstCents = nieuw?.prijzen ? totaalCents - regelsom + korting : tarief;
   const producten = totaalCents - ontvangstCents + korting;
   // Eén dollartotaal, daarna pas één keer omrekenen naar elke munt.
   const totaal = inMunten(totaalCents, koers);
@@ -176,10 +179,10 @@ export function Afrekenen({
     e.preventDefault();
     // De ref telt meteen, ook bij twee klikken vóór de volgende weergave.
     if (onderweg.current || betaalwijze === "winkel") return;
-    const nieuw = controleer(gegevens, ontvangst === "bezorgen" ? adres.straat : null);
-    if (Object.keys(nieuw).length > 0) {
-      setTegen({ soort: "validation", tekst: "Controleer de gemarkeerde velden.", bij: inhoud, ...(tegen?.bij === inhoud ? { totaalCents: tegen.totaalCents } : {}) });
-      return toonFouten(nieuw);
+    const mis = controleer(gegevens, ontvangst === "bezorgen" ? adres.straat : null);
+    if (Object.keys(mis).length > 0) {
+      setTegen({ soort: "validation", tekst: "Controleer de gemarkeerde velden.", bij: inhoud, ...(nieuw && { totaalCents: nieuw.totaalCents, prijzen: nieuw.prijzen }) });
+      return toonFouten(mis);
     }
     setFouten({});
     naarFout.current = false;
@@ -191,15 +194,14 @@ export function Afrekenen({
     onderweg.current = false;
     setBezig(false);
     if (!uit) return setTegen(null);
-    let bij = inhoud;
     if (uit.punten !== undefined) {
       // De keuze gaat naar wat nu wel kan. Bestellen doet de klant zelf opnieuw.
       setPuntenTot(uit.punten);
       setGebruikt(uit.punten > 0);
-      bij = JSON.stringify([...JSON.parse(inhoud).slice(0, 2), uit.punten]);
     }
+    const bij = inhoudVan(regels.map((r) => ({ ...r, priceCents: uit.prijzen?.[lineKey(r)] ?? r.priceCents })), uit.punten ?? (puntenAan ? inzet : 0));
     // Is het gewijzigde bedrag zelf weer achterhaald of ging er daarna iets anders mis, dan blijft het laatste bedrag van de winkel staan.
-    setTegen({ ...uit, bij, ...(uit.totaalCents === undefined && totaalCents !== berekend ? { totaalCents } : {}) });
+    setTegen({ ...uit, bij, ...(uit.totaalCents === undefined && nieuw ? { totaalCents, prijzen: nieuw.prijzen } : {}) });
     if (uit.velden) toonFouten(uit.velden);
   };
 
@@ -231,7 +233,7 @@ export function Afrekenen({
       ))}
       {betaalwijze === "overboeken" && (
         <div className="mt-6 md:mt-8">
-          <Inlogbalk punten={gespaard(producten - korting)} ingelogd={ingelogd} onInloggen={onInloggen} />
+          <Inlogbalk punten={spaarpunten(producten - korting)} ingelogd={ingelogd} onInloggen={onInloggen} />
         </div>
       )}
       {/* Telefoon: overzicht, formulier, recensies. Desktop: formulier links, overzicht met recensies rechts. */}
@@ -296,7 +298,7 @@ export function Afrekenen({
                 </div>
               </Groep>
               <div className="grid gap-4">
-                {preorder?.let && <Blauwblok vet={preorder.let.vet}>{preorder.let.tekst}</Blauwblok>}
+                {preorder?.let && <Blauwblok vet={preorder.let.vet}>{preorder.let.tekst}{ontvangst === "ophalen" && " De andere artikelen liggen direct na je betaling klaar."}</Blauwblok>}
                 {tegen && (
                   <div role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
                     <FoutIcon className="mt-0.5 size-5 shrink-0" />
@@ -338,7 +340,9 @@ export function Afrekenen({
                     </>
                   )}
                 </Knop>
-                <p className="letter-klein text-balance text-center text-muted">Na deze knop zie je direct het rekeningnummer. Boek het bedrag meteen over: pas dan is je {preorder ? "pre-order" : "bestelling"} definitief.</p>
+                <p role="status" className="letter-klein min-h-[3lh] text-balance text-center text-muted md:min-h-[2lh]">
+                  {bezig ? "Je bestelling wordt verwerkt. Dit kan even duren, sluit deze pagina niet." : `Na deze knop zie je direct het rekeningnummer. Boek het bedrag meteen over: pas dan is je ${preorder ? "pre-order" : "bestelling"} definitief.`}
+                </p>
               </div>
             </>
           )}

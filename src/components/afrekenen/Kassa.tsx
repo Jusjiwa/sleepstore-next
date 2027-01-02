@@ -9,6 +9,7 @@ import type { CheckoutInfo, CheckoutRequestInput, CheckoutResponse } from "@/lib
 import { trackCommerce } from "@/lib/meta-client";
 import { betaaladres, tegenslag, type Tegenslag } from "@/lib/view/afrekenen";
 import { LINKS } from "@/lib/view/links";
+import { postJson } from "@/lib/verzoek";
 import type { Recensie } from "@/lib/view/types";
 import { Heading } from "../Heading";
 import { useMandinfo } from "../mand/useMandinfo";
@@ -22,8 +23,8 @@ const POGING = "ss_checkout_id_v1";
 const BEGONNEN = "ss_checkout_begonnen_v1";
 /** De server wijst een formulier af dat sneller is verstuurd (tegen robots). Is de klant sneller, dan wachten wij. Ruim boven de grens van 3 seconden: een klok in de browser loopt soms iets te vroeg af. */
 const MINSTENS_MS = 3_200;
-/** Iets langer dan de server zelf mag doen (60 seconden): eerder opgeven zegt niets over de bestelling. */
-const HOOGSTENS_MS = 65_000;
+/** Iets langer dan de server zelf mag doen (maxDuration in api/checkout, 180 seconden): eerder opgeven zegt niets over de bestelling. */
+const HOOGSTENS_MS = 185_000;
 const ONZEKER = "We weten niet zeker of je bestelling is aangekomen. Betaal nog niets. Druk opnieuw op de knop: je bestelling wordt nooit dubbel geplaatst.";
 
 // sessionStorage kan dicht staan (privévenster): dan werkt alles zonder onthouden.
@@ -82,6 +83,8 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   const { openInloggen, venster } = useInlogVenster();
   const poging = useRef("");
   const begonnen = useRef(0);
+  // Het eerste bewijs telt: na het inloggen komt er een nieuw, en dan lijkt het formulier nog maar net open.
+  const startToken = useRef(info.startToken);
   const gemeld = useRef("");
 
   const nieuwePoging = useCallback(() => {
@@ -116,8 +119,7 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   const bestel = async (b: Bestelling): Promise<Tegenslag | null> => {
     const wacht = MINSTENS_MS - (performance.now() - begonnen.current);
     if (wacht > 0) await new Promise((k) => setTimeout(k, wacht));
-    // offers staat nog niet in het schema van de server; die laat het veld nu weg (gemeld aan de Overseer).
-    const verzoek: CheckoutRequestInput & { offers?: true } = {
+    const verzoek: CheckoutRequestInput = {
       checkoutId: poging.current,
       lines: lines.map((l) => ({ productId: l.productId, variationId: l.variationId, qty: l.qty, ...(l.reco ? { reco: l.reco } : {}) })),
       customer: { firstName: b.gegevens.voornaam, lastName: b.gegevens.achternaam, phone: b.gegevens.telefoon, email: b.gegevens.email },
@@ -129,14 +131,15 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
       consent: "granted",
       sourceUrl: binnenkomst(),
       website: "",
+      startToken: startToken.current,
       elapsedMs: Math.max(0, Math.round(performance.now() - begonnen.current)),
-      ...(b.aanbiedingen ? { offers: true as const } : {}),
+      offers: b.aanbiedingen || undefined,
     };
     const stop = new AbortController();
     const klok = setTimeout(() => stop.abort(), HOOGSTENS_MS);
     let antwoord: CheckoutResponse;
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(verzoek), signal: stop.signal });
+      const r = await postJson("/api/checkout", verzoek, stop.signal);
       antwoord = (await r.json()) as CheckoutResponse;
       if (typeof antwoord?.ok !== "boolean") throw new Error("antwoord");
     } catch {
@@ -145,7 +148,12 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
     } finally {
       clearTimeout(klok);
     }
-    if (!antwoord.ok) return tegenslag(antwoord, lines);
+    if (!antwoord.ok) {
+      const t = tegenslag(antwoord, lines);
+      // Ook de regels zelf krijgen de prijs van nu, anders telt het overzicht niet op tot het nieuwe totaal.
+      if (t.prijzen) cart.reprice(t.prijzen);
+      return t;
+    }
     const adres = betaaladres(antwoord.redirect);
     if (!adres) return { soort: "geen_antwoord", tekst: ONZEKER };
     setKlaar(true);
@@ -176,7 +184,7 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   return (
     <>
       <Afrekenen
-        regels={lines.map((l) => (later.includes(l) ? { ...l, melding: "Nog niet op voorraad." } : l))}
+        regels={lines.map((l) => (later.includes(l) ? { ...l, melding: "Nog niet op voorraad. Ophalen in de winkel." } : l))}
         bezorgCents={info.deliveryCents}
         koers={info.rates}
         punten={info.points}

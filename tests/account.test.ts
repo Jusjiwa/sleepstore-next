@@ -108,8 +108,8 @@ describe("punten bij een bestelling", () => {
 
 describe("saldo en geschiedenis", () => {
   it("onder nul is er niets te gebruiken en staat het tekort apart", () => {
-    expect(puntenstand({ total: -11, available: 0, pending: 0 })).toEqual({ punten: 0, onderweg: 0, tekort: 11 });
-    expect(puntenstand({ total: 247, available: 147, pending: 100 }, 89)).toEqual({ punten: 147, onderweg: 189, tekort: 0 });
+    expect(puntenstand({ deficit: 11, available: 0, pending: 0 })).toEqual({ punten: 0, onderweg: 0, tekort: 11 });
+    expect(puntenstand({ available: 147, pending: 100 }, 89)).toEqual({ punten: 147, onderweg: 189, tekort: 0 });
   });
   it.each([
     [{ type: "earned", points: 147, order: "12345", availableAt: NU - DAG }, "Bestelling 12345", "147 punten erbij"],

@@ -1,5 +1,6 @@
 // Titel, omschrijving en vast adres per pagina. Teksten uit het SEO document; "eigen" staat erbij waar dat document niets
 // had. De titels zijn compleet: gebruik ze via metadataVan(), anders plakt de layout er nog een keer "| SleepStore" achter.
+import { SITE } from "@/config/site";
 import type { Metadata } from "next";
 import { CATEGORIEEN, categorie } from "@/config/categorieen";
 import type { CategorieSlug } from "@/config/structure";
@@ -24,15 +25,14 @@ export const PAGINAS = {
   },
   // Eigen teksten, met feiten uit Paper en de voorwaarden.
   vragen: { titel: "Veelgestelde vragen | SleepStore", omschrijving: "Antwoord op vragen over bestellen, betalen, ophalen, bezorgen, ruilen en maten bij SleepStore in Paramaribo.", pad: "/veelgestelde-vragen" },
-  contact: { titel: "Contact en openingstijden | SleepStore", omschrijving: "Bel 468 000, stuur een WhatsApp bericht of kom langs in Hermitage Mall, Unit 54, Paramaribo. Open van maandag t/m zaterdag, 09:00 tot 21:00.", pad: "/contact" },
-  voorwaarden: { titel: "Algemene voorwaarden | SleepStore", omschrijving: "De voorwaarden van SleepStore N.V. over bestellen, betalen, ophalen, bezorgen en terugbrengen binnen 3 dagen.", pad: "/algemene-voorwaarden" },
+  contact: { titel: "Contact en openingstijden | SleepStore", omschrijving: `Bel ${SITE.phone.display}, stuur een WhatsApp bericht of kom langs in ${SITE.address.line1}, Paramaribo. Open van maandag t/m zaterdag, ${SITE.uren.open}.`, pad: "/contact" },
+  voorwaarden: { titel: "Algemene voorwaarden | SleepStore", omschrijving: `De voorwaarden van ${SITE.legalName} over bestellen, betalen, ophalen, bezorgen en terugbrengen binnen ${SITE.retourDagen} dagen.`, pad: "/algemene-voorwaarden" },
   privacy: { titel: "Privacybeleid | SleepStore", omschrijving: "Welke gegevens SleepStore verzamelt, waarvoor we ze gebruiken, met wie we ze delen en welke rechten je hebt.", pad: "/privacybeleid" },
   recensies: { titel: "Recensies van klanten | SleepStore", omschrijving: "Lees wat klanten zeggen over SleepStore, onze winkel voor beddengoed in Hermitage Mall, Paramaribo.", pad: "/recensies" },
 } satisfies Record<string, PaginaSeo>;
 
 /** Categorieën zonder goedgekeurde tekst (eigen). */
 const CATEGORIE_EIGEN: Partial<Record<CategorieSlug, Omit<PaginaSeo, "pad">>> = {
-  "gift-vouchers": { titel: "Gift voucher kopen in Suriname | SleepStore", omschrijving: "Geef een heerlijke nachtrust cadeau. Een fysieke cadeaukaart van $50, $100 of $150, op te halen in Hermitage Mall, Paramaribo." },
   oplegmatrassen: { titel: "Oplegmatras kopen in Suriname | SleepStore", omschrijving: `Een extra laag op je matras voor meer comfort en een koeler bed. ${SLOTZIN}` },
   "bad-en-beauty": { titel: "Bad en beauty | SleepStore", omschrijving: `Zachte badjassen, satijnen beauty sets en handige vernevelaars. ${SLOTZIN}` },
 };

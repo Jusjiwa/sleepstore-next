@@ -38,7 +38,7 @@ export interface CardProduct {
   prijsSrd: number | null;
   /** null: er is nog geen foto. De kaart toont dan een gemarkeerd leeg vak. */
   beeld: Beeld | null;
-  /** "nalevering": te bestellen maar niet op voorraad. Daarvoor is geen regel getekend, dus de kaart zegt niets. */
+  /** "nalevering": te bestellen maar nog niet op voorraad. */
   voorraad: "op-voorraad" | "bijna-uitverkocht" | "uitverkocht" | "nalevering";
   kleuren: Kleur[];
   /**

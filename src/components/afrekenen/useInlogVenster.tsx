@@ -4,14 +4,9 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import type { LoginInput, LoginResult } from "@/lib/server/login";
+import { stuurStap } from "../account/sessie";
 
 const InlogVenster = dynamic(() => import("../account/Inloggen").then((m) => m.InlogVenster), { ssr: false });
-
-async function stap(input: LoginInput): Promise<LoginResult> {
-  const r = await fetch("/api/account/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  return { ...((await r.json()) as LoginResult), status: r.status } as LoginResult;
-}
 
 export function useInlogVenster(): { openInloggen: () => void; venster: ReactNode } {
   const router = useRouter();
@@ -20,7 +15,7 @@ export function useInlogVenster(): { openInloggen: () => void; venster: ReactNod
   const openInloggen = async () => {
     if (stand) return zetOpen(true);
     // Welke manieren er zijn. Komt er geen antwoord, dan begint het venster gewoon met WhatsApp.
-    const r = await Promise.race([stap({ step: "methods" }), new Promise<null>((k) => setTimeout(() => k(null), 2000))]).catch(() => null);
+    const r = await Promise.race([stuurStap({ step: "methods" }), new Promise<null>((k) => setTimeout(() => k(null), 2000))]);
     setStand(r?.ok && r.step === "methods" ? { open: true, wa: r.wa, landen: r.countries } : { open: true, wa: true });
   };
   const venster = stand && (
@@ -29,7 +24,7 @@ export function useInlogVenster(): { openInloggen: () => void; venster: ReactNod
       wa={stand.wa}
       landen={stand.landen}
       onSluit={() => zetOpen(false)}
-      onStap={stap}
+      onStap={stuurStap}
       onKlaar={() => {
         setStand(null);
         router.refresh();

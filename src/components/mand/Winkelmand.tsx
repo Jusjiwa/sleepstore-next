@@ -8,11 +8,12 @@ import { countItems, lineKey, MAX_QTY_PER_LINE, subtotalCents, type CartLine } f
 import { SITE } from "@/config/site";
 import { bedragDelen, bespaarTekst } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
-import { punten } from "@/lib/view/koop";
+import { spaarpunten as punten } from "@/lib/checkout-schema";
 import type { Mandinfo, RegelInfo } from "@/lib/view/mandinfo";
 import type { Reken } from "@/lib/view/munt";
 import type { CardProduct } from "@/lib/view/types";
 import { MandKnop } from "../blokken/MandKnop";
+import { VoorraadRegel } from "../blokken/Winkelkaart";
 import { Heading } from "../Heading";
 import { MinusIcon, PlusIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
@@ -55,6 +56,7 @@ function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInf
               {korting && <span className="rounded-full bg-soldout px-2 font-bold text-white">{korting}</span>}
             </p>
           )}
+          {info?.nalevering && <VoorraadRegel voorraad="nalevering" />}
         </div>
         <p className="mt-1.5 md:mt-0 md:text-right">
           <Muntprijs cents={regel.priceCents * regel.qty} />

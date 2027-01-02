@@ -3,35 +3,46 @@
 // bestelknop hoort (hulpblok, uitklappers) komt als children mee, zodat dat gewoon server-HTML blijft.
 // De pagina staat vooraf klaar met de standaardkeuze. In de browser komt daar de keuze uit het adres overheen, en elke
 // nieuwe keuze gaat terug het adres in: zo is precies deze kleur en maat te delen.
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CartLine } from "@/lib/cart";
 import { cart } from "@/lib/cart-store";
+import { voorraadHref, voorraadNu, type VoorraadAntwoord, type VoorraadRij } from "@/lib/catalog/voorraad";
 import { begin, gekozen, kies, laagste, leesAdres, maakAdres, type Keuze, type Variant } from "@/lib/view/koop";
 import type { FilmInGalerij, Foto } from "@/lib/view/types";
+import { postJson } from "@/lib/verzoek";
+import { wasIngelogd } from "../account/sessie";
+import { AdresLezer } from "../AdresLezer";
 import { ViewContent } from "../Tracking";
 import { Kruimelregel } from "../ui/Kruimelregel";
+import { eigenNummer } from "./acties";
 import { Galerij } from "./Galerij";
 import { Koopdeel, type KoopProduct } from "./Koopdeel";
 import type { SeintjeUitslag } from "./Seintje";
 
 /** Meldt het nummer aan bij de winkel. De tekst boven de knop is de toestemming, daarom gaat die altijd mee. */
 async function meldAan(phone: string, wat: { productId: number; variationId: number }): Promise<SeintjeUitslag> {
-  const antwoord = await fetch("/api/stock-alert", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, consent: true, ...wat }) });
+  const antwoord = await postJson("/api/stock-alert", { phone, consent: true, ...wat });
   return antwoord.ok ? "gelukt" : antwoord.status === 400 ? "nummer" : "verbinding";
 }
 
-/** Meldt elke verandering van het adres: terugknop, of een link naar dezelfde pagina met een andere kleur. */
-function AdresLezer({ onAdres }: { onAdres: () => void }) {
-  const pad = usePathname();
-  const vraag = useSearchParams().toString();
-  const lees = useEffectEvent(onAdres);
-  useEffect(() => lees(), [pad, vraag]);
-  return null;
+/** De voorraad van dit moment; de pagina zelf kan een paar minuten oud zijn. null: onbekend, dan blijft staan wat er stond. */
+function useVoorraadNu(varianten: Variant[], actief: boolean): Variant[] {
+  const [nu, setNu] = useState<VoorraadRij[] | null>(null);
+  const href = voorraadHref(varianten.flatMap((v) => v.productId ?? []));
+  useEffect(() => {
+    if (!actief || href.endsWith("=")) return;
+    const stop = new AbortController();
+    fetch(href, { signal: stop.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<VoorraadAntwoord>) : null))
+      .then((r) => r?.ok && setNu(r.products))
+      .catch(() => {});
+    return () => stop.abort();
+  }, [href, actief]);
+  return useMemo(() => (nu ? varianten.map((v) => (v.productId === null ? v : { ...v, voorraad: voorraadNu({ ...v, productId: v.productId }, nu) })) : varianten), [varianten, nu]);
 }
 
 export function ProductBovenkant({
-  product,
+  product: gebouwd,
   fotos,
   fotosPerKleur,
   film,
@@ -68,7 +79,9 @@ export function ProductBovenkant({
   balk?: boolean;
   children?: ReactNode;
 }) {
-  const { groepen, varianten } = product;
+  const varianten = useVoorraadNu(gebouwd.varianten, metAdres);
+  const product = { ...gebouwd, varianten };
+  const { groepen } = gebouwd;
   const [keuze, setKeuze] = useState(() => begin(groepen, varianten, voorkeur));
   const [bekeken, setBekeken] = useState<{ productId: number; name: string; priceCents: number } | null>(null);
   const vak = useRef<HTMLDivElement>(null);
@@ -111,19 +124,28 @@ export function ProductBovenkant({
   // De kleur bepaalt de foto, ook als de maat nog niet gekozen is.
   const nu: Variant | undefined = gekozen(varianten, keuze) ?? varianten.find((v) => Object.entries(keuze).every(([g, w]) => v.keuzes[g] === w));
   const naam = nu?.naam ?? product.naam;
+
+  // Staat het seintje er, dan alvast het nummer van wie is ingelogd. Alleen als hij niet net zelf aan het typen is.
+  const [nummer, setNummer] = useState(beginNummer);
+  const op = varianten.filter((v) => Object.entries(keuze).every(([g, w]) => v.keuzes[g] === w)).every((v) => v.voorraad === "uitverkocht");
+  const haalNummer = metAdres && op && nummer === undefined;
+  useEffect(() => {
+    if (!haalNummer || !wasIngelogd()) return;
+    let weg = false;
+    eigenNummer()
+      .then((n) => !weg && !(document.activeElement instanceof HTMLInputElement) && setNummer(n))
+      .catch(() => {});
+    return () => void (weg = true);
+  }, [haalNummer]);
   return (
     <>
       {kruimels && <Kruimelregel tussen={kruimels.tussen} pagina={naam} />}
-      {metAdres && (
-        <Suspense fallback={null}>
-          <AdresLezer onAdres={lees} />
-        </Suspense>
-      )}
+      {metAdres && <AdresLezer onAdres={lees} />}
       {bekeken && <ViewContent {...bekeken} />}
       <div ref={vak} className={`grid grid-cols-1 gap-4 kop:grid-cols-[minmax(0,758fr)_minmax(22rem,426fr)] kop:items-start kop:gap-14 ${kruimels ? "md:pt-4" : ""}`}>
         <Galerij fotos={fotosPerKleur?.[keuze.Kleur] ?? fotos} titel={naam} film={film} voorop={fotosPerKleur ? undefined : nu?.foto} alles={alleFotos} vierkant={vierkant} />
         <div className="min-w-0">
-          <Koopdeel product={product} keuze={keuze} onKeuze={(groep, waarde) => zet(kies(groepen, varianten, keuze, groep, waarde))} onBestel={(regel: CartLine) => cart.add([regel])} onSeintje={meldAan} ingelogd={ingelogd} beginNummer={beginNummer} balk={balk} />
+          <Koopdeel product={product} keuze={keuze} onKeuze={(groep, waarde) => zet(kies(groepen, varianten, keuze, groep, waarde))} onBestel={(regel: CartLine) => cart.add([regel])} onSeintje={meldAan} ingelogd={ingelogd} beginNummer={nummer} balk={balk} />
           {children}
         </div>
       </div>

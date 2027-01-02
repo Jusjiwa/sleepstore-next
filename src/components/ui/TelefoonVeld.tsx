@@ -1,9 +1,37 @@
 "use client";
-// Telefoonnummer met landcode. De landen en de regels voor het hele nummer zijn die van het bestaande PhoneField.
-import { useState } from "react";
+// Telefoonnummer met landcode. De keuzelijst is een gewone <select>: op een telefoon opent die de vertrouwde lijst van het toestel
+// zelf. De vlaggen komen uit country-flag-icons (echte vlaggen als SVG; emoji-vlaggen tonen op Windows niet).
+import { AW, BE, BR, CW, GF, GY, NL, SR, US } from "country-flag-icons/react/3x2";
+import { useState, type ComponentType } from "react";
 import { ChevronIcon } from "../Icons";
-import { DIAL_CODES, fullPhone } from "../PhoneField";
 import { VeldOmslag, veldAria, type VeldBasis } from "./Velden";
+
+type Flag = ComponentType<{ className?: string; title?: string }>;
+/** Suriname eerst, daarna de landen waar klanten en familie het vaakst een nummer hebben. */
+export const DIAL_CODES: { code: string; name: string; Flag: Flag }[] = [
+  { code: "+597", name: "Suriname", Flag: SR },
+  { code: "+31", name: "Nederland", Flag: NL },
+  { code: "+592", name: "Guyana", Flag: GY },
+  { code: "+594", name: "Frans-Guyana", Flag: GF },
+  { code: "+55", name: "Brazilië", Flag: BR },
+  { code: "+599", name: "Curaçao", Flag: CW },
+  { code: "+297", name: "Aruba", Flag: AW },
+  { code: "+32", name: "België", Flag: BE },
+  { code: "+1", name: "Verenigde Staten", Flag: US },
+];
+
+/**
+ * Het volledige nummer zoals het formulier het verstuurt. Typt of plakt iemand zelf een nummer met landcode ("+31 6…"
+ * of "0031 6…"), dan geldt dat. Anders: de gekozen landcode plus het nummer, zonder de nul waarmee een nummer in
+ * bijvoorbeeld Nederland begint. Leeg blijft leeg, zodat het formulier om een nummer kan vragen.
+ */
+export function fullPhone(code: string, local: string): string {
+  const typed = local.trim();
+  if (!typed) return "";
+  if (typed.startsWith("+")) return typed;
+  if (typed.startsWith("00")) return `+${typed.slice(2)}`;
+  return `${code} ${typed.replace(/^0+/, "")}`;
+}
 
 export function TelefoonVeld({
   id,

@@ -42,6 +42,8 @@ export interface Tegenslag {
   velden?: Fouten;
   /** Het nieuwe totaal in dollarcenten. De klant drukt zelf opnieuw op bestellen. */
   totaalCents?: number;
+  /** De prijs per stuk van nu, per regel (lineKey). */
+  prijzen?: Record<string, number>;
   /** Hoeveel punten er nu nog kunnen; 0 is geen. */
   punten?: number;
   /** Het ligt aan iets in de mand: bied aan om die te wijzigen. */
@@ -68,6 +70,7 @@ export function tegenslag(r: Extract<CheckoutResponse, { ok: false }>, regels: {
     tekst: r.code === "out_of_stock" && regel ? `${regel.name} is niet (genoeg) op voorraad. Pas je winkelmand aan.` : r.message,
     ...(Object.keys(velden).length ? { velden } : {}),
     ...(typeof r.newTotalCents === "number" ? { totaalCents: r.newTotalCents } : {}),
+    ...(r.prices ? { prijzen: r.prices } : {}),
     ...(r.code === "points_changed" ? { punten: r.usePoints ?? 0 } : {}),
     ...(wat ? { mand: true as const } : {}),
     ...(regel ? { regel: lineKey(regel) } : {}),

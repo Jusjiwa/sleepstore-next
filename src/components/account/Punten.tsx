@@ -1,6 +1,7 @@
 "use client";
 // De drie kaarten van de pagina Punten: saldo, codes voor in de winkel en geschiedenis.
 import { useEffect, useRef, useState } from "react";
+import { PUNTEN } from "@/lib/checkout-schema";
 import { formatSrd, srdGetal, usdCentsToSrd } from "@/lib/money";
 import { FoutIcon } from "../Icons";
 import { Heading } from "../Heading";
@@ -31,7 +32,7 @@ export interface PuntenKaartProps {
   onKlaar?: () => void;
 }
 
-export function PuntenKaart({ punten, onderweg, tekort = 0, gebruikt = false, perKeer = 100, korting = formatSrd(usdCentsToSrd(500)), onInwissel, onKlaar }: PuntenKaartProps) {
+export function PuntenKaart({ punten, onderweg, tekort = 0, gebruikt = false, perKeer = PUNTEN.kosten, korting = formatSrd(usdCentsToSrd(PUNTEN.waardeCents)), onInwissel, onKlaar }: PuntenKaartProps) {
   const [open, setOpen] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);

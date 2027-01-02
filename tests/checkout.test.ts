@@ -40,7 +40,8 @@ describe("afrekenen in demo", () => {
   it("weigert een ander bedrag dan de klant zag", async () => {
     const r = await processCheckout({ ...base, expectedTotalCents: 1 }, {}, deps);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.code).toBe("price_changed");
+    // Met de prijs van nu per regel, zodat niet alleen het totaal op het scherm verandert.
+    if (!r.ok) expect(r).toMatchObject({ code: "price_changed", prices: { [`${base.lines[0].productId}:${base.lines[0].variationId}`]: variation.priceCents } });
   });
   it("telt bezorgkosten op bij bezorgen", async () => {
     const r = await processCheckout({ ...base, fulfilment: { method: "delivery", street: "Kwattaweg 1" } }, {}, deps);

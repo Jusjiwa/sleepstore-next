@@ -79,9 +79,10 @@ describe("namen en indeling", () => {
 
   it("heeft elke familie in een bestaande categorie en geen sleutel dubbel", () => {
     const slugs = CATEGORIEEN.map((c) => c.slug);
-    for (const f of WINKEL_FAMILIES) expect(slugs).toContain(f.category);
+    // De gift voucher heeft geen categoriepagina: het menu gaat direct naar het product.
+    for (const f of WINKEL_FAMILIES.filter((x) => x.category !== "gift-vouchers")) expect(slugs).toContain(f.category);
     expect(new Set(WINKEL_FAMILIES.map((f) => f.slug)).size).toBe(WINKEL_FAMILIES.length);
-    for (const g of MENUGROEPEN) expect(CATEGORIEEN.some((c) => c.menu === g.id)).toBe(true);
+    for (const g of MENUGROEPEN) expect(g.id === "gift-vouchers" || CATEGORIEEN.some((c) => c.menu === g.id)).toBe(true);
   });
 
   it("gebruikt voor elk product de slug van de huidige winkel", () => {

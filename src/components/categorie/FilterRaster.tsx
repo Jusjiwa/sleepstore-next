@@ -1,11 +1,12 @@
 "use client";
 // Raster met filters, alleen voor Hoeslakens. Desktop: kolom links met maat voorop en een sorteerlijst. Telefoon: rij
 // knoppen per soort, en "Filters" en sorteren als blad van onderen. De keuze staat in het adres.
-// Gebruikt useSearchParams: zet er een Suspense omheen met <Raster> als fallback, dan blijft de pagina statisch.
-import { usePathname, useSearchParams } from "next/navigation";
-import { startTransition, useOptimistic, useState, type ReactNode } from "react";
+// Staat zonder keuze in de vooraf gebouwde pagina; wat er in het adres staat komt er in de browser bij. Zo wordt het raster nooit
+// vervangen en telt een tik op een mandje ook als de pagina net binnen is.
+import { useState, type ReactNode } from "react";
 import { leesAdres, maakAdres, pasToe, SORTERINGEN, type FilterGroep, type FilterKeuze, type FilterProduct, type Sortering } from "@/lib/view/filter";
 import type { Kleur } from "@/lib/view/types";
+import { AdresLezer } from "../AdresLezer";
 import { Heading } from "../Heading";
 import { CheckIcon, ChevronIcon, FilterIcon, SorteerIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
@@ -29,11 +30,8 @@ function Vinkje({ naam, aan, onWissel, children }: { naam: string; aan: boolean;
 }
 
 export function FilterRaster({ producten, maten, kleuren, soorten = [], label }: { producten: FilterProduct[]; /** Op volgorde, klein naar groot. */ maten: string[]; kleuren: Kleur[]; soorten?: string[]; label: string }) {
-  const params = useSearchParams();
-  const pad = usePathname();
   const [blad, setBlad] = useState<"filters" | "sorteren" | null>(null);
-  // Het adres loopt een tel achter op de tik; zo staat het vinkje er meteen.
-  const [adres, zetAdres] = useOptimistic(params.toString());
+  const [adres, zetAdres] = useState("");
   const { keuze, sortering } = leesAdres(new URLSearchParams(adres), { maat: maten, kleur: kleuren.map((k) => k.naam), soort: soorten });
   const lijst = pasToe(producten, keuze, sortering);
   // De soort is op desktop niet aan te vinken (Paper), maar een link kan hem wel meegeven: dan staan de knoppen er ook.
@@ -42,12 +40,11 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
   const aantal = `${lijst.length} ${lijst.length === 1 ? "product" : "producten"}`;
 
   // Geen router: de lijst staat al in de pagina, dus alleen het adres verandert. De terugknop gaat naar de vorige pagina.
-  const zet = (k: FilterKeuze, s: Sortering = sortering) =>
-    startTransition(() => {
-      const nieuw = maakAdres(k, s, new URLSearchParams(adres));
-      zetAdres(nieuw);
-      window.history.replaceState(null, "", pad + nieuw);
-    });
+  const zet = (k: FilterKeuze, s: Sortering = sortering) => {
+    const nieuw = maakAdres(k, s, new URLSearchParams(window.location.search));
+    zetAdres(nieuw);
+    window.history.replaceState(null, "", window.location.pathname + nieuw);
+  };
   const wissel = (groep: FilterGroep, naam: string) => zet({ ...keuze, [groep]: keuze[groep].includes(naam) ? keuze[groep].filter((n) => n !== naam) : [...keuze[groep], naam] });
   const wis = () => zet(LEEG);
 
@@ -74,6 +71,7 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
 
   return (
     <div className="kop:grid kop:grid-cols-[292px_minmax(0,1fr)] kop:items-start kop:gap-6">
+      <AdresLezer onAdres={() => zetAdres(window.location.search)} />
       <aside aria-label="Filters" className="rounded-xl border border-line px-6 py-4 max-kop:hidden">
         <div className="flex min-h-11 items-center justify-between pb-1">
           <Heading className="letter-titel">Filter op</Heading>

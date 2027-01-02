@@ -1,4 +1,5 @@
-// De categorieën van de winkel zoals in Paper (megamenu en categoriepagina's), met de hand vastgelegd.
+// De categorieën van de winkel zoals in Paper (megamenu en categoriepagina's), met de hand vastgelegd. Gift vouchers heeft geen
+// categoriepagina: het menu gaat direct naar het product.
 import type { CategorieSlug } from "./structure";
 
 export type Menugroep = "kussens" | "lakensets" | "dekbedden" | "meer-beddengoed" | "gift-vouchers";
@@ -25,7 +26,6 @@ export const CATEGORIEEN: Categorie[] = [
   c("hoeslakens", "Hoeslakens", "meer-beddengoed", { filters: true }),
   c("dekbedovertrekken", "Dekbedovertrekken", "meer-beddengoed"),
   c("kussenslopen", "Kussenslopen", "meer-beddengoed"),
-  c("gift-vouchers", "Gift vouchers", "gift-vouchers"),
   c("oplegmatrassen", "Oplegmatrassen", null, { inOntwerp: false }),
   c("bad-en-beauty", "Bad en beauty", null, { inOntwerp: false }),
 ];
@@ -35,7 +35,7 @@ export const MENUGROEPEN: { id: Menugroep; naam: string; href: string }[] = [
   { id: "lakensets", naam: "Lakensets", href: "/lakensets" },
   { id: "dekbedden", naam: "Dekbedden", href: "/dekbedden" },
   { id: "meer-beddengoed", naam: "Meer beddengoed", href: "/hoeslakens" },
-  { id: "gift-vouchers", naam: "Gift vouchers", href: "/gift-vouchers" },
+  { id: "gift-vouchers", naam: "Gift vouchers", href: "/product/gift-vouchers" },
 ];
 
 export const categorie = (slug: string) => CATEGORIEEN.find((x) => x.slug === slug);

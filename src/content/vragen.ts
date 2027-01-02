@@ -1,6 +1,7 @@
 // Veelgestelde vragen. Teksten letterlijk uit het SEO document en Paper (pagina 7). Het bedrag voor bezorgen komt uit de
 // winkel: geef `await bezorgen()` uit lib/server/winkelbedragen.ts mee. Zonder bedrag staat er in de demo en op een preview het
 // bedrag uit Paper ($10), en in de echte winkel een zin zonder bedrag.
+import { SITE } from "@/config/site";
 import { vasteBedragen } from "@/config/omgeving";
 import type { CategorieSlug } from "@/config/structure";
 import { bedragMand, type Rates } from "@/lib/money";
@@ -33,7 +34,7 @@ export function vasteVragen(b?: Bezorgen): Vraag[] {
     {
       vraag: "Kan ik ruilen of terugbrengen?",
       antwoord:
-        "Dat kan binnen 3 dagen na ontvangst, als het product ongeopend en ongebruikt is en in de originele verpakking zit. Je krijgt je geld terug via een overboeking. Ruilen kan alleen voor precies hetzelfde product. Producten uit een aanbieding kun je niet terugbrengen.",
+        `Dat kan binnen ${SITE.retourDagen} dagen na ontvangst, als het product ongeopend en ongebruikt is en in de originele verpakking zit. Je krijgt je geld terug via een overboeking. Ruilen kan alleen voor precies hetzelfde product. Producten uit een aanbieding kun je niet terugbrengen.`,
     },
   ];
 }
@@ -97,10 +98,10 @@ export const vragenpagina = (b?: Bezorgen): Vragengroep[] => [
     kop: "Bestellen en betalen",
     vragen: [
       { vraag: "Hoe bestel ik?", antwoord: "Kies je product en maat, leg het in je winkelmand en ga naar afrekenen. Daar kies je of je de bestelling ophaalt of op zaterdag laat bezorgen in Paramaribo. Je kunt ook gewoon langskomen in de winkel." },
-      { vraag: "Hoe betaal ik een online bestelling?", antwoord: "Je betaalt per bankoverschrijving naar onze rekening bij DSB, in SRD, USD of EUR. Na het bestellen krijg je de betaalgegevens. Zet je bestelnummer bij de overschrijving, dan kunnen we je betaling snel terugvinden." },
+      { vraag: "Hoe betaal ik een online bestelling?", antwoord: `Je betaalt per bankoverschrijving naar onze rekening bij ${SITE.bank.name}, in SRD, USD of EUR. Na het bestellen krijg je de betaalgegevens. Zet je bestelnummer bij de overschrijving, dan kunnen we je betaling snel terugvinden.` },
       { vraag: "Wanneer is mijn bestelling definitief?", antwoord: "Zodra we je betaling hebben ontvangen. Tot die tijd zijn de artikelen nog niet voor je achtergehouden." },
       { vraag: "Moet ik online bestellen?", antwoord: "Nee. Je bent altijd welkom in onze winkel in Hermitage Mall. Wil je zeker weten dat een product voor je wordt achtergehouden, bestel en betaal dan online." },
-      { vraag: "Kan ik mijn bestelling wijzigen of annuleren?", antwoord: "Neem zo snel mogelijk contact met ons op via 468 000 of WhatsApp en houd je bestelnummer bij de hand. Dan kijken we samen wat er mogelijk is." },
+      { vraag: "Kan ik mijn bestelling wijzigen of annuleren?", antwoord: `Neem zo snel mogelijk contact met ons op via ${SITE.phone.display} of WhatsApp en houd je bestelnummer bij de hand. Dan kijken we samen wat er mogelijk is.` },
       LEVERING_BEDRIJVEN,
     ],
   },
@@ -108,7 +109,7 @@ export const vragenpagina = (b?: Bezorgen): Vragengroep[] => [
     id: "ophalen-en-bezorgen",
     kop: "Ophalen en bezorgen",
     vragen: [
-      { vraag: "Waar kan ik mijn bestelling ophalen?", antwoord: "In onze winkel: Hermitage Mall, Unit 54, boven de DA, in Paramaribo. Ophalen is gratis en kan van maandag tot en met zaterdag, van 09:00 tot 21:00." },
+      { vraag: "Waar kan ik mijn bestelling ophalen?", antwoord: `In onze winkel: ${SITE.adres.zin}. Ophalen is gratis en kan ${SITE.uren.zin}.` },
       { vraag: "Bezorgen jullie ook?", antwoord: "Ja, op zaterdag en alleen binnen Paramaribo. Kies bij het afrekenen voor bezorging en vul je adres in. Woon je buiten Paramaribo, dan kun je je bestelling ophalen in de winkel." },
       { vraag: "Wat kost bezorgen?", antwoord: `${kosten(b)} Ophalen is altijd gratis.` },
     ],
@@ -117,7 +118,7 @@ export const vragenpagina = (b?: Bezorgen): Vragengroep[] => [
     id: "ruilen-en-terugbrengen",
     kop: "Ruilen en terugbrengen",
     vragen: [
-      { vraag: "Kan ik een product terugbrengen?", antwoord: "Ja, binnen 3 dagen na ontvangst, zolang het product ongeopend en ongebruikt is en in de originele verpakking zit. Beddengoed is een persoonlijk product. Daarom nemen we geopende of gebruikte producten niet terug." },
+      { vraag: "Kan ik een product terugbrengen?", antwoord: `Ja, binnen ${SITE.retourDagen} dagen na ontvangst, zolang het product ongeopend en ongebruikt is en in de originele verpakking zit. Beddengoed is een persoonlijk product. Daarom nemen we geopende of gebruikte producten niet terug.` },
       { vraag: "Krijg ik mijn geld terug?", antwoord: "Ja. Is het product in originele staat, dan maken we het bedrag naar je over. We betalen niet contant terug." },
       { vraag: "Kan ik ruilen voor een ander product?", antwoord: "In de winkel ruilen we alleen voor precies hetzelfde product, met dezelfde maat, kleur en prijs. Wil je iets anders, dan krijg je eerst je geld terug en doe je daarna een nieuwe aankoop. We verrekenen geen bedragen tussen producten." },
       { vraag: "Kan ik een product uit een aanbieding terugbrengen?", antwoord: "Nee. Producten die je in een aanbieding hebt gekocht, kun je niet terugbrengen of ruilen." },
@@ -136,7 +137,7 @@ export const vragenpagina = (b?: Bezorgen): Vragengroep[] => [
     vragen: [
       {
         vraag: "Hoe kan ik jullie bereiken?",
-        antwoord: "Bel 468 000, stuur ons een bericht via WhatsApp of mail naar klantenservice@sleepstore.sr. Je vindt ons in Hermitage Mall, Unit 54, boven de DA, in Paramaribo. We zijn open van maandag tot en met zaterdag, van 09:00 tot 21:00.",
+        antwoord: `Bel ${SITE.phone.display}, stuur ons een bericht via WhatsApp of mail naar ${SITE.email}. Je vindt ons in ${SITE.adres.zin}. We zijn open ${SITE.uren.zin}.`,
       },
     ],
   },

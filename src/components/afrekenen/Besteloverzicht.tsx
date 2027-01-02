@@ -7,7 +7,7 @@ import { Heading } from "../Heading";
 import { Muntprijs, MandFoto } from "../mand/Winkelmand";
 
 export interface OverzichtRegel extends Pick<CartLine, "productId" | "variationId" | "qty" | "name" | "variant" | "image" | "priceCents"> {
-  /** "Nog niet op voorraad. Ophalen in de winkel, verwacht in de week van 4 januari." */
+  /** Een pre-order: "Nog niet op voorraad. Ophalen in de winkel." */
   melding?: string;
   /** Waarom deze regel het bestellen tegenhoudt: "Niet (genoeg) op voorraad". */
   fout?: string;
@@ -35,6 +35,7 @@ export function Besteloverzicht({
   ontvangstCents,
   productenCents,
   kortingCents = 0,
+  kortingVerwerkt = false,
   totaal,
   munt,
   reken = bedragDelen,
@@ -49,6 +50,8 @@ export function Besteloverzicht({
   productenCents?: number;
   /** Korting met punten. */
   kortingCents?: number;
+  /** De winkel heeft de korting al van de regels afgehaald: dan niet nog eens "eraf". */
+  kortingVerwerkt?: boolean;
   /** Het definitieve totaal in drie munten. */
   totaal: Bedragen;
   /** Alleen bij afrekenen: de gekozen munt staat groot bovenaan, de andere twee eronder. Zonder munt: "SRD 4.836 ($124)". */
@@ -79,7 +82,7 @@ export function Besteloverzicht({
               <div className="min-w-0 flex-1">
                 <p className="letter-knop">{r.name}</p>
                 <p className="letter-klein mt-1 text-muted">
-                  {r.variant && <span className="block">{bijeen(r.variant)}</span>}
+                  {(r.variant || r.melding) && <span className="block">{bijeen([r.variant, r.melding && "pre-order"].filter(Boolean).join(", "))}</span>}
                   {r.qty} {r.qty === 1 ? "stuk" : "stuks"}
                   {r.melding && <span className="mt-1 block">{r.melding}</span>}
                   {r.fout && <span className="mt-1 block font-bold text-accent">{r.fout}</span>}
@@ -102,7 +105,7 @@ export function Besteloverzicht({
         {ontvangstCents !== null && <Regel naam={ONTVANGST_NAAM[ontvangst]}>{ontvangstCents === 0 ? "Gratis" : <Muntprijs cents={ontvangstCents} className="text-tekst" reken={reken} />}</Regel>}
         {kortingCents > 0 && (
           <Regel naam="Korting met punten">
-            {korting.srd} <span className="letter-klein text-muted">{korting.usd}</span> eraf
+            {korting.srd} <span className="letter-klein text-muted">{korting.usd}</span> {kortingVerwerkt ? "al verrekend" : "eraf"}
           </Regel>
         )}
         <div className="flex items-baseline justify-between gap-4">

@@ -54,9 +54,9 @@ export const winkelgegevens = (basis: string = SITE.url, bezorgkostenUsdCents: n
   logo: volledig("/brand/sleepstore-logo.png", basis),
   telephone: SITE.phone.tel,
   email: SITE.email,
-  address: { "@type": "PostalAddress", streetAddress: `${SITE.address.line1} (boven de DA)`, addressLocality: SITE.address.city, addressCountry: "SR" },
+  address: { "@type": "PostalAddress", streetAddress: SITE.adres.regel, addressLocality: SITE.address.city, addressCountry: "SR" },
   hasMap: SITE.mapsUrl,
-  openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: DAGEN.map(schema), opens: "09:00:00", closes: "21:00:00" }],
+  openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: DAGEN.map(schema), opens: `${SITE.uren.van}:00`, closes: `${SITE.uren.tot}:00` }],
   currenciesAccepted: "SRD, USD, EUR",
   sameAs: SITE.socials.map((s) => s.url),
   parentOrganization: { "@id": volledig("/#organisatie", basis) },
@@ -103,8 +103,8 @@ export interface Kruimel {
 
 /** Zichtbaar pad en gestructureerd pad uit dezelfde lijst, zodat ze niet kunnen verschillen. */
 export function kruimelsVoorProduct({ product, titel, canoniek }: Pick<Pagina, "product" | "titel" | "canoniek">): Kruimel[] {
-  const c = categorie(product.categorie)!;
-  return [{ naam: "Home", pad: "/" }, { naam: c.naam, pad: c.href }, { naam: titel, pad: canoniek }];
+  const c = categorie(product.categorie); // geen bij de gift voucher
+  return [{ naam: "Home", pad: "/" }, ...(c ? [{ naam: c.naam, pad: c.href }] : []), { naam: titel, pad: canoniek }];
 }
 export const kruimelsVoorPagina = (naam: string, pad: string): Kruimel[] => [{ naam: "Home", pad: "/" }, { naam, pad }];
 

@@ -1,6 +1,7 @@
 // Van de antwoorden van SleepStore Core naar wat Mijn account laat zien. Alleen rekenregels, alleen voor de server.
 // Getest in tests/account.test.ts.
 import { SITE } from "@/config/site";
+import { spaarpunten } from "@/lib/checkout-schema";
 import { keuzeTekst, type WinkelProduct } from "@/lib/catalog/winkel";
 import { dollars, formatSrd, parseUsdToCents, srdGetal, usdCentsToSrd, type Rates } from "@/lib/money";
 import type { Me, OrderDetail, OrderListItem } from "@/lib/server/account";
@@ -18,8 +19,6 @@ export const puntenTekst = (n: number) => `${srdGetal(n)} ${n === 1 ? "punt" : "
 /** "SRD 195". Zonder koers van de winkel alleen dollars: nooit een geraden bedrag. */
 export const bedragTekst = (cents: number, koers: Rates | null) => (koers ? formatSrd(usdCentsToSrd(cents, koers)) : dollars(cents));
 
-/** Core stuurt dit mee in de lijst en bij één bestelling, maar het staat nog niet in OrderListItem. null: de koers is niet vastgelegd. */
-type MetBedragen = { amounts?: { srd: number } | null };
 type Betaalbewijzen = Pick<OrderDetail, "proofs">;
 
 export function staatVan(o: Pick<OrderListItem, "status" | "paid">, { proofs = [] }: Betaalbewijzen = {}): AccountBestelling["staat"] {
@@ -32,7 +31,7 @@ export function staatVan(o: Pick<OrderListItem, "status" | "paid">, { proofs = [
 /** Nog niet betaalde bestelling op de site: één punt per hele dollar aan producten, net als op het betaalscherm. */
 export function puntenStraks(o: Pick<OrderListItem, "source">, detail: Pick<OrderDetail, "lines"> | null): number {
   if (o.source !== SITE.orderSource || !detail) return 0;
-  return Math.floor(detail.lines.reduce((som, l) => som + (parseUsdToCents(l.total) ?? 0), 0) / 100);
+  return spaarpunten(detail.lines.reduce((som, l) => som + (parseUsdToCents(l.total) ?? 0), 0));
 }
 
 /** Wat er voor een betaalde bestelling geboekt is, met correcties. */
@@ -50,25 +49,29 @@ function product(l: OrderDetail["lines"][number], winkel: WinkelProduct[]): Acco
   return zelfde ? { naam: zelfde.p.naam, variant: keuzeTekst(zelfde.v) || undefined, aantal: l.qty, foto } : { naam: l.name, aantal: l.qty, foto };
 }
 
-export function bestelling(o: OrderListItem & MetBedragen, detail: OrderDetail | null, { punten, winkel, koers, betaalHref, nu }: { punten: PointsOverview | null; winkel: WinkelProduct[]; koers: Rates | null; betaalHref: string | null; /** Seconden. */ nu: number }): AccountBestelling {
+export function bestelling(o: OrderListItem, detail: OrderDetail | null, { punten, winkel, koers, betaalHref, terughaalHref = null, nu }: { punten: PointsOverview | null; winkel: WinkelProduct[]; koers: Rates | null; betaalHref: string | null; /** Betaalscherm van een vervallen bestelling; telt alleen als de winkel zegt dat terughalen nog kan. */ terughaalHref?: string | null; /** Seconden. */ nu: number }): AccountBestelling {
   const staat = staatVan(o, detail ?? {});
   const wacht = staat === "open" || staat === "bewijs";
   const bij = !punten ? null : wacht ? { punten: puntenStraks(o, detail), onderweg: true } : staat === "betaald" ? geboekt(o.number, punten.history, nu) : null;
   const eigen = detail?.proofs?.filter((p) => p.mine && p.status !== "rejected").at(-1);
   const korting = detail?.pointsUsed ? parseUsdToCents(detail.discount) : null;
+  const totaalCents = o.currency === "USD" ? parseUsdToCents(o.total) : null;
+  // De korting in de koers van deze bestelling. Is die niet vastgelegd, dan alleen dollars. Een oudere winkel zegt er niets over.
+  const kortingTekst = (cents: number) => (o.amounts === undefined ? bedragTekst(cents, koers) : o.amounts && totaalCents ? formatSrd(Math.round((cents * o.amounts.srd) / totaalCents)) : dollars(cents));
   return {
     nummer: o.number,
     datum: o.date ? datum(o.date) : "",
     bron: o.source === "kassa" ? "winkel" : "online",
     staat,
     producten: detail?.lines.map((l) => product(l, winkel)) ?? [],
-    totaalCents: o.currency === "USD" ? parseUsdToCents(o.total) : null,
-    // Zonder veld (de demo) de vaste koers, met null geen SRD bedrag: dan weten we het bedrag van toen niet.
+    totaalCents,
+    // Zonder veld (een oudere winkel) de koers van nu, met null geen SRD bedrag: dan weten we het bedrag van toen niet.
     srd: o.amounts === undefined ? undefined : (o.amounts?.srd ?? null),
     punten: bij?.punten ?? 0,
     onderweg: bij?.onderweg,
-    gebruikt: detail?.pointsUsed ? `${puntenTekst(detail.pointsUsed)} gebruikt${korting ? `, ${bedragTekst(korting, koers)} korting` : ""}` : undefined,
+    gebruikt: detail?.pointsUsed ? `${puntenTekst(detail.pointsUsed)} gebruikt${korting ? `, ${kortingTekst(korting)} korting` : ""}` : undefined,
     betaalHref: (staat === "open" && betaalHref) || undefined,
+    terughaalHref: (staat === "vervallen" && o.restore?.can && terughaalHref) || undefined,
     bewijsHref: staat === "bewijs" && eigen ? `/api/account/bewijs/${eigen.id}` : undefined,
     factuurHref: o.hasInvoice && staat === "betaald" ? `/api/account/factuur/${o.id}` : undefined,
   };
@@ -80,10 +83,10 @@ export const winkelcode = (c: PointsCoupon, koers: Rates | null): Winkelcode => 
 };
 
 /** Wat de kaart "Je punten" laat zien. straks: punten van bestellingen waarvan de betaling nog niet binnen is. */
-export const puntenstand = (p: Pick<PointsBalance, "total" | "available" | "pending">, straks = 0) => ({
+export const puntenstand = (p: Pick<PointsBalance, "available" | "pending"> & Pick<PointsOverview, "deficit">, straks = 0) => ({
   punten: Math.max(0, p.available),
   onderweg: Math.max(0, p.pending) + straks,
-  tekort: Math.max(0, -p.total),
+  tekort: p.deficit ?? 0,
 });
 
 /** Eén regel in de geschiedenis. Onbekende soorten geven niets: liever geen regel dan een verkeerde. */

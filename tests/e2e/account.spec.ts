@@ -1,6 +1,7 @@
 // Mijn account in de demo: de losse onderdelen op /ontwikkel/account en de hele reis op de echte pagina's.
 // Meer dan één klant, storingen en verlopen sessies staan in account-sessies.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
+import { inloggen } from "./betaalreis";
 
 test("inloggen met een code via WhatsApp, met fouten onderweg", async ({ page }) => {
   await page.goto("/ontwikkel/account");
@@ -112,13 +113,6 @@ test("punten inwisselen geeft een code, nummer wijzigen vraagt twee codes", asyn
   await gegevens.getByRole("button", { name: "Opslaan" }).click();
   await expect(gegevens.getByText("Opgeslagen")).toBeVisible();
 });
-
-const inloggen = async (plek: Pick<Page, "getByLabel" | "getByRole">, nummer = "8123456") => {
-  await plek.getByLabel("WhatsApp nummer", { exact: true }).fill(nummer);
-  await plek.getByRole("button", { name: "Stuur code via WhatsApp" }).click();
-  await plek.getByLabel("Code", { exact: true }).fill("123456");
-  await plek.getByRole("button", { name: "Inloggen", exact: true }).click();
-};
 const geenOverloop = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), page.url()).toBeLessThanOrEqual(0);
 
 for (const [breedte, hoogte] of [[390, 844], [768, 1024], [1440, 900]]) {
@@ -152,12 +146,24 @@ for (const [breedte, hoogte] of [[390, 844], [768, 1024], [1440, 900]]) {
     await expect(kaart(4).getByText("100 punten gebruikt, SRD 195 korting")).toBeVisible();
     await expect(kaart(3).getByText("In de winkel")).toBeVisible();
     await expect(kaart(2).getByRole("link", { name: "Factuur downloaden" })).toHaveAttribute("href", "/api/account/factuur/2");
+    // Vervallen en nog terug te halen: de winkel zegt of dat kan, de knop gaat naar het betaalscherm.
+    await expect(kaart(6).getByText("Deze bestelling is vervallen.")).toBeVisible();
+    await expect(kaart(6).getByRole("link", { name: "Bestelling terughalen" })).toHaveAttribute("href", /^\/bestelling\/6\?key=/);
+    // Er staan er vijf tegelijk; de oudste komt na Toon meer en is te oud om terug te halen.
+    await expect(kaart(1)).toHaveCount(0);
+    await page.getByRole("link", { name: "Toon meer" }).click();
     await expect(kaart(1).getByText("Deze bestelling is vervallen.")).toBeVisible();
+    await expect(kaart(1).getByRole("link", { name: "Bestelling terughalen" })).toHaveCount(0);
     await geenOverloop(page);
     await kaart(5).getByRole("link", { name: "Nu betalen" }).click();
     await expect(page).toHaveURL(/\/bestelling\/5\?key=/);
     await page.goBack();
     await expect(kaart(5)).toBeVisible();
+    await kaart(6).getByRole("link", { name: "Bestelling terughalen" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is vervallen.");
+    await page.getByRole("button", { name: "Bestelling terughalen" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
+    await page.goBack();
 
     await menu.getByRole("link", { name: "Gegevens" }).click();
     await page.getByLabel("Achternaam").fill("");

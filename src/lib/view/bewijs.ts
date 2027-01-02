@@ -1,6 +1,6 @@
 // Regels voor het betaalbewijs in de browser, vóór het versturen. De server kijkt daarna zelf naar de inhoud van het
 // bestand (docs/contracts/betaalbewijs.md). Getest in tests/betalen.test.ts.
-import { PROOF_ACCEPT, PROOF_MAX_BYTES, receivedLabel, type PaymentProof, type ProofReason } from "@/lib/payment";
+import { PROOF_ACCEPT, PROOF_MAX_BYTES, PROOF_TOO_LARGE, receivedLabel, type PaymentProof, type ProofReason } from "@/lib/payment";
 
 /** Wat de bestandskiezer aanbiedt. Op een iPhone heeft een heic soms geen type, vandaar ook de namen. */
 export const BEWIJS_SOORTEN = `${PROOF_ACCEPT},.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf`;
@@ -8,7 +8,7 @@ const TYPES = new Set(PROOF_ACCEPT.split(","));
 
 export type BewijsFout = "groot" | "soort" | "verbinding";
 export const BEWIJS_FOUT: Record<BewijsFout, string> = {
-  groot: "Dit bestand is te groot. Maak een nieuwe foto of kies een kleiner bestand.",
+  groot: PROOF_TOO_LARGE,
   soort: "Dit bestand kunnen we niet lezen. Stuur een schermafbeelding of pdf.",
   verbinding: "Uploaden is niet gelukt. Probeer het opnieuw of stuur het via WhatsApp.",
 };

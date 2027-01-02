@@ -34,7 +34,15 @@ const Foutregel = ({ children }: { children: ReactNode }) => (
 );
 const STORING: LoginResult = { ok: false, code: "storing", message: "Er ging iets mis. Probeer het opnieuw.", status: 503 };
 const TE_VAAK = "Te veel pogingen. Probeer het over een paar minuten opnieuw.";
+/** Waarom er geen code is gestuurd. Net gevraagd (ssc_resend): de server zegt hoe lang wachten is. */
+const waarom = (r: LoginResult & { ok: false }) => (r.status === 429 && r.code !== "ssc_resend" ? TE_VAAK : r.message);
 const FOUTE_CODE = "Deze code klopt niet. Probeer het opnieuw.";
+/** Altijd te zien bij een code: na vijf fouten zegt de server niets anders dan "klopt niet". */
+const NieuweCode = ({ bezig, onStuur, children }: { bezig: boolean; onStuur: () => void; children: ReactNode }) => (
+  <button type="button" disabled={bezig} onClick={onStuur} className="text-tekst streep min-h-11 justify-self-start text-left font-medium">
+    {children}
+  </button>
+);
 const Veilig = () => <p className="letter-klein text-muted">Wij vragen nooit om je code.</p>;
 const Kop = ({ children }: { children: string }) => <Heading className="font-display text-2xl leading-8 -mt-12.5 mb-6 pr-12">{children}</Heading>;
 
@@ -59,7 +67,7 @@ function NummerWijzigen({ klant, bevestigen, onStap, onKlaar }: { klant: Klant; 
       setCodes({ oud: !!r.needsOld, via });
       setNieuw("");
       setOud("");
-    } else if (!r.ok) setFout({ [codes ? "algemeen" : "nieuw"]: r.status === 429 ? TE_VAAK : r.message });
+    } else if (!r.ok) setFout({ [codes ? "algemeen" : "nieuw"]: waarom(r) });
   };
   const verstuur = async (e: FormEvent) => {
     e.preventDefault();
@@ -117,6 +125,7 @@ function NummerWijzigen({ klant, bevestigen, onStap, onKlaar }: { klant: Klant; 
             <Knop type="submit" vol bezig={bezig}>
               {bevestigen ? "Nummer bevestigen" : "Nummer wijzigen"}
             </Knop>
+            <NieuweCode bezig={bezig} onStuur={() => stuur(codes.via)}>{codes.oud ? "Stuur nieuwe codes" : "Stuur nieuwe code"}</NieuweCode>
             <Veilig />
           </>
         )}
@@ -135,18 +144,26 @@ function MailWijzigen({ onStap, onKlaar }: { onStap: StuurStap; onKlaar: () => v
   const setFout = (fout?: string) => zetFouten({ fout });
   const [bezig, setBezig] = useState(false);
   const formulier = useFoutFocus(fouten);
+  const stuur = async () => {
+    setBezig(true);
+    const r = await onStap({ step: "email_start", email: mail.trim() }).catch(() => STORING);
+    setBezig(false);
+    if (!r.ok) return setFout(waarom(r));
+    setFout();
+    setCode("");
+  };
   const verstuur = async (e: FormEvent) => {
     e.preventDefault();
     if (bezig) return;
     const mis = code === null ? veldFout.email(mail) : code.length < 6 ? "Vul de 6 cijfers van je code in." : undefined;
     setFout(mis);
     if (mis) return;
+    if (code === null) return stuur();
     setBezig(true);
-    const r = await onStap(code === null ? { step: "email_start", email: mail.trim() } : { step: "email_confirm", code }).catch(() => STORING);
+    const r = await onStap({ step: "email_confirm", code }).catch(() => STORING);
     setBezig(false);
-    if (!r.ok) return setFout(r.code === "ssc_code" ? FOUTE_CODE : r.status === 429 ? TE_VAAK : r.message);
-    if (code === null) setCode("");
-    else onKlaar();
+    if (!r.ok) return setFout(r.code === "ssc_code" ? FOUTE_CODE : r.status === 429 ? "Te veel pogingen. Vraag een nieuwe code aan." : r.message);
+    onKlaar();
   };
   return (
     <>
@@ -163,7 +180,14 @@ function MailWijzigen({ onStap, onKlaar }: { onStap: StuurStap; onKlaar: () => v
         <Knop type="submit" vol bezig={bezig}>
           {code === null ? "Stuur code per mail" : "E-mailadres wijzigen"}
         </Knop>
-        {code !== null && <Veilig />}
+        {code !== null && (
+          <>
+            <NieuweCode bezig={bezig} onStuur={stuur}>
+              Stuur nieuwe code
+            </NieuweCode>
+            <Veilig />
+          </>
+        )}
       </form>
     </>
   );

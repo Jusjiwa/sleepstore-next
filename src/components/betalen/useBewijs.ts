@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ApiError, PaymentAccess, PaymentProof, PaymentState, ProofUploadResponse } from "@/lib/payment";
+import { EIGEN_KOP, postJson } from "@/lib/verzoek";
 import { BEWIJS_FOUT, bewijsFout, standVan, uploadFout, type BewijsFout, type BewijsStand } from "@/lib/view/bewijs";
 import { verklein } from "./verklein";
 
@@ -39,14 +40,15 @@ function stuur(form: FormData, onDeel: (deel: number) => void): Promise<ProofUpl
     const mis = () => klaar({ ok: false, code: "network", message: BEWIJS_FOUT.verbinding });
     const x = new XMLHttpRequest();
     x.open("POST", "/api/betaling/bewijs");
+    x.setRequestHeader(EIGEN_KOP, "1");
     x.responseType = "json";
     x.timeout = HOOGSTENS_MS;
     x.upload.onprogress = (e) => e.lengthComputable && onDeel(e.loaded / e.total);
     x.onload = () => {
       const r = x.response as ProofUploadResponse | null;
-      // 413 kan ook van het platform komen, zonder ons antwoord erin.
-      if (r && typeof r.ok === "boolean") klaar(r);
-      else if (x.status === 413) klaar({ ok: false, code: "ssc_proof_size", message: BEWIJS_FOUT.groot });
+      // 413 kan ook van het platform komen, zonder of met een ander antwoord erin.
+      if (x.status === 413) klaar({ ok: false, code: "ssc_proof_size", message: BEWIJS_FOUT.groot });
+      else if (r && typeof r.ok === "boolean") klaar(r);
       else mis();
     };
     x.onerror = x.ontimeout = x.onabort = mis;
@@ -139,11 +141,7 @@ export function useBewijs({ proofs, access, staat, ingelogd = false, demo }: { p
   const onVerwijder = async () => {
     if (bezig.current || id === null) return;
     bezig.current = true;
-    const r = (await fetch("/api/betaling/bewijs/verwijderen", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ access, proof: id, ...(eigen.current?.id === id ? { token: eigen.current.token } : {}) }),
-    })
+    const r = (await postJson("/api/betaling/bewijs/verwijderen", { access, proof: id, ...(eigen.current?.id === id ? { token: eigen.current.token } : {}) })
       .then((a) => a.json())
       .catch(() => null)) as { ok: true } | ApiError | null;
     bezig.current = false;

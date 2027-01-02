@@ -16,7 +16,7 @@ async function onbetaald() {
 }
 
 async function inhoud() {
-  // De koers pas na de sessie: anders hoort hij bij het vooraf gebouwde deel en breekt een bouw zonder winkel.
+  // De koers pas na de sessie: hier alleen voor wie is ingelogd.
   const [p, straks, koers] = await Promise.all([getMyPoints(), onbetaald(), haalKlant().then(() => getShopRates())]);
   if (!p) {
     return (

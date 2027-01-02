@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { inloggen } from "./betaalreis";
 
 /** Het voorbeeld onder deze titel op de controlepagina. */
 const deel = (page: Page, titel: string) => page.locator("section", { has: page.getByRole("heading", { name: titel, exact: false }) }).first();
@@ -159,6 +160,72 @@ test.describe("echte productpagina's", () => {
     await knop.click();
     await expect(page.getByText("Gelukt. Je krijgt een WhatsApp bericht")).toBeVisible();
     expect(verzoeken.at(-1)).toMatchObject({ productId: 4443, variationId: 0, consent: true });
+  });
+
+  test("voorraad van nu: na het laden klopt de regel, en zonder antwoord blijft staan wat er stond", async ({ page }) => {
+    const VERENKUSSEN = "/product/hotel-verenkussen";
+    const rij = (inStock: boolean, low = false) => ({ ok: true, products: [{ id: 23160, inStock, low, variations: [23192, 23193].map((id) => ({ id, inStock, low })) }] });
+    let antwoord: { status: number; json: object } = { status: 200, json: rij(true, true) };
+    await page.route("**/api/voorraad?*", (r) => r.fulfill(antwoord));
+    const regel = page.locator("main").getByText(/^(Op voorraad|Let op, bijna uitverkocht!|Uitverkocht)$/).first();
+    const open = async () => {
+      const klaar = page.waitForResponse("**/api/voorraad?*");
+      await page.goto(VERENKUSSEN);
+      await klaar;
+      await page.waitForTimeout(300);
+    };
+    await open();
+    await expect(regel).toHaveText("Let op, bijna uitverkocht!");
+    for (const status of [400, 503]) {
+      antwoord = { status, json: { ok: false, code: "unavailable" } };
+      await open();
+      await expect(regel).toHaveText("Op voorraad");
+      await expect(page.getByRole("button", { name: "In winkelmand" }).first()).toBeVisible();
+    }
+    antwoord = { status: 200, json: rij(false) };
+    await open();
+    await expect(page.getByRole("button", { name: "Geef me een seintje" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "In winkelmand" })).toHaveCount(0);
+  });
+
+  test("seintje: het nummer staat er al voor wie is ingelogd, en alleen dan vraagt de pagina erom", async ({ page }) => {
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
+    const posts: string[] = [];
+    page.on("request", (r) => r.method() === "POST" && new URL(r.url()).pathname.startsWith("/product/") && posts.push(r.url()));
+    await page.goto(`${JERSEY}?kleur=bruin`);
+    await expect(page.getByRole("button", { name: "Geef me een seintje" })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByLabel("WhatsApp nummer")).toHaveValue("");
+    expect(posts).toHaveLength(0);
+
+    await page.goto("/account");
+    await inloggen(page);
+    await expect(page.getByRole("button", { name: "Uitloggen" }).first()).toBeVisible();
+    await page.goto(`${JERSEY}?kleur=bruin`);
+    await expect(page.getByLabel("WhatsApp nummer")).toHaveValue("000 0000"); // de demo heeft één vaste klant
+  });
+
+  test("een kussen dat nog moet komen: overal Nog niet op voorraad, zonder verzonnen week", async ({ page }) => {
+    await page.goto("/product/cryotex-cooling-pillow");
+    await expect(page.locator("main").getByText("Nog niet op voorraad", { exact: true })).toHaveCount(1);
+    await page.waitForResponse("**/api/voorraad?*").catch(() => {});
+    await expect(page.locator("main").getByText("Nog niet op voorraad", { exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "In winkelmand" }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: /winkelmand/i }).first().click();
+    await expect(page.getByRole("dialog", { name: "Je winkelmand" }).getByText("Nog niet op voorraad", { exact: true })).toBeVisible();
+    await page.goto("/hoofdkussens");
+    await expect(page.getByRole("article").filter({ hasText: "Memory Foam Pillow" }).getByText("Nog niet op voorraad")).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: "Hotel Verenkussen" }).getByText("Op voorraad", { exact: true })).toBeVisible();
+    await expect(page.getByText(/in de week van/)).toHaveCount(0);
+  });
+
+  test("gift vouchers: menu en footer gaan direct naar het product, en het oude adres ook", async ({ page, request }) => {
+    await page.goto("/contact");
+    for (const deel of ["header", "footer"]) await expect(page.locator(deel).getByRole("link", { name: "Gift vouchers" }).first()).toHaveAttribute("href", "/product/gift-vouchers");
+    const oud = await request.get("/gift-vouchers", { maxRedirects: 0 });
+    expect([oud.status(), oud.headers().location]).toEqual([308, "/product/gift-vouchers"]);
+    await page.goto("/product/gift-vouchers");
+    await expect(page.getByRole("navigation", { name: /kruimel/i }).getByRole("link")).toHaveText(["Home"]);
   });
 
   test("een sierkussen is een voorbeeld en niet te koop", async ({ page }) => {

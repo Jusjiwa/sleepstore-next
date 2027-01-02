@@ -84,7 +84,7 @@ export function Footer() {
                 <p>
                   Maandag t/m zaterdag
                   <br />
-                  09:00 tot 21:00
+                  {SITE.uren.open}
                 </p>
               </address>
             </Kolom>

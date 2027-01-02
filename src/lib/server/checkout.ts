@@ -70,7 +70,7 @@ type Line = CheckoutRequest["lines"][number];
 
 const MIN_FORM_MS = 3_000;
 const CATALOG_WAIT_MS = 2_000;
-const PICKUP_TITLE = "Ophalen in de winkel, Hermitage Mall Unit 54";
+const PICKUP_TITLE = `Ophalen in de winkel, ${SITE.address.line1.replace(",", "")}`;
 const DELIVERY_NOTE = "Bezorging uitsluitend op zaterdag binnen Paramaribo. Adres handmatig controleren.";
 const NOT_LIVE = "Online bestellen is op dit moment nog niet mogelijk. Bestel via WhatsApp of kom langs in onze winkel.";
 const UNCONFIRMED =
@@ -81,14 +81,17 @@ const ALREADY = "Deze bestelling is al geplaatst. Bekijk eerst die bestelling. W
 
 type Failure = Extract<CheckoutResponse, { ok: false }>;
 const fail = (code: Failure["code"], message: string, extra: Omit<Failure, "ok" | "code" | "message"> = {}): CheckoutResponse => ({ ok: false, code, message, ...extra });
-const priceChanged = (newTotalCents: number) => fail("price_changed", "Het totaalbedrag is gewijzigd. Controleer het nieuwe bedrag en bevestig je bestelling opnieuw.", { newTotalCents });
+type Priced = { line: Line; priceCents: number }[];
+const pricesOf = (items: Priced) => Object.fromEntries(items.map((p) => [lineKey(p.line), p.priceCents]));
+const priceChanged = (newTotalCents: number, items: Priced) => fail("price_changed", "Het totaalbedrag is gewijzigd. Controleer het nieuwe bedrag en bevestig je bestelling opnieuw.", { newTotalCents, prices: pricesOf(items) });
 
 /** Punten kunnen niet zoals gevraagd. Er is dan niets besteld; de klant ziet eerst het nieuwe bedrag en kiest zelf opnieuw. */
-function pointsChanged(offer: PointsOffer | null, goodsCents: number, shippingCents: number): CheckoutResponse {
+function pointsChanged(offer: PointsOffer | null, items: Priced, shippingCents: number): CheckoutResponse {
+  const goodsCents = items.reduce((s, p) => s + p.priceCents * p.line.qty, 0);
   const usePoints = offer ? maxPoints(offer, goodsCents) : 0;
   const newTotalCents = goodsCents + shippingCents - (offer ? pointsDiscountCents(offer, usePoints) : 0);
   const message = usePoints ? `Je kunt nu ${usePoints} punten gebruiken. Controleer het nieuwe bedrag en bestel opnieuw.` : "Je kunt nu geen punten gebruiken. Controleer het nieuwe bedrag en bestel opnieuw.";
-  return fail("points_changed", message, { usePoints, newTotalCents });
+  return fail("points_changed", message, { usePoints, newTotalCents, prices: pricesOf(items) });
 }
 /** Korting voor het gevraagde aantal, of null als dat aantal niet mag. */
 const discountFor = (offer: PointsOffer | null, points: number, goodsCents: number) =>
@@ -222,19 +225,19 @@ async function demoCheckout(req: CheckoutRequest, items: { line: Line; r: NonNul
   const sold = items.find(({ r }) => (r.variation?.stockStatus ?? r.product.stockStatus) === "outofstock");
   if (sold) return fail("out_of_stock", `${sold.r.name} is helaas niet op voorraad.`, { fields: { lines: sold.r.name } });
   const shippingCents = req.fulfilment.method === "delivery" ? d.env.demoShippingCents : 0;
-  const priced = items.map(({ line, r }) => ({ name: r.name, qty: line.qty, lineTotalCents: (r.variation?.priceCents ?? r.product.priceCents) * line.qty }));
-  const goodsCents = priced.reduce((s, l) => s + l.lineTotalCents, 0);
+  const priced = items.map(({ line, r }) => ({ line, name: r.name, priceCents: r.variation?.priceCents ?? r.product.priceCents }));
+  const goodsCents = priced.reduce((s, p) => s + p.priceCents * p.line.qty, 0);
   let discountCents = 0;
   if (req.usePoints) {
     const offer = ctx.session ? await d.points(ctx.session) : null;
     const discount = discountFor(offer, req.usePoints, goodsCents);
-    if (discount === null) return pointsChanged(offer, goodsCents, shippingCents);
+    if (discount === null) return pointsChanged(offer, priced, shippingCents);
     discountCents = discount;
   }
   const totalCents = goodsCents + shippingCents - discountCents;
-  if (req.expectedTotalCents !== totalCents) return priceChanged(totalCents);
+  if (req.expectedTotalCents !== totalCents) return priceChanged(totalCents, priced);
   const { srd, eur } = allCurrencies(totalCents, RATES);
-  const order: OrderSummary = { mode: "demo", orderNumber: null, createdAt: new Date(d.now()).toISOString(), lines: priced, fulfilment: req.fulfilment.method, shippingCents, totalCents, srd, eur };
+  const order: OrderSummary = { mode: "demo", orderNumber: null, createdAt: new Date(d.now()).toISOString(), lines: priced.map((p) => ({ name: p.name, qty: p.line.qty, lineTotalCents: p.priceCents * p.line.qty })), fulfilment: req.fulfilment.method, shippingCents, totalCents, srd, eur };
   return { ok: true, mode: "demo", order, redirect: `/bestelling/1?demo=${req.fulfilment.method === "delivery" ? "bezorgen" : "open"}${currencyParam(req)}` };
 }
 
@@ -275,7 +278,7 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
     const stockOwner = (i: number) => (items[i].manage_stock === "parent" ? `product:${lines[i].productId}` : lineKey(lines[i]));
     const wanted = new Map<string, number>();
     lines.forEach((l, i) => wanted.set(stockOwner(i), (wanted.get(stockOwner(i)) ?? 0) + l.qty));
-    const priced: { line: Line; priceCents: number }[] = [];
+    const priced: Priced = [];
     for (const [i, line] of lines.entries()) {
       if (!available(items[i], wanted.get(stockOwner(i))!)) {
         return fail("out_of_stock", "Een product in je winkelmand is helaas niet (voldoende) op voorraad.", { fields: { lines: lineKey(line) } });
@@ -305,11 +308,11 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       // customerId komt van Core zelf: alleen dan hoort de bestelling bij deze klant en mogen zijn punten eraf.
       offer = known.customerId && ctx.session ? await d.points(ctx.session) : null;
       const discount = discountFor(offer, req.usePoints, goodsCents);
-      if (discount === null) return pointsChanged(offer, goodsCents, shippingCents);
+      if (discount === null) return pointsChanged(offer, priced, shippingCents);
       discountCents = discount;
     }
     const preTotal = goodsCents + shippingCents - discountCents;
-    if (preTotal !== req.expectedTotalCents) return priceChanged(preTotal);
+    if (preTotal !== req.expectedTotalCents) return priceChanged(preTotal, priced);
 
     // (e) Order aanmaken: onbetaald, bankoverschrijving, prijzen van WooCommerce zelf.
     const { customer: c, fulfilment: f } = req;
@@ -354,7 +357,7 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       if (e instanceof WooRefused && offer) {
         // Core weigerde de punten: er is geen bestelling. Nooit vanzelf opnieuw tegen een ander bedrag.
         const left = e.code === "ssc_points" ? Number(e.data.usable) : e.code === "ssc_points_max" ? Number(e.data.max) : e.code === "ssc_off" ? 0 : null;
-        if (left !== null) return pointsChanged({ ...offer, usable: Math.min(offer.usable, left || 0) }, goodsCents, shippingCents);
+        if (left !== null) return pointsChanged({ ...offer, usable: Math.min(offer.usable, left || 0) }, priced, shippingCents);
       }
       // Geen antwoord, of een ander verzoek was eerder. Kijk wat er echt staat voor we iets tegen de klant zeggen.
       const now = await settled(req.checkoutId, null, d);

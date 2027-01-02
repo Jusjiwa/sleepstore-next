@@ -2,6 +2,7 @@
 // De keuzeblokken bij afrekenen: ontvangst en betaalwijze. Geen zichtbaar rondje; gekozen is een blauwe rand met een vinkje
 // (besluit eigenaar). Eronder zit een gewone radio.
 import { useId, type ReactNode } from "react";
+import { SITE } from "@/config/site";
 import { bedragDelen } from "@/lib/money";
 import type { Bedragen, Munt, Reken } from "@/lib/view/munt";
 import { Muntkeuze } from "../betalen/Muntkeuze";
@@ -50,7 +51,7 @@ export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, o
   const tarief = bezorgCents === null || alleenPreorder ? null : reken(bezorgCents);
   return (
     <Groep kop="Hoe wil je je bestelling ontvangen?">
-      <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst="Hermitage Mall, Unit 54 (boven de DA), Paramaribo. Ma t/m za, 09:00 tot 21:00." rechts="Gratis" />
+      <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst={`${SITE.adres.stad}. ${SITE.uren.kort}.`} rechts="Gratis" />
       <Keuzekaart
         groep={groep}
         gekozen={gekozen === "bezorgen"}
@@ -97,9 +98,9 @@ export const KomLangs = () => (
   <div className="rounded-xl bg-selected-tint p-4 md:p-6">
     <Heading className="letter-stap">Kom langs in de winkel</Heading>
     <p className="letter-tekst mt-2 text-wrap">
-      Hermitage Mall, Unit 54 (boven de DA), Paramaribo.
+      {SITE.adres.stad}.
       <br />
-      Maandag t/m zaterdag 09:00 tot 21:00.
+      {SITE.hours}.
     </p>
     <p className="letter-knop mt-2">Je hoeft niet te bestellen, maar we houden niets voor je achter: op is op.</p>
   </div>

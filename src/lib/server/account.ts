@@ -29,7 +29,7 @@ export interface OrderListItem {
   total: string;
   currency: string;
   paid: boolean;
-  /** "kassa" is in de winkel gekocht, al het andere online; zie sourceLabel. */
+  /** "kassa" is in de winkel gekocht, al het andere online. */
   source: string;
   items: number;
   /** false: toon de knop Factuur niet. */
@@ -57,8 +57,6 @@ export interface OrderDetail extends OrderListItem {
   proofs?: PaymentProof[];
 }
 
-export const sourceLabel = (o: Pick<OrderListItem, "source">) => (o.source === "kassa" ? "In de winkel" : "Online");
-
 /** Adres voor "Nu betalen", of null als er niets te betalen is op de site. Gebruik een gewone <a>, geen <Link>. */
 export const payHref = (o: Pick<OrderListItem, "id" | "status" | "source">) =>
   o.source === SITE.orderSource && (o.status === "pending" || o.status === "on-hold") ? `/api/account/betalen/${o.id}` : null;
@@ -69,16 +67,6 @@ export const payHref = (o: Pick<OrderListItem, "id" | "status" | "source">) =>
  */
 export const payPageHref = (o: Pick<OrderListItem, "id" | "source" | "orderKey">) =>
   o.source === SITE.orderSource && o.orderKey ? `/bestelling/${o.id}?key=${encodeURIComponent(o.orderKey)}` : null;
-
-export const STATUS_TEXT: Record<string, string> = {
-  pending: "Wacht op je betaling",
-  "on-hold": "Wacht op je betaling",
-  processing: "Betaald, we maken het klaar",
-  completed: "Afgerond",
-  cancelled: "Geannuleerd",
-  refunded: "Terugbetaald",
-  failed: "Niet gelukt",
-};
 
 export const accountsAvailable = () => coreConfigured();
 
@@ -119,7 +107,7 @@ export async function getMyPoints(): Promise<PointsOverview | null> {
   try {
     const p = await getPoints(s);
     // Onder nul kan: een bestelling is geannuleerd nadat de punten waren uitgegeven. available en usable zijn dan al 0 (Core).
-    return { ...p, total: Math.max(0, p.total) };
+    return { ...p, total: Math.max(0, p.total), deficit: Math.max(0, -p.total) };
   } catch (e) {
     if (e instanceof CoreError) return null;
     throw e;

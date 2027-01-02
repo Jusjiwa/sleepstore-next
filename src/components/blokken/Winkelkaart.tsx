@@ -3,7 +3,7 @@ import Link from "next/link";
 import { voorladen } from "@/lib/view/links";
 import type { CardProduct } from "@/lib/view/types";
 import { Heading } from "../Heading";
-import { CheckIcon, CloseIcon } from "../Icons";
+import { CheckIcon, ClockIcon, CloseIcon } from "../Icons";
 import { Kleurbolletjes } from "../ui/Kleurbolletjes";
 import { Mandje, OntwerpLabel } from "./Mandje";
 import { Kaartprijs, OVER_DE_KAART } from "./ProductblokKaart";
@@ -13,10 +13,17 @@ export const UitverkochtLabel = () => (
   <span className="letter-klein absolute left-2 top-2 rounded-full bg-soldout px-3 py-1 font-bold text-white md:left-4 md:top-4">Uitverkocht</span>
 );
 
-/** Regel met een vinkje of kruisje. "nalevering" heeft geen tekst in het ontwerp en toont dus niets. */
+/** Regel met een vinkje, kruisje of, bij nalevering, een klok. Een verwachte week staat er niet bij: die geeft de winkel niet. */
 export function VoorraadRegel({ voorraad }: { voorraad: CardProduct["voorraad"] }) {
   const stijl = "letter-klein flex h-5 items-center gap-1.5 font-semibold";
-  if (voorraad === "nalevering") return null;
+  if (voorraad === "nalevering") {
+    return (
+      <p className={stijl}>
+        <ClockIcon className="size-3" strokeWidth={2.75} />
+        Nog niet op voorraad
+      </p>
+    );
+  }
   if (voorraad === "uitverkocht") {
     return (
       <p className={`${stijl} text-soldout`}>

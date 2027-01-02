@@ -44,7 +44,7 @@ test("telefoon: knop per soort, filterblad en sorteerblad", async ({ page }) => 
   await expect(page.locator(kaarten).first()).toContainText("Waterdicht");
 });
 
-const CATEGORIEEN = ["hoofdkussens", "sierkussens", "lakensets", "dekbedden", "hoeslakens", "dekbedovertrekken", "kussenslopen", "oplegmatrassen", "bad-en-beauty", "gift-vouchers"];
+const CATEGORIEEN = ["hoofdkussens", "sierkussens", "lakensets", "dekbedden", "hoeslakens", "dekbedovertrekken", "kussenslopen", "oplegmatrassen", "bad-en-beauty"];
 for (const pad of CATEGORIEEN) {
   test(`/${pad}: één kop, producten, niets buiten beeld op 360`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
@@ -68,13 +68,20 @@ test("/hoeslakens: soort uit het adres, filter en terug", async ({ page }) => {
 test("/hoeslakens: kaart met maten opent Kies je maat", async ({ page }) => {
   await page.goto("/hoeslakens");
   const paneel = page.getByRole("dialog", { name: /Kies je maat/ });
-  // Tot React wakker is staat er een vast raster; een tik daarop telt nog niet.
-  await expect(async () => {
-    await page.getByRole("article").filter({ hasText: "Waterdicht hoeslaken" }).getByRole("button").click({ timeout: 1000 });
-    await expect(paneel).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  // Eén tik, meteen: het raster wordt niet vervangen als de filters wakker worden.
+  await page.getByRole("article").filter({ hasText: "Waterdicht hoeslaken" }).getByRole("button").click();
+  await expect(paneel).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(paneel).toBeHidden();
+});
+
+test("/hoeslakens: filters en mandjes staan al in de vooraf gebouwde pagina", async ({ page, request }) => {
+  expect(await (await request.get("/hoeslakens")).text()).toContain("Filter op");
+  await page.goto("/hoeslakens", { waitUntil: "commit" });
+  const knop = page.getByRole("article").filter({ hasText: "Waterdicht hoeslaken" }).getByRole("button");
+  const eerste = await knop.elementHandle();
+  await page.waitForLoadState("networkidle");
+  expect(await eerste!.evaluate((el) => el.isConnected)).toBe(true);
 });
 
 test("/hoofdkussens: vergelijken met streepjes en knop naar elk kussen", async ({ page }) => {

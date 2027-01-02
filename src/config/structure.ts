@@ -597,7 +597,5 @@ export const sleutel = (tekst: string) =>
     .replace(/^-|-$/g, "");
 
 export const getCategory = (slug: string) => CATEGORIES.find((c) => c.slug === slug);
-export const familiesIn = (category: CategorySlug, type?: string) => FAMILIES.filter((f) => f.category === category && (!type || f.type === type));
 export const familyOfProduct = (productId: number): WinkelFamilie | undefined => WINKEL_FAMILIES.find((f) => f.members.some((mm) => mm.productId === productId));
-export const getFamily = (slug: string) => FAMILIES.find((f) => f.slug === slug);
 export const ALL_PRODUCT_IDS = WINKEL_FAMILIES.flatMap((f) => f.members.flatMap((mm) => (mm.productId === null ? [] : [mm.productId])));

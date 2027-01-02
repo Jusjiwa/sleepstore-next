@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseContent, parseDescription, parseShortDescription, plain, safeUrl, specRows } from "@/lib/catalog/content";
 import { sortVariations } from "@/lib/catalog/format";
-import { colorGroup, sortSizes } from "@/lib/catalog/card";
 
 describe("productteksten uit WooCommerce", () => {
   it("maakt platte tekst en haalt leveranciersnamen en opmaak weg", () => {
@@ -62,10 +61,4 @@ describe("varianten en filters", () => {
     expect(sortVariations([v(undefined, 20800), v(undefined, 5200)]).map((x) => x.priceCents)).toEqual([5200, 20800]);
   });
 
-  it("groepeert kleuren en sorteert maten", () => {
-    expect(colorGroup("Pastel blauw")).toBe("Blauw");
-    expect(colorGroup("Desert Brown")).toBe("Bruin en beige");
-    expect(colorGroup("")).toBe("");
-    expect(sortSizes(["160/180 × 200 cm", "80/100 × 200 cm", "140 × 220 cm", "140 × 200 cm", "80/100 × 200 cm"])).toEqual(["80/100 × 200 cm", "140 × 200 cm", "140 × 220 cm", "160/180 × 200 cm"]);
-  });
 });

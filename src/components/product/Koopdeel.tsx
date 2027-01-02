@@ -3,8 +3,9 @@
 // voorraadregel, bestelknop en puntenbalk. De keuze zelf staat in ProductBovenkant, want de galerij kijkt mee.
 import { useEffect, useId, useRef, useState } from "react";
 import { bedragKaart, dollars } from "@/lib/money";
-import { bestaat, gekozen, laagste, optieUit, punten, seintjeOver, seintjeVoor, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import { bestaat, gekozen, laagste, optieUit, seintjeOver, seintjeVoor, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 import type { CartLine } from "@/lib/cart";
+import { spaarpunten } from "@/lib/checkout-schema";
 import type { ProductPunt } from "@/lib/view/types";
 import { OntwerpLabel } from "../blokken/Mandje";
 import { RecensieScore } from "../blokken/RecensieScore";
@@ -44,7 +45,7 @@ export function Koopdeel({
   onKeuze,
   onBestel,
   onSeintje,
-  ingelogd = false,
+  ingelogd,
   beginNummer,
   balk = true,
 }: {
@@ -181,7 +182,7 @@ export function Koopdeel({
             <Knop ref={knop} groot onClick={bestel} disabled={product.ontwerp}>
               In winkelmand
             </Knop>
-            {product.spaarpunten !== false && <Puntenbalk punten={punten(cents)} ingelogd={ingelogd} />}
+            {product.spaarpunten !== false && <Puntenbalk punten={spaarpunten(cents)} ingelogd={ingelogd} />}
           </>
         )}
       </div>

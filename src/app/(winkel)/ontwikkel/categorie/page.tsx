@@ -1,6 +1,5 @@
 // Controlepagina: alle onderdelen van de categoriepagina, met voorbeelddata uit Paper.
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { CategorieKop } from "@/components/categorie/CategorieKop";
 import { CategorieVragen } from "@/components/categorie/CategorieVragen";
 import { FilterRaster } from "@/components/categorie/FilterRaster";
@@ -24,9 +23,7 @@ export default async function OntwikkelCategorie() {
         <CategorieKop titel="Hoeslakens" regel="Hoeslakens van jersey, percale en satijn, in de maten die je in Suriname nodig hebt." beeld={HOESLAKEN_FOTO} />
       </div>
       <div className="inhoud pt-6 md:pt-10">
-        <Suspense fallback={<Raster producten={HOESLAKENS.producten.map((p) => p.product)} label="Hoeslakens" smal />}>
-          <FilterRaster {...HOESLAKENS} />
-        </Suspense>
+        <FilterRaster {...HOESLAKENS} />
       </div>
       <div className="sectie">
         <CategorieKop titel="Dekbedovertrekken" beeld={null} />

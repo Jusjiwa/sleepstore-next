@@ -1,6 +1,6 @@
 // De koers, de bezorgkosten en de modules uit de winkel, ook als die niet antwoordt.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RATES, formatUsdSrd, setRates } from "@/lib/money";
+import { RATES, bedragMand, setRates } from "@/lib/money";
 import { resetEnv } from "@/lib/server/env";
 
 const life = vi.hoisted(() => vi.fn());
@@ -58,11 +58,11 @@ describe("koers voor de weergave", () => {
     expect(await koers()).toEqual({ srdPerUsd: 41, eurPerUsd: 0.9 });
   });
   it("zet de koers klaar voor elke prijs", async () => {
-    const { formatUsdSrd: nieuw } = await import("@/lib/money");
+    const { bedragMand: nieuw } = await import("@/lib/money");
     answer(200, { srd: 41, eur: 0.9 });
     await koers();
-    expect(nieuw(10_000)).toBe("$100 · SRD 4.100");
-    expect(formatUsdSrd(10_000)).toBe("$100 · SRD 3.900");
+    expect(nieuw(10_000)).toBe("SRD 4.100 ($100)");
+    expect(bedragMand(10_000)).toBe("SRD 3.900 ($100)");
   });
   it.each<Record<string, string>>([{ DEMO_MODE: "true" }, { VERCEL_ENV: "preview" }])("vraagt niets in %j", async (vars) => {
     use(vars);

@@ -2,10 +2,8 @@
 import "server-only";
 import type { z } from "zod";
 import { CoreError } from "./core-error";
+import { EIGEN_KOP } from "@/lib/verzoek";
 import { rateLimit } from "./rate-limit";
-
-/** Kop voor eigen fetch verzoeken. Een andere site kan hem niet meesturen: dat vraagt toestemming (CORS) en die geven we nooit. */
-export const EIGEN_KOP = "x-sleepstore";
 
 /**
  * Alleen verzoeken vanaf onze eigen site. Een echte Origin beslist altijd zelf. Een pagina met Referrer-Policy no-referrer kan bij

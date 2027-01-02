@@ -311,12 +311,11 @@ describe("Mijn account", () => {
     expect(await to("../me")).toBe("/account");
   });
   it("een bestelling uit de winkel of de oude site heeft geen Nu betalen", async () => {
-    const { payHref, sourceLabel } = await import("@/lib/server/account");
+    const { payHref } = await import("@/lib/server/account");
     expect(payHref(order)).toBe("/api/account/betalen/5");
     expect(payHref({ ...order, source: "kassa" })).toBeNull();
     expect(payHref({ ...order, source: "webshop" })).toBeNull();
     expect(payHref({ ...order, status: "cancelled" })).toBeNull();
-    expect([sourceLabel({ source: "kassa" }), sourceLabel({ source: "webshop" })]).toEqual(["In de winkel", "Online"]);
   });
   it("een bewijs bekijken kan alleen de eigenaar, en alleen als foto of pdf", async () => {
     const { GET } = await import("@/app/api/account/bewijs/[id]/route");

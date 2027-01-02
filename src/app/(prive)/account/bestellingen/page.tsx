@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Bestelkaart, GeenBestellingen } from "@/components/account/Bestellingen";
 import { bestelling } from "@/components/account/omzetten";
 import { winkel } from "@/lib/catalog";
-import { getMyPoints, getOrder, getOrders, payHref } from "@/lib/server/account";
+import { getMyPoints, getOrder, getOrders, payHref, payPageHref } from "@/lib/server/account";
 import { getShopRates } from "@/lib/server/modules";
 import { LINKS } from "@/lib/view/links";
 import { Accountpagina, accountMetadata } from "../delen";
@@ -23,7 +23,7 @@ async function lijst(vraag: PageProps<"/account/bestellingen">["searchParams"]) 
   return (
     <>
       {deel.map((o, i) => (
-        <Bestelkaart key={o.id} bestelling={bestelling(o, details[i], { punten, koers, winkel: producten, betaalHref: payHref(o), nu })} />
+        <Bestelkaart key={o.id} bestelling={bestelling(o, details[i], { punten, koers, winkel: producten, betaalHref: payHref(o), terughaalHref: payPageHref(o), nu })} />
       ))}
       {alle.length > aantal && (
         <Link href={`${LINKS.account}/bestellingen?aantal=${aantal + PER_KEER}`} scroll={false} prefetch={false} className="knop justify-self-start bg-paper text-ink inset-ring inset-ring-ink muis:bg-sand active:bg-sand max-md:w-full">

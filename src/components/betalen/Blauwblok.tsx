@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PAYMENT_TERM_DAYS } from "@/lib/payment";
 import { ClockIcon } from "../Icons";
 
 /** Lichtblauw blok met een klok: "Betaal meteen ..." en de melding bij een pre-order. */
@@ -11,5 +12,5 @@ export const Blauwblok = ({ vet, children }: { vet: string; children: ReactNode 
   </p>
 );
 
-/** LET OP voor wie de tekst wijzigt: voor de klant altijd 3 dagen, nergens een andere termijn (besluit eigenaar). */
-export const BetaalMeteen = () => <Blauwblok vet="Betaal meteen, dan is je bestelling van jou.">Pas na je betaling leggen we hem apart. Betaal uiterlijk binnen 3 dagen.</Blauwblok>;
+/** LET OP voor wie de tekst wijzigt: voor de klant nergens een andere termijn (besluit eigenaar). */
+export const BetaalMeteen = () => <Blauwblok vet="Betaal meteen, dan is je bestelling van jou.">Pas na je betaling leggen we hem apart. Betaal uiterlijk binnen {PAYMENT_TERM_DAYS} dagen.</Blauwblok>;

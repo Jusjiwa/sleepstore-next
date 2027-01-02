@@ -252,6 +252,11 @@ test("de server zelf weigert een oude prijs en een uitverkocht artikel", async (
   await vulIn(page);
   await bestelknop(page).click();
   await expect(melding(page)).toContainText("Nieuw totaal: SRD 1.872.");
+  // Ook de losse regel, de som van de producten en de mand zelf staan op de prijs van nu.
+  const overzicht = page.getByRole("region", { name: "Je bestelling" });
+  await expect(overzicht.getByRole("listitem")).toContainText("SRD 1.872");
+  await expect(overzicht).not.toContainText("1.560");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1")!)[0].priceCents)).toBe(4800);
   await bestelknop(page).click();
   await expect(page).toHaveURL(/\/bestelling\/1\?/);
 
@@ -301,9 +306,15 @@ test("een artikel dat nog niet op voorraad is: melding en andere knop", async ({
   await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeDisabled();
   await expect(page.getByText("Een pre-order bezorgen we niet")).toBeVisible();
   await expect(page.getByText(/^Let op/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Je bestelling" })).toContainText("1 kussen, pre-order");
+  await expect(page.getByText("Nog niet op voorraad. Ophalen in de winkel.")).toBeVisible();
   await naarAfrekenen(page, [KUSSEN, PREORDER]);
   await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeEnabled();
-  await expect(page.getByText("Let op: Memory Foam Pillow is nog niet op voorraad.")).toBeVisible();
+  const letop = page.getByText("Let op: Memory Foam Pillow is nog niet op voorraad.").locator("..");
+  await expect(letop).toContainText("Je betaalt nu voor je hele bestelling. De andere artikelen liggen direct na je betaling klaar.");
+  await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
+  await expect(letop).not.toContainText("liggen direct");
+  await page.getByRole("radio", { name: /Ophalen in de winkel/ }).check({ force: true });
   await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 3.900 overboeken");
   await expect(page.getByText("Betalen in de winkel")).toHaveCount(0);
 });

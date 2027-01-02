@@ -50,6 +50,7 @@ export const DOORVERWIJZINGEN: Doorverwijzing[] = [
   // De bovenliggende categorie staat soms in het adres: /c/hoeslakens/jersey-hoeslakens.
   ...Object.entries(CATEGORIE).map(([oud, nieuw]) => vast(`/c/:boven/${oud}`, nieuw)),
   // Adressen uit de vorige opzet van deze site.
+  vast("/gift-vouchers", "/product/gift-vouchers"),
   ...["jersey", "percale", "satijn", "waterdicht"].map((soort) => vast(`/hoeslakens/${soort}`, `/hoeslakens?soort=${soort}`)),
   // Pagina's
   vast("/w", "/"),
@@ -72,8 +73,6 @@ const AAN = true;
 /** Voor redirects() in next.config.ts. */
 export const doorverwijzingen = (aan: boolean = AAN): Doorverwijzing[] => (aan ? DOORVERWIJZINGEN : []);
 
-/**
- * Oude adressen waarvoor nog een besluit nodig is. Ze geven op de nieuwe site een 404 tot er een pagina of doorverwijzing is.
- * De blogberichten en categorieën zijn voorbeeldinhoud van het WordPress thema en mogen verdwijnen.
- */
-export const ZONDER_BESTEMMING = ["/over-ons", "/blog", "/survey", "/prijsaanpassing", "/vacature-social-media-creator", "/allround-winkelmedewerker"];
+// Nog een besluit nodig: /over-ons, /blog, /survey, /prijsaanpassing, /vacature-social-media-creator en /allround-winkelmedewerker. Ze
+// geven op de nieuwe site een 404 tot er een pagina of doorverwijzing is. De blogberichten en categorieën zijn voorbeeldinhoud van het
+// WordPress thema en mogen verdwijnen.

@@ -18,7 +18,7 @@ export interface Variant {
   foto?: string;
   /** Adres waarop precies deze keuze klaarstaat. */
   href: string;
-  /** De regel voor de winkelmand, kant en klaar uit de catalogus (naarMandregel). null: niet te bestellen. */
+  /** De regel voor de winkelmand, kant en klaar uit de catalogus (regelVan), ook als hij nu op is. null: bestaat niet in WooCommerce. */
   regel: CartLine | null;
   /** Eigen naam als elke kleur zo heet: "Sierkussen Groen". Anders geldt de naam van het product. */
   naam?: string;
@@ -147,9 +147,6 @@ export function maakAdres(groepen: KeuzeGroep[], varianten: Variant[], keuze: Ke
   const tekst = vraag.toString();
   return (v ? pad(v.href) : huidig.pathname) + (tekst && `?${tekst}`);
 }
-
-/** Een punt per hele dollar. */
-export const punten = (cents: number): number => Math.floor(cents / 100);
 
 /**
  * Waar het seintje over gaat. Is alles uitverkocht, dan het hele product; anders de keuze die ervoor zorgt: eerst de kleur

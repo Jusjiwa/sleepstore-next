@@ -27,6 +27,8 @@ export interface AccountBestelling {
   gebruikt?: string;
   /** /api/account/betalen/…: stuurt door naar het betaalscherm. */
   betaalHref?: string;
+  /** Vervallen, maar terug te halen: het betaalscherm met de knop daarvoor. */
+  terughaalHref?: string;
   /** Het eigen betaalbewijs. */
   bewijsHref?: string;
   /** Alleen als er een factuur is. */
@@ -74,7 +76,7 @@ export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }
     >
       <div className="mt-4 md:mt-6 md:flex md:items-center md:justify-between md:gap-6">
         <p className="letter-tekst text-muted">{STAAT[b.staat]}</p>
-        {(open || b.bewijsHref) && (
+        {(open || b.terughaalHref || b.bewijsHref) && (
           <div className="mt-4 grid shrink-0 justify-items-start md:mt-0 md:justify-items-end">
             {open ? (
               <>
@@ -85,6 +87,10 @@ export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }
                   Betaalbewijs uploaden
                 </IcoonLink>
               </>
+            ) : b.terughaalHref ? (
+              <a href={b.terughaalHref} className="knop bg-paper text-ink inset-ring inset-ring-ink muis:bg-sand active:bg-sand max-md:w-full">
+                Bestelling terughalen
+              </a>
             ) : (
               <IcoonLink href={b.bewijsHref!} target="_blank" teken={<BestandIcon className="size-4" />}>
                 Betaalbewijs bekijken

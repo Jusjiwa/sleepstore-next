@@ -1,7 +1,6 @@
 // Categoriepagina. Staat vooraf klaar uit de catalogus; alleen Hoeslakens heeft filters, met de keuze in het adres.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Recensieblok } from "@/components/blokken/Recensieblok";
 import { Winkelblok } from "@/components/blokken/Winkelblok";
 import { CategorieKop } from "@/components/categorie/CategorieKop";
@@ -16,12 +15,13 @@ import { categorie, CATEGORIEEN } from "@/config/categorieen";
 import { getCategory } from "@/config/structure";
 import { CATEGORIETEKSTEN } from "@/content/categorieen";
 import { LAKENSET_KEUZEHULP } from "@/content/producten";
-import { vragenBijCategorie, vragenBijProduct } from "@/content/vragen";
+import { vragenBijCategorie } from "@/content/vragen";
 import { winkel } from "@/lib/catalog";
 import type { WinkelProduct } from "@/lib/catalog/winkel";
 import { IS_DEMO } from "@/lib/flags";
 import { categorieSeo, kruimelpad, kruimelsVoorPagina, metadataVan } from "@/lib/seo";
 import { filters, kaarten, kopfoto, KOPFOTO_NODIG, vergelijking } from "@/lib/view/categorie";
+import { bezorgen } from "@/lib/server/winkelbedragen";
 import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
 
 /** Een onbekend adres wacht op de hele pagina, zodat het meteen een echte 404 is en niet eerst een 200. */
@@ -48,6 +48,7 @@ export default async function CategoryPage({ params }: PageProps<"/[category]">)
   const tekst = CATEGORIETEKSTEN[c.slug];
   const producten = kaarten(w, c.slug);
   const vergelijk = vergelijking(w, c.slug);
+  const kosten = await bezorgen();
   return (
     <>
       <JsonLd blokken={[kruimelpad(kruimelsVoorPagina(c.naam, c.href))]} />
@@ -57,9 +58,7 @@ export default async function CategoryPage({ params }: PageProps<"/[category]">)
       <CategorieKop titel={tekst?.kop ?? c.naam} regel={tekst?.regel ?? getCategory(c.slug)?.intro} beeld={kopfoto(w, c.slug)} nodig={IS_DEMO ? (KOPFOTO_NODIG[c.slug] ?? "Foto nog nodig") : undefined} />
       <div className="inhoud pt-6 md:pt-10">
         {c.filters ? (
-          <Suspense fallback={<Raster producten={producten} label={c.naam} smal voorrang />}>
-            <FilterRaster {...filters(w, c.slug)} label={c.naam} />
-          </Suspense>
+          <FilterRaster {...filters(w, c.slug)} label={c.naam} />
         ) : vergelijk ? (
           <VergelijkRaster kaarten={vergelijk} label={c.naam} />
         ) : (
@@ -69,7 +68,7 @@ export default async function CategoryPage({ params }: PageProps<"/[category]">)
       <Recensieblok recensies={HOMEPAGE_RECENSIES} />
       {c.slug === "lakensets" && <Keuzehulp {...LAKENSET_KEUZEHULP} />}
       <Winkelblok />
-      <CategorieVragen vragen={c.slug === "gift-vouchers" ? vragenBijProduct("gift-voucher") : vragenBijCategorie(c.slug)} stukken={tekst?.tekstblok ?? []} />
+      <CategorieVragen vragen={vragenBijCategorie(c.slug, kosten)} stukken={tekst?.tekstblok ?? []} />
     </>
   );
 }

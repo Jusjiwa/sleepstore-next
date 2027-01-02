@@ -9,7 +9,7 @@ import { PRODUCTVRAGEN } from "@/content/productvragen";
 import type { KoopProduct } from "@/components/product/Koopdeel";
 import type { KaartjeProduct, VerhaalDeel } from "@/components/product/onder";
 import { bestandsnaam } from "@/lib/catalog/fotos";
-import { kaartenIn, kaartVanSlug, laagstePrijs, naamMetKleur, naarMandregel, staffel, variantHref, type Productpagina, type WinkelKaart, type WinkelKleur, type WinkelProduct } from "@/lib/catalog/winkel";
+import { kaartenIn, kaartVanSlug, laagstePrijs, naamMetKleur, regelVan, staffel, variantHref, type Productpagina, type WinkelKaart, type WinkelKleur, type WinkelProduct } from "@/lib/catalog/winkel";
 import { bedragKaart, dollars } from "@/lib/money";
 import { productSeo } from "@/lib/seo";
 import { sizeRows } from "@/lib/size-match";
@@ -177,7 +177,7 @@ export function koopProduct({ product: p, titel }: Pick<Pagina, "product" | "tit
         foto: kleur?.beeld?.src,
         href: variantHref(p, v),
         naam: eigenNaam ? naamMetKleur(p, v.kleur) : undefined,
-        regel: naarMandregel(p, v),
+        regel: regelVan(p, v),
       };
     }),
     punten: puntenVan(p),

@@ -7,7 +7,8 @@ export const LINKS = {
   hoeslakens: "/hoeslakens",
   dekbedovertrekken: "/dekbedovertrekken",
   kussenslopen: "/kussenslopen",
-  giftVouchers: "/gift-vouchers",
+  // Geen categoriepagina: menu en footer gaan direct naar het product (Paper, Notitie Gift vouchers).
+  giftVouchers: "/product/gift-vouchers",
   account: "/account",
   zoeken: "/zoeken",
   // Nog niet in WooCommerce: deze pagina is er alleen in de demo en op een preview.

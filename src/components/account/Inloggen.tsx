@@ -30,6 +30,8 @@ const STORING: LoginResult = { ok: false, code: "storing", message: "Er ging iet
 const TE_VAAK = "Te veel pogingen. Probeer het over een paar minuten opnieuw.";
 /** Na zoveel verkeerde bestelnummers stuurt het scherm naar een andere manier; de server telt zelf ook. */
 const MAX_BESTELNUMMER = 3;
+/** Zoveel keer mag een code fout zijn. Daarna zegt de server hetzelfde als bij een gewone fout, maar helpt alleen een nieuwe code. */
+const MAX_CODE = 5;
 
 /** "+597 8123456" wordt "+597 812 3456", zoals in het ontwerp. */
 const leesbaar = (nummer: string) => nummer.replace(/^(\+597) 0?(\d{3})(\d{4})$/, "$1 $2 $3");
@@ -79,6 +81,7 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
   const [op, setOp] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [gestuurd, setGestuurd] = useState(0);
+  const [misCode, setMisCode] = useState(0);
   const [misOrder, setMisOrder] = useState(0);
   const [wacht, setWacht] = useWacht();
   const formulier = useFoutFocus(fout);
@@ -135,6 +138,7 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
     if (r.ok && r.step === "code") {
       setKanaal(via);
       setOp(false);
+      setMisCode(0);
       setGestuurd((n) => (stap === "code" ? n + 1 : 1));
       setWacht(r.resendIn);
       return naar("code");
@@ -159,10 +163,13 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
       if (code.length < 6) return setFout({ code: "Vul de 6 cijfers van je code in." });
       const r = await vraag({ step: "verify", code });
       if (r.ok) return verwerk(r);
-      const uit = r.status === 429 || r.code === "ssc_expired";
+      const fouten = misCode + (r.code === "ssc_code" ? 1 : 0);
+      const teVaak = r.status === 429 || fouten >= MAX_CODE;
+      const uit = teVaak || r.code === "ssc_expired";
+      setMisCode(fouten);
       setOp(uit);
       if (uit) setCode("");
-      return setFout({ code: r.status === 429 ? "Te veel pogingen. Vraag een nieuwe code aan." : r.code === "ssc_code" ? "Deze code klopt niet. Probeer het opnieuw." : r.message });
+      return setFout({ code: teVaak ? "Te veel pogingen. Vraag een nieuwe code aan." : r.code === "ssc_code" ? "Deze code klopt niet. Probeer het opnieuw." : r.message });
     }
     if (stap === "bewijsorder") {
       if (!order.trim()) return setFout({ order: "Vul je bestelnummer in." });
@@ -285,14 +292,15 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
               Inloggen
             </Knop>
           )}
-          {!op &&
-            (wacht > 0 ? (
-              <p className="letter-klein text-muted">{`Opnieuw sturen kan over ${wacht} ${wacht === 1 ? "seconde" : "seconden"}`}</p>
-            ) : (
+          {wacht > 0 ? (
+            <p className="letter-klein text-muted">{`Opnieuw sturen kan over ${wacht} ${wacht === 1 ? "seconde" : "seconden"}`}</p>
+          ) : (
+            !op && (
               <button type="button" disabled={bezig} onClick={() => stuurCode(kanaal)} className={linkKnop}>
                 Stuur opnieuw
               </button>
-            ))}
+            )
+          )}
           {bewijs ? anders : kanaal === "wa" ? gestuurd <= 2 && wissel("mail") : wa && landbekend && wissel("wa")}
         </>
       ),

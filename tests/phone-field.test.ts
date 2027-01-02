@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullPhone } from "@/components/PhoneField";
+import { fullPhone } from "@/components/ui/TelefoonVeld";
 import { customerSchema } from "@/lib/checkout-schema";
 import { PHONE_MESSAGE, PHONE_MESSAGE_SR, phoneProblem } from "@/lib/phone";
 
