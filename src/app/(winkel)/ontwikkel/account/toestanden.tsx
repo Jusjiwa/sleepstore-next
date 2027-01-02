@@ -79,7 +79,7 @@ export function PuntenVoorbeeld({ codes: begin }: { codes: Winkelcode[] }) {
         onInwissel={async () => {
           await even(500);
           setPunten(punten - 100);
-          setCodes([{ code: "SS-7K3M-Q9PD", cents: 500, geldigTot: "29 december 2027", staat: "open" }, ...codes]);
+          setCodes([{ code: "SS-7K3M-Q9PD", korting: "SRD 195 ($5)", geldigTot: "29 december 2027", staat: "open" }, ...codes]);
           return null;
         }}
       />

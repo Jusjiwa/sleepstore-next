@@ -4,17 +4,18 @@ import type { ReactNode } from "react";
 import { LINKS } from "@/lib/view/links";
 import { Heading } from "../Heading";
 import { Kruimelregel } from "../ui/Kruimelregel";
+import { Uitloggen } from "./Uitloggen";
 
 export const ACCOUNT_MENU = { punten: { naam: "Punten", href: LINKS.account }, bestellingen: { naam: "Bestellingen", href: `${LINKS.account}/bestellingen` }, gegevens: { naam: "Gegevens", href: `${LINKS.account}/gegevens` } } as const;
 export type AccountDeel = keyof typeof ACCOUNT_MENU;
 
-/** uitloggen: een server action; de knop is een gewoon formulier en werkt dus ook zonder script. */
-export function AccountKader({ deel, uitloggen, children }: { deel: AccountDeel; uitloggen: () => void | Promise<void>; children: ReactNode }) {
+/** uitloggen: een server action die de sessie wist, zie Uitloggen.tsx. */
+export function AccountKader({ deel, uitloggen, children }: { deel: AccountDeel; uitloggen: () => Promise<void>; children: ReactNode }) {
   const rij = "flex items-center max-md:min-h-11 max-md:border-b-2 max-md:border-transparent md:min-h-12 md:border-b md:border-line md:text-tekst";
   return (
     <div className="inhoud">
       {deel === "punten" ? <Kruimelregel pagina="Mijn account" /> : <Kruimelregel tussen={[{ naam: "Mijn account", href: LINKS.account }]} pagina={ACCOUNT_MENU[deel].naam} />}
-      <Heading as="h1" className="letter-sectie mt-1 md:mt-3">
+      <Heading as="h1" className="letter-sectie mt-2 md:mt-4">
         Mijn account
       </Heading>
       <div className="mt-6 grid gap-6 md:mt-10 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10 kop:grid-cols-[15rem_minmax(0,1fr)]">
@@ -24,11 +25,7 @@ export function AccountKader({ deel, uitloggen, children }: { deel: AccountDeel;
               {naam}
             </Link>
           ))}
-          <form action={uitloggen}>
-            <button type="submit" className={`${rij} w-full text-left text-muted muis:text-ink`}>
-              Uitloggen
-            </button>
-          </form>
+          <Uitloggen actie={uitloggen} className={`${rij} w-full text-left text-muted muis:text-ink`} />
         </nav>
         <div className="grid min-w-0 content-start gap-4 md:gap-6">{children}</div>
       </div>

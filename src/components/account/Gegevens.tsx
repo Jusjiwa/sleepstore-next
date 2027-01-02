@@ -1,6 +1,6 @@
 "use client";
 // Gegevens bekijken en wijzigen. Naam opslaan kan direct; nummer en mailadres wijzigen gaat met een code.
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { SITE } from "@/config/site";
 import { phoneProblem } from "@/lib/phone";
 import type { LoginResult } from "@/lib/server/login";
@@ -15,6 +15,7 @@ import { TekstVeld } from "../ui/Velden";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
 import { AccountKaart } from "./AccountKader";
 import type { StuurStap } from "./Inloggen";
+import { useFoutFocus } from "./useFoutFocus";
 
 export interface Klant {
   voornaam: string;
@@ -46,6 +47,7 @@ function NummerWijzigen({ klant, bevestigen, onStap, onKlaar }: { klant: Klant; 
   const [oud, setOud] = useState("");
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<{ nieuw?: string; oud?: string; algemeen?: string }>({});
+  const formulier = useFoutFocus(fout);
 
   const stuur = async (via: "old" | "mail") => {
     if (phoneProblem(nummer)) return setFout({ nieuw: "Vul een geldig nummer in." });
@@ -78,7 +80,7 @@ function NummerWijzigen({ klant, bevestigen, onStap, onKlaar }: { klant: Klant; 
   return (
     <>
       <Kop>{codes ? (codes.oud ? "Vul je codes in" : "Vul je code in") : bevestigen ? "Nummer bevestigen" : "Nummer wijzigen"}</Kop>
-      <form noValidate onSubmit={verstuur} className="grid gap-4">
+      <form ref={formulier} noValidate onSubmit={verstuur} className="grid gap-4">
         {!codes ? (
           <>
             {bevestigen ? <p className="letter-tekst text-muted">{`We sturen een code naar ${klant.telefoon}.`}</p> : <TelefoonVeld id={`${id}nummer`} label="Nieuw WhatsApp nummer" onWaarde={setNummer} fout={fout.nieuw} />}
@@ -128,8 +130,11 @@ function MailWijzigen({ onStap, onKlaar }: { onStap: StuurStap; onKlaar: () => v
   const id = useId();
   const [mail, setMail] = useState("");
   const [code, setCode] = useState<string | null>(null);
-  const [fout, setFout] = useState<string>();
+  const [fouten, zetFouten] = useState<{ fout?: string }>({});
+  const { fout } = fouten;
+  const setFout = (fout?: string) => zetFouten({ fout });
   const [bezig, setBezig] = useState(false);
+  const formulier = useFoutFocus(fouten);
   const verstuur = async (e: FormEvent) => {
     e.preventDefault();
     if (bezig) return;
@@ -146,7 +151,7 @@ function MailWijzigen({ onStap, onKlaar }: { onStap: StuurStap; onKlaar: () => v
   return (
     <>
       <Kop>{code === null ? "E-mailadres wijzigen" : "Vul je code in"}</Kop>
-      <form noValidate onSubmit={verstuur} className="grid gap-4">
+      <form ref={formulier} noValidate onSubmit={verstuur} className="grid gap-4">
         {code === null ? (
           <TekstVeld id={`${id}mail`} label="Nieuw e-mailadres" type="email" inputMode="email" autoComplete="email" maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} fout={fout} />
         ) : (
@@ -171,8 +176,8 @@ const Vast = ({ naam, bij, waarde, wijzig, onWijzig, children }: { naam: string;
       {bij && <span className="letter-klein text-muted"> {bij}</span>}
     </p>
     <div className="mt-2 flex min-h-11 items-center justify-between gap-4">
-      <span className="letter-tekst min-w-0 break-words">{waarde}</span>
-      <button type="button" aria-haspopup="dialog" aria-label={wijzig} onClick={onWijzig} className="text-tekst streep min-h-11 font-medium">
+      <span className={`letter-tekst min-w-0 break-words ${waarde ? "" : "text-muted"}`}>{waarde || "Nog niet ingevuld"}</span>
+      <button type="button" aria-haspopup="dialog" aria-label={waarde ? wijzig : `${naam} toevoegen`} onClick={onWijzig} className="text-tekst streep min-h-11 font-medium">
         {waarde ? "Wijzig" : "Toevoegen"}
       </button>
     </div>
@@ -185,6 +190,7 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
   const [voornaam, setVoornaam] = useState(klant.voornaam);
   const [achternaam, setAchternaam] = useState(klant.achternaam);
   const [fout, setFout] = useState<{ voor?: string; achter?: string; algemeen?: string }>({});
+  const formulier = useFoutFocus(fout);
   const [stand, setStand] = useState<"rust" | "bezig" | "klaar">("rust");
   const [venster, setVenster] = useState<"nummer" | "bevestigen" | "mail" | null>(null);
   /** Welke inhoud er staat terwijl het venster dichtgaat, en een nieuw begin bij elk openen. */
@@ -193,15 +199,20 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
     setInhoud((i) => ({ soort, keer: i.keer + 1 }));
     setVenster(soort);
   };
+  const vensterinhoud = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (venster) vensterinhoud.current?.querySelector<HTMLElement>("input, button[type=submit]")?.focus();
+  }, [venster]);
   const klaar = () => {
     setVenster(null);
+    setStand("klaar");
     onGewijzigd();
   };
   const bewaar = async (e: FormEvent) => {
     e.preventDefault();
     const mis = { voor: veldFout.voornaam(voornaam), achter: veldFout.achternaam(achternaam) };
     setFout(mis);
-    if (mis.voor || mis.achter) return;
+    if (mis.voor || mis.achter || stand === "bezig") return;
     setStand("bezig");
     const r = await onOpslaan({ voornaam: voornaam.trim(), achternaam: achternaam.trim() }).catch(() => "Er ging iets mis. Probeer het opnieuw.");
     setFout({ algemeen: r ?? undefined });
@@ -209,14 +220,14 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
   };
   return (
     <AccountKaart kop="Je gegevens">
-      <form noValidate onSubmit={bewaar} onChange={() => setStand("rust")} className="mt-4 md:mt-5">
+      <form ref={formulier} noValidate onSubmit={bewaar} onChange={() => setStand("rust")} className="mt-4 md:mt-6">
         <div className="grid items-start gap-4 md:grid-cols-2 md:gap-y-6">
           <TekstVeld id={`${id}voor`} label="Voornaam" autoComplete="given-name" maxLength={60} value={voornaam} onChange={(e) => setVoornaam(e.target.value)} fout={fout.voor} />
           <TekstVeld id={`${id}achter`} label="Achternaam" autoComplete="family-name" maxLength={60} value={achternaam} onChange={(e) => setAchternaam(e.target.value)} fout={fout.achter} />
           <Vast naam="WhatsApp nummer" waarde={klant.telefoon} wijzig="WhatsApp nummer wijzigen" onWijzig={() => open("nummer")}>
             {klant.telefoon && klant.bevestigd && (
               <>
-                <p className="letter-klein flex items-center gap-1.5 text-bottle">
+                <p className="letter-klein mt-2 flex items-center gap-1.5 text-bottle">
                   <CheckIcon className="size-4" />
                   Bevestigd
                 </p>
@@ -239,22 +250,22 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
             <Foutregel>{fout.algemeen}</Foutregel>
           </div>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-4 md:mt-6">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 md:mt-6">
           <Knop type="submit" soort="tweede" bezig={stand === "bezig"} className="max-md:w-full">
             Opslaan
           </Knop>
-          <p role="status" className="letter-klein flex items-center gap-1.5 text-bottle">
+          <p role="status" className="letter-klein text-bottle">
             {stand === "klaar" && (
-              <>
+              <span className="flex items-center gap-1.5 max-md:mt-3">
                 <CheckIcon className="size-4" />
                 Opgeslagen
-              </>
+              </span>
             )}
           </p>
         </div>
       </form>
       <Paneel smal open={venster !== null} onSluit={() => setVenster(null)} label={{ nummer: "Nummer wijzigen", bevestigen: "Nummer bevestigen", mail: "E-mailadres wijzigen" }[inhoud.soort]}>
-        {inhoud.soort === "mail" ? <MailWijzigen key={inhoud.keer} onStap={onStap} onKlaar={klaar} /> : <NummerWijzigen key={inhoud.keer} klant={klant} bevestigen={inhoud.soort === "bevestigen"} onStap={onStap} onKlaar={klaar} />}
+        <div ref={vensterinhoud}>{inhoud.soort === "mail" ? <MailWijzigen key={inhoud.keer} onStap={onStap} onKlaar={klaar} /> : <NummerWijzigen key={inhoud.keer} klant={klant} bevestigen={inhoud.soort === "bevestigen"} onStap={onStap} onKlaar={klaar} />}</div>
       </Paneel>
     </AccountKaart>
   );

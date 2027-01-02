@@ -151,17 +151,18 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `InlogPagina`, `InlogVenster` (c) | `onStap(LoginInput) => Promise<LoginResult>`, `onKlaar`, `landen?`, `wa?`; venster ook `open`, `onSluit` |
+| `InlogPagina`, `InlogVenster` (c) | `onStap(LoginInput) => Promise<LoginResult>`, `onKlaar`, `landen?`, `wa?`; venster ook `open`, `onSluit`, `klaar?: {kop, inhoud}` (wat er na het inloggen in de pop-up staat) |
+| `AccountKnop` (c) | geen; het poppetje in de kop, met de pop-up om in te loggen |
 | `AccountKader` | `deel: "punten"\|"bestellingen"\|"gegevens"`, `uitloggen` (server action), `children` |
 | `AccountKaart` | `kop`, `onder?`, `rechts?`, `children` |
-| `PuntenKaart` (c) | `punten`, `onderweg`, `gebruikt?`, `onInwissel() => Promise<string\|null>` |
-| `CodesKaart` | `codes: {code, cents, geldigTot, staat: "open"\|"gebruikt"\|"verlopen", gebruiktOp?}[]` |
+| `PuntenKaart` (c) | `punten`, `onderweg`, `tekort?`, `gebruikt?`, `perKeer?`, `korting?`, `onInwissel() => Promise<string\|null>`, `onKlaar?` |
+| `CodesKaart` | `codes: {code, korting, geldigTot?, staat: "open"\|"gebruikt"\|"verlopen", gebruiktOp?}[]`, `nieuw?` |
 | `GeschiedenisKaart` | `regels: {titel, regel, punten}[]` |
-| `Bestelkaart` | `bestelling: {nummer, datum, bron: "online"\|"winkel", staat: "open"\|"bewijs"\|"betaald"\|"vervallen", producten, totaalCents, punten, betaalHref?, factuurHref?}` |
+| `Bestelkaart` | `bestelling: {nummer, datum, bron: "online"\|"winkel", staat: "open"\|"bewijs"\|"betaald"\|"vervallen"\|"terugbetaald", producten, totaalCents\|null, srd?, punten, onderweg?, gebruikt?, betaalHref?, bewijsHref?, factuurHref?}` |
 | `GeenBestellingen` | `href` (eigen uitwerking) |
 | `GegevensKaart` (c) | `klant: {voornaam, achternaam, telefoon, bevestigd, email}`, `onOpslaan(naam) => Promise<string\|null>`, `onStap`, `onGewijzigd` |
 
-`AccountShell.tsx`, `AccountForms.tsx`, `cart/CheckoutForm.tsx` en `cart/CartLines.tsx` zijn van de oude schermen en gaan weg zodra de
+`cart/CheckoutForm.tsx` en `cart/CartLines.tsx` zijn van de oude schermen en gaan weg zodra de
 nieuwe pagina's staan.
 
 ## Losse pagina's (`src/components/paginas`)

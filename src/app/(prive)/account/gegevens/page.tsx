@@ -1,26 +1,14 @@
-import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { AccountShell, Loading } from "@/components/account/AccountShell";
-import { ProfileForm } from "@/components/account/AccountForms";
-import { getMe } from "@/lib/server/account";
+import { GegevensDeel } from "@/components/account/GegevensDeel";
+import { klantVan } from "@/components/account/omzetten";
+import { Accountpagina, accountMetadata, haalKlant } from "../delen";
 
-export const metadata: Metadata = { title: "Mijn gegevens", robots: { index: false, follow: false } };
+export const metadata = accountMetadata("Je gegevens");
 
-async function Profile() {
-  const me = await getMe();
-  if (!me) redirect("/account");
-  return (
-    <AccountShell title="Mijn gegevens" intro={`Ingelogd als ${me.email}`} back={{ href: "/account", label: "Mijn account" }}>
-      <ProfileForm me={{ firstName: me.firstName, lastName: me.lastName, phone: me.phone, street: me.address.street, district: me.address.district }} />
-    </AccountShell>
-  );
+async function inhoud() {
+  const me = await haalKlant();
+  return me && <GegevensDeel klant={klantVan(me)} />;
 }
 
-export default function ProfilePage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Profile />
-    </Suspense>
-  );
+export default function Pagina() {
+  return <Accountpagina deel="gegevens" inhoud={inhoud} />;
 }
