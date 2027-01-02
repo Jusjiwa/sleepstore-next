@@ -32,13 +32,14 @@ async function vasteInfo(): Promise<CheckoutInfo> {
 /**
  * De mand en wat de klant al typte staan alleen in de browser. Dit leest ze al tijdens het laden, nog voor er iets te zien is; wat
  * het zet staat uitgelegd in components/afrekenen/Kassa.tsx. --mand is een schatting van de hoogte van de bestelregels (foto van 80
- * pixels, of naam, variant en aantal als die samen hoger zijn), zodat het formulier eronder niet verspringt als ze komen.
+ * pixels, of naam, variant en aantal als die samen hoger zijn), zodat het formulier eronder niet verspringt als ze komen. Met
+ * outerWidth, niet innerWidth: dat laat de browser hier alles al opmaken, en dan staat er eerst alleen een kop in beeld.
  */
-const VOORAF = `(function(d,m,i){try{m=JSON.parse(localStorage.getItem("${MAND_SLEUTEL}"));i=JSON.parse(sessionStorage.getItem("${INVOER}"))}catch(e){}
-if(!m||!m.length)return d.dataset.leeg="";
-try{if(localStorage.getItem("${INGELOGD}")==="1")d.dataset.in=""}catch(e){}
-if(i&&i.ontvangst==="bezorgen")d.dataset.bezorgen="";
-var w=innerWidth,t=w<768?(w-258)/8.4:w<1100?60:21,h=0,
+const VOORAF = `(function(d,m,i){try{m=JSON.parse(localStorage.getItem("${MAND_SLEUTEL}"))}catch(e){}
+if(!Array.isArray(m)||!m.length)return d.dataset.leeg="";
+try{i=JSON.parse(sessionStorage.getItem("${INVOER}"));if(localStorage.getItem("${INGELOGD}")==="1")d.dataset.in="";
+if(i&&i.ontvangst==="bezorgen")d.dataset.bezorgen=""}catch(e){}
+var w=outerWidth,t=w<768?(w-258)/8.4:w<1100?60:21,h=0,
 n=function(s,t){var n=1,c=0;s.split(" ").forEach(function(x){if(c&&c+x.length>t){n++;c=0}c+=x.length+1});return n};
 m.forEach(function(r){var v=(r&&r.variant||"")+"";h+=33+Math.max(80,24*n((r&&r.name)+"",t)+4+(v?20*n(v.replace(/ (×|cm)/g,"_$1").replace(/× /g,"×_"),t*1.2):0)+(r&&r.qty===1&&/^\\d+ [a-z]+$/i.test(v)?0:20))});
 d.style.setProperty("--mand",h+"px")})(document.currentScript.parentNode)`;

@@ -77,13 +77,14 @@ const niets = () => {};
  * app/(winkel)/afrekenen/page.tsx leest dat nog voor er iets te zien is en zet data-leeg, of anders data-in (hier is
  * ingelogd, maar de vooraf gebouwde pagina weet niet van wie) en data-bezorgen (de klant koos dat al, met adresvelden).
  */
+// Staat vóór het formulier: wat eerst in de HTML staat, staat ook het eerst in beeld.
 const Anders = ({ wacht }: { /** Wanneer "Even geduld" er staat. */ wacht: string }) => (
   <>
-    <div className={wacht}>
-      <Bezig />
-    </div>
     <div className="hidden group-data-leeg/mand:block">
       <LegeMand />
+    </div>
+    <div className={wacht}>
+      <Bezig />
     </div>
   </>
 );
@@ -98,10 +99,10 @@ export function KassaLaden({ info, recensies }: { info: CheckoutInfo; recensies:
   if (!kanVooraf(info)) return <Anders wacht="group-data-leeg/mand:hidden" />;
   return (
     <>
+      <Anders wacht="hidden group-data-bezorgen/mand:block group-data-in/mand:block" />
       <div className="group-data-bezorgen/mand:hidden group-data-in/mand:hidden group-data-leeg/mand:hidden">
         <Afrekenen laden regels={lines} bezorgCents={info.deliveryCents} koers={info.rates} bewaard={ready ? bewaardeInvoer() : null} meldingen={info.demo ? [DEMO] : []} recensies={recensies} onInloggen={niets} onWijzig={niets} onBestel={async () => null} />
       </div>
-      <Anders wacht="hidden group-data-bezorgen/mand:block group-data-in/mand:block" />
     </>
   );
 }
@@ -200,6 +201,7 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   const later = lines.filter((l) => winkel.info?.regels[lineKey(l)]?.nalevering);
   return (
     <>
+      {!ready && <Anders wacht="hidden group-data-bezorgen/mand:block" />}
       {/* Voor en na het lezen van de mand hetzelfde onderdeel op dezelfde plek: er wordt niets opnieuw opgebouwd. */}
       <div className={ready ? undefined : "group-data-bezorgen/mand:hidden group-data-leeg/mand:hidden"}>
         <Afrekenen
@@ -226,7 +228,6 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
           onBestel={bestel}
         />
       </div>
-      {!ready && <Anders wacht="hidden group-data-bezorgen/mand:block" />}
       {venster}
     </>
   );
