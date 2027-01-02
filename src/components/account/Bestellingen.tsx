@@ -75,7 +75,7 @@ export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }
       <div className="mt-4 md:mt-6 md:flex md:items-center md:justify-between md:gap-6">
         <p className="letter-tekst text-muted">{STAAT[b.staat]}</p>
         {(open || b.bewijsHref) && (
-          <div className="mt-4 grid justify-items-start md:mt-0 md:justify-items-end">
+          <div className="mt-4 grid shrink-0 justify-items-start md:mt-0 md:justify-items-end">
             {open ? (
               <>
                 <a href={b.betaalHref} className="knop bg-action text-ink muis:bg-action-hover active:bg-action-hover max-md:w-full">
@@ -116,7 +116,7 @@ export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }
             )}
           </p>
         )}
-        <div className="empty:hidden grid gap-1 md:justify-items-end">
+        <div className="grid gap-1 empty:hidden lg:justify-items-end">
           {b.gebruikt && <Puntenregel>{b.gebruikt}</Puntenregel>}
           {b.punten > 0 && <Puntenregel>{`${b.punten} ${b.punten === 1 ? "punt" : "punten"} ${(b.onderweg ?? b.staat !== "betaald") ? "onderweg" : "erbij"}`}</Puntenregel>}
         </div>

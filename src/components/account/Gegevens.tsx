@@ -221,7 +221,7 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
   return (
     <AccountKaart kop="Je gegevens">
       <form ref={formulier} noValidate onSubmit={bewaar} onChange={() => setStand("rust")} className="mt-4 md:mt-6">
-        <div className="grid items-start gap-4 md:grid-cols-2 md:gap-y-6">
+        <div className="grid items-start gap-4 md:gap-y-6 lg:grid-cols-2">
           <TekstVeld id={`${id}voor`} label="Voornaam" autoComplete="given-name" maxLength={60} value={voornaam} onChange={(e) => setVoornaam(e.target.value)} fout={fout.voor} />
           <TekstVeld id={`${id}achter`} label="Achternaam" autoComplete="family-name" maxLength={60} value={achternaam} onChange={(e) => setAchternaam(e.target.value)} fout={fout.achter} />
           <Vast naam="WhatsApp nummer" waarde={klant.telefoon} wijzig="WhatsApp nummer wijzigen" onWijzig={() => open("nummer")}>
