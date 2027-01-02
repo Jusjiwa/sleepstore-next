@@ -44,6 +44,9 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Kruimelregel` | `tussen?: {naam, href}[]`, `pagina`. Op de telefoon de knop terug |
 | `Kleurbolletjes` | `kleuren: Kleur[]` (op een kaart, niet te kiezen) |
 | `Slider` (c) | `label`, `vorm?: "tegels"\|"recensies"`, `kop?`, `className?`, `rijClassName?`, `children` |
+| `VeegRij` (c) | `className`, `children` (li's). Lijst die op een smal scherm zijwaarts schuift, ook te slepen |
+| `Later` (c) | `laad` (functie die het onderdeel ophaalt), `nodig?`, `geef` (zijn props). Laadt pas bij gebruik, zonder wachttijd |
+| `useSleepRij`, `useVeegDicht` | slepen van een rij; een blad wegvegen. Zie `docs/beweging.md` |
 | `Paneel` (c) | `open`, `onSluit`, `label`, `plek?: "midden"\|"zij"`, `smal?`, `kop?`, `children` |
 | `VarkenRondje`, `Spaarvarken` (c) | `className?` |
 
