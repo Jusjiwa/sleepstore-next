@@ -12,16 +12,19 @@ export function TelefoonVeld({
   goed,
   name,
   beginNummer = "",
+  beginCode,
   onWaarde,
 }: Omit<VeldBasis, "label"> & {
   label?: string;
   name?: string;
   /** Nummer zonder landcode waarmee het veld begint. */
   beginNummer?: string;
+  /** Landcode waarmee het veld begint, zoals "+31". Standaard Suriname. */
+  beginCode?: string;
   /** Krijgt bij elke wijziging het hele nummer met landcode, of een lege tekst. */
   onWaarde?: (nummer: string) => void;
 }) {
-  const [code, setCode] = useState(DIAL_CODES[0].code);
+  const [code, setCode] = useState((DIAL_CODES.find((c) => c.code === beginCode) ?? DIAL_CODES[0]).code);
   const [nummer, setNummer] = useState(beginNummer);
   const land = DIAL_CODES.find((c) => c.code === code) ?? DIAL_CODES[0];
   const wijzig = (c: string, n: string) => {

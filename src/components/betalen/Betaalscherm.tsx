@@ -18,8 +18,8 @@ type Upload = Omit<Parameters<typeof BetaalbewijsUpload>[0], "stand">;
 
 const Kolom = ({ children }: { children: ReactNode }) => <div className="inhoud pt-6 md:pt-10"><div className="mx-auto max-w-215">{children}</div></div>;
 const Nummer = ({ nummer }: { nummer: string }) => <p className="letter-knop mt-3">Bestelnummer #{nummer}</p>;
-const Stap = ({ kop, children }: { kop: string; children: ReactNode }) => (
-  <section className="grid gap-4">
+const Stap = ({ kop, id, children }: { kop: string; id?: string; children: ReactNode }) => (
+  <section id={id} className="grid scroll-mt-24 gap-4">
     <Heading className="letter-stap">{kop}</Heading>
     {children}
   </section>
@@ -106,7 +106,7 @@ export function Betaalscherm({
             </Stap>
           </>
         )}
-        <Stap kop={binnen ? "Je betaalbewijs" : "2. Stuur je betaalbewijs"}>
+        <Stap id="betaalbewijs" kop={binnen ? "Je betaalbewijs" : "2. Stuur je betaalbewijs"}>
           <BetaalbewijsUpload stand={stand} {...upload} />
           <AccountBlok punten={punten} ingelogd={ingelogd} onAccount={onAccount} />
         </Stap>

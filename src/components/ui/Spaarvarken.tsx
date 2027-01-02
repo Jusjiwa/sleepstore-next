@@ -10,11 +10,11 @@ export const VarkenRondje = ({ className = "size-5" }: { className?: string }) =
 );
 
 /** Het bewegende varken. Een tik zet het stil en weer aan; bij minder beweging staat het stil. */
-export function Spaarvarken() {
+export function Spaarvarken({ klein = false }: { /** 32 in plaats van 64 groot: naast het aantal punten in Mijn account. */ klein?: boolean }) {
   const goud = useId();
   const [stil, setStil] = useState(false);
   return (
-    <button type="button" aria-pressed={stil} aria-label="Beweging stilzetten" onClick={() => setStil(!stil)} className={`pig mx-auto focus-visible:rounded-full ${stil ? "stil" : ""}`}>
+    <button type="button" aria-pressed={stil} aria-label="Beweging stilzetten" onClick={() => setStil(!stil)} className={`pig shrink-0 focus-visible:rounded-full ${klein ? "after:absolute after:-inset-3 [zoom:0.5]" : "mx-auto"} ${stil ? "stil" : ""}`}>
       <span className="coin">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <defs>

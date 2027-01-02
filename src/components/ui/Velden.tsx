@@ -11,17 +11,20 @@ export interface VeldBasis {
   goed?: boolean;
   /** Rechts op de regel van de naam, bijvoorbeeld de link Maathulp. */
   hulp?: ReactNode;
+  /** Klein en grijs achter de naam: "niet verplicht". */
+  bij?: ReactNode;
 }
 
 /** Wat elk veld nodig heeft voor een schermlezer: gekoppeld aan zijn foutregel. */
 export const veldAria = ({ id, fout }: Pick<VeldBasis, "id" | "fout">) => ({ id, "aria-invalid": fout ? true : undefined, "aria-describedby": fout ? `${id}-fout` : undefined });
 
-export function VeldOmslag({ id, label, fout, goed, hulp, children }: VeldBasis & { children: ReactNode }) {
+export function VeldOmslag({ id, label, bij, fout, goed, hulp, children }: VeldBasis & { children: ReactNode }) {
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-4">
         <label htmlFor={id} className="letter-knop">
           {label}
+          {bij && <span className="letter-klein text-muted"> {bij}</span>}
         </label>
         {hulp}
       </div>
@@ -43,9 +46,9 @@ export function VeldOmslag({ id, label, fout, goed, hulp, children }: VeldBasis 
   );
 }
 
-export function TekstVeld({ id, label, fout, goed, hulp, ...rest }: VeldBasis & Omit<ComponentProps<"input">, "id" | "className">) {
+export function TekstVeld({ id, label, bij, fout, goed, hulp, ...rest }: VeldBasis & Omit<ComponentProps<"input">, "id" | "className">) {
   return (
-    <VeldOmslag id={id} label={label} fout={fout} goed={goed} hulp={hulp}>
+    <VeldOmslag id={id} label={label} bij={bij} fout={fout} goed={goed} hulp={hulp}>
       <input type="text" {...rest} {...veldAria({ id, fout })} data-goed={goed || undefined} className="veld" />
     </VeldOmslag>
   );

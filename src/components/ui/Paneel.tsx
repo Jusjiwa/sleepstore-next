@@ -9,7 +9,7 @@ import { SluitKnop } from "./SluitKnop";
  * midden: op desktop in het midden, op de telefoon een blad van onderen.
  * zij: op desktop rechts onder de kop, op de telefoon hetzelfde blad. Geef dan een kop mee; het kruisje staat ernaast.
  */
-export function Paneel({ open, onSluit, label, plek = "midden", kop, children }: { open: boolean; onSluit: () => void; label: string; plek?: "midden" | "zij"; kop?: ReactNode; children: ReactNode }) {
+export function Paneel({ open, onSluit, label, plek = "midden", smal = false, kop, children }: { open: boolean; onSluit: () => void; label: string; /** 480 breed in plaats van 640: inloggen en codes. */ smal?: boolean; plek?: "midden" | "zij"; kop?: ReactNode; children: ReactNode }) {
   const dialoog = useRef<HTMLDialogElement>(null);
   const [gebruikt, setGebruikt] = useState(false);
   if (open && !gebruikt) setGebruikt(true);
@@ -28,8 +28,8 @@ export function Paneel({ open, onSluit, label, plek = "midden", kop, children }:
   if (!gebruikt) return null;
   const zij = plek === "zij";
   return (
-    <dialog ref={dialoog} aria-label={label} className={`paneel ${zij ? "zij" : ""}`} onClose={(e) => e.target === e.currentTarget && onSluit()} onClick={(e) => e.target === e.currentTarget && onSluit()}>
-      <div className={zij ? "h-full max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-8 pt-4 md:max-h-none md:px-8 md:pt-6" : "relative max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-10 pt-17 md:px-10"}>
+    <dialog ref={dialoog} aria-label={label} className={`paneel ${zij ? "zij" : ""} ${smal ? "md:w-120!" : ""}`} onClose={(e) => e.target === e.currentTarget && onSluit()} onClick={(e) => e.target === e.currentTarget && onSluit()}>
+      <div className={zij ? "h-full max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-8 pt-4 md:max-h-none md:px-8 md:pt-6" : `relative max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pt-17 ${smal ? "pb-6 md:px-6" : "pb-10 md:px-10"}`}>
         {zij ? (
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">{kop}</div>
