@@ -14,8 +14,8 @@ const Regel = ({ teken, children }: { teken: ReactNode; children: ReactNode }) =
 );
 
 /** "Liever eerst ervaren?": uitnodiging om in de winkel te komen kijken. */
-export function Winkelblok() {
-  const maat = { alt: "", sizes: "(min-width: 1400px) 1320px, 100vw" };
+export function Winkelblok({ vooraan = false }: { /** Staat de foto bij het openen al in beeld, zoals op de contactpagina: dan laadt hij meteen en met voorrang. */ vooraan?: boolean }) {
+  const maat = { alt: "", ...(vooraan && { loading: "eager", fetchPriority: "high" } as const), sizes: "(min-width: 1400px) 1320px, 100vw" };
   const { props: telefoon } = getImageProps({ ...maat, src: "/ontwerp/winkel-telefoon.webp", width: 1074, height: 720 });
   const { props: desktop } = getImageProps({ ...maat, src: "/ontwerp/winkel.webp", width: 1739, height: 580 });
   return (

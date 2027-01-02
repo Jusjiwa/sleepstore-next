@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 import { doorverwijzingen } from "./src/config/doorverwijzingen";
 import { fotoAdressen } from "./src/config/fotoadressen";
@@ -9,10 +11,27 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/**
+ * De scripts die elke pagina laadt (React en Next zelf) bestaan uit functies die bijna allemaal meteen draaien. Chrome leest die
+ * standaard twee keer: eerst vluchtig, en bij de eerste aanroep nog eens op de hoofdthread. Deze regel zegt dat ze meteen goed gelezen
+ * mogen worden, buiten de hoofdthread: dat scheelt op een telefoon een blokkade van ongeveer 80 ms (gemeten, zie docs/structuur.md,
+ * "Snelheid"). Andere browsers zien een gewone opmerking. Uitleg: https://v8.dev/blog/explicit-compile-hints
+ */
+const METEEN_LEZEN = "//# allFunctionsCalledOnLoad\n";
+async function leesMeteen({ distDir }: { distDir: string }) {
+  const { rootMainFiles } = JSON.parse(await readFile(join(distDir, "build-manifest.json"), "utf8")) as { rootMainFiles: string[] };
+  for (const bestand of rootMainFiles) {
+    const pad = join(distDir, bestand);
+    const code = await readFile(pad, "utf8");
+    if (!code.startsWith(METEEN_LEZEN)) await writeFile(pad, METEEN_LEZEN + code);
+  }
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  compiler: { runAfterProductionCompile: leesMeteen },
   images: {
     formats: ["image/avif", "image/webp"],
     // Alleen voor lokaal kijken in een omgeving waar de server de winkel niet kan bereiken: foto's rechtstreeks laden.

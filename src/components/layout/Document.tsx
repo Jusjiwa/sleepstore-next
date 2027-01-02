@@ -34,8 +34,17 @@ export const BASIS_VERBORGEN: Metadata = { ...BASIS, title: { default: "SleepSto
 
 export const VENSTER: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
+/**
+ * Herladen, de terugknop of een adres met een #: de browser zet de pagina dan zelf halverwege. Daarvoor moet alles erboven zijn echte
+ * hoogte hebben, dus dan tekent de browser niets later (later-tekenen in globals.css).
+ */
+const ALLES_METEEN = `var n=performance.getEntriesByType("navigation")[0];if(location.hash||n&&n.type!=="navigate")document.documentElement.dataset.alles=""`;
+
 export const Document = ({ children }: { children: ReactNode }) => (
-  <html lang="nl" className={`${tenor.variable} ${nunito.variable} antialiased`}>
-    <body className="flex min-h-dvh flex-col">{children}</body>
+  <html lang="nl" className={`${tenor.variable} ${nunito.variable} antialiased`} suppressHydrationWarning>
+    <body className="flex min-h-dvh flex-col">
+      <script dangerouslySetInnerHTML={{ __html: ALLES_METEEN }} />
+      {children}
+    </body>
   </html>
 );

@@ -6,6 +6,7 @@ import { koersVoorWeergave } from "@/lib/server/winkelbedragen";
 import { LazyCart } from "../cart/LazyCart";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { Uittekenen } from "./Uittekenen";
 
 // De koers is een minuut bewaard en voor iedereen gelijk, dus de pagina's blijven vooraf gebouwd. <Koers> staat om alles heen:
 // zo rekenen de onderdelen in de browser met dezelfde koers als de server.
@@ -22,6 +23,7 @@ export const Kader = async ({ logoVooraf, children }: { /** Mag het logo de home
     <Footer logoVooraf={logoVooraf} />
     <Suspense fallback={null}>
       <LazyCart />
+      <Uittekenen />
     </Suspense>
   </Koers>
 );
