@@ -80,7 +80,8 @@ export function Afrekenen({
   meldingen?: string[];
   recensies?: Recensie[];
   /** Zit er een pre-order bij: de melding boven de knop, vet en gewoon. */
-  preorder?: { vet: string; tekst: string };
+  /** Zonder let: alles is pre-order. Dan alleen ophalen, en het staat al bij elke regel. */
+  preorder?: { let?: { vet: string; tekst: string } };
   /** Regels (lineKey) die de winkel niet meer kent; alleen te zien als bestellen daarop vastloopt. */
   onbekend?: string[];
   /** Online bestellen staat uit: alles is te zien, de knop doet niets. */
@@ -94,6 +95,7 @@ export function Afrekenen({
 }) {
   const id = useId();
   const formulier = useRef<HTMLFormElement>(null);
+  const naarFout = useRef(false);
   const onderweg = useRef(false);
   const [invoer, setInvoer] = useState<Invoer>(() => {
     const b = { ...LEEG, ...bewaard };
@@ -124,7 +126,8 @@ export function Afrekenen({
   const { gegevens, adres, aanbiedingen } = invoer;
   const reken = metKoers(koers);
   const munt = koers ? invoer.munt : "USD";
-  const ontvangst = bezorgCents === null ? "ophalen" : invoer.ontvangst;
+  const alleenPreorder = !!preorder && !preorder.let;
+  const ontvangst = bezorgCents === null || alleenPreorder ? "ophalen" : invoer.ontvangst;
   const regelsom = regels.reduce((n, r) => n + r.priceCents * r.qty, 0);
   const inzet = ingelogd && punten ? Math.min(maxPoints(punten, regelsom), puntenTot) : 0;
   const puntenAan = gebruikt && inzet > 0;
@@ -159,9 +162,14 @@ export function Afrekenen({
   const toonFouten = (nieuw: Fouten) => {
     setFouten(nieuw);
     setKlaar({ voornaam: true, achternaam: true, telefoon: true, email: true, straat: true });
-    // Na het tekenen: naar het eerste veld dat nog niet goed is.
-    requestAnimationFrame(() => formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+    naarFout.current = true;
   };
+  // Pas als de fouten echt in beeld staan: naar het eerste veld dat nog niet goed is.
+  useEffect(() => {
+    if (!naarFout.current) return;
+    naarFout.current = false;
+    formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [fouten]);
 
   const verstuur = async (e: FormEvent) => {
     e.preventDefault();
@@ -253,6 +261,7 @@ export function Afrekenen({
               if (o === "bezorgen") setBetaalwijze("overboeken");
             }}
             bezorgCents={bezorgCents}
+            alleenPreorder={alleenPreorder}
             reken={reken}
             adres={adres}
             onAdres={(a) => {
@@ -285,7 +294,7 @@ export function Afrekenen({
                 </div>
               </Groep>
               <div className="grid gap-4">
-                {preorder && <Blauwblok vet={preorder.vet}>{preorder.tekst}</Blauwblok>}
+                {preorder?.let && <Blauwblok vet={preorder.let.vet}>{preorder.let.tekst}</Blauwblok>}
                 {tegen && (
                   <div role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
                     <FoutIcon className="mt-0.5 size-5 shrink-0" />

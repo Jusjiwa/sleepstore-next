@@ -36,7 +36,7 @@ export function AfrekenVoorbeeld({ ingelogd = false, preorder = false }: { ingel
         punten={ingelogd ? { usable: 147, cost: 100, value: 5 } : null}
         klant={ingelogd ? KLANT : undefined}
         recensies={RECENSIES.slice(0, 6)}
-        preorder={preorder ? { vet: "Let op: OrthiFlex Pillow is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } : undefined}
+        preorder={preorder ? { let: { vet: "Let op: OrthiFlex Pillow is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } } : undefined}
         onInloggen={() => setGezegd("Inloggen geopend")}
         onWijzig={() => setGezegd("Winkelmand geopend")}
         onBestel={async (b) => {

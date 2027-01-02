@@ -37,12 +37,13 @@ export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]
       <dialog
         ref={dialoog}
         aria-labelledby="mand-titel"
-        className="paneel mand"
+        // Op desktop zo hoog als wat erin staat; height auto zou het vlak over het hele scherm rekken.
+        className="paneel mand md:h-fit!"
         onClose={(e) => e.target === e.currentTarget && mandOpen && cart.close()}
         // Een klik ernaast sluit; een klik op een link ook, want dan gaat de klant naar een andere pagina.
         onClick={(e) => (e.target === e.currentTarget || (e.target as Element).closest("a[href^='/']")) && cart.close()}
       >
-        <div className="h-full overflow-y-auto overscroll-contain md:max-h-[inherit]">
+        <div className="h-full overflow-y-auto overscroll-contain md:h-auto md:max-h-[inherit]">
           <Winkelmand
             regels={lines}
             aanraders={aanraders}

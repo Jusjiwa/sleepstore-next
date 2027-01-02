@@ -139,7 +139,7 @@ export function Winkelmand({
 
   if (aantal === 0) {
     return (
-      <div className="px-4 pb-8 md:px-8">
+      <div className="flex min-h-full flex-col px-4 md:px-8 md:pb-8">
         {kop}
         <p className="text-tekst py-10 text-center text-muted">
           Je winkelmand is leeg. Hulp nodig bij het kiezen? Bel{" "}
@@ -148,9 +148,12 @@ export function Winkelmand({
           </a>
           .
         </p>
-        <Knop soort="tweede" vol onClick={onSluit}>
-          Verder winkelen
-        </Knop>
+        {/* Op de telefoon onderaan, waar anders Afrekenen staat. */}
+        <div className="max-md:mt-auto max-md:border-t max-md:border-line max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:pt-4">
+          <Knop soort="tweede" vol onClick={onSluit}>
+            Verder winkelen
+          </Knop>
+        </div>
       </div>
     );
   }

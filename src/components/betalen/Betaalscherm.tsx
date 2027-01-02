@@ -79,7 +79,7 @@ function Overmaken({ bedragen, gegevens, munt, onMunt, voorAnder }: { bedragen: 
   return (
     <>
       <Muntkeuze label="In welke munt betaal je?" bedragen={bedragen} gekozen={munt} onKies={onMunt} />
-      {munt ? <Bankgegevens munt={munt} gegevens={gegevens} voorAnder={voorAnder} /> : <p className="letter-tekst rounded-xl bg-sand p-4 md:p-6">Tik hierboven op je munt. Daarna zie je het rekeningnummer en het bedrag dat je overmaakt.</p>}
+      {munt ? <Bankgegevens munt={munt} gegevens={gegevens} voorAnder={voorAnder} /> : <p className="letter-tekst rounded-xl bg-sand p-4 text-muted md:p-6">Tik hierboven op je munt. Daarna zie je het rekeningnummer en het bedrag dat je overmaakt.</p>}
     </>
   );
 }
@@ -131,7 +131,7 @@ export function Betaalscherm({
   const binnen = stand.soort === "ontvangen";
   return (
     <Kolom demo={demo}>
-      <Heading as="h1" className="letter-sectie">
+      <Heading as="h1" ruim={!binnen} className={`letter-sectie ${binnen ? "" : "md:max-w-[14em]"}`}>
         {binnen ? "Je betaalbewijs is binnen." : "Je bestelling is ontvangen, maar nog niet betaald."}
       </Heading>
       <Nummer nummer={nummer} />

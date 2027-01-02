@@ -192,7 +192,7 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
         onbekend={winkel.info ? lines.map(lineKey).filter((k) => !winkel.info?.regels[k]) : []}
         dicht={!info.open}
         recensies={recensies}
-        preorder={later.length > 0 ? { vet: later.length === 1 ? `Let op: ${later[0].name} is nog niet op voorraad.` : "Let op: een deel van je bestelling is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } : undefined}
+        preorder={later.length === 0 ? undefined : later.length === lines.length ? {} : { let: { vet: later.length === 1 ? `Let op: ${later[0].name} is nog niet op voorraad.` : "Let op: een deel van je bestelling is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } }}
         onInloggen={openInloggen}
         onWijzig={cart.open}
         onNieuw={nieuwePoging}

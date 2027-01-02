@@ -20,16 +20,14 @@ export const Groep = ({ kop, children }: { kop: string; children: ReactNode }) =
   </fieldset>
 );
 
-function Keuzekaart({ groep, gekozen, onKies, uit = false, titel, tekst, rechts, children }: { groep: string; gekozen: boolean; onKies: () => void; uit?: boolean; titel: string; tekst: string; rechts?: ReactNode; children?: ReactNode }) {
+function Keuzekaart({ groep, gekozen, onKies, uit = false, titel, tekst, rechts, tekstBreed = false, children }: { groep: string; gekozen: boolean; onKies: () => void; uit?: boolean; titel: string; tekst: string; rechts?: ReactNode; /** De tekst loopt door onder wat er rechts staat. */ tekstBreed?: boolean; children?: ReactNode }) {
   return (
     <div className={`keuzevak flex-col ${uit ? "cursor-not-allowed opacity-50" : ""}`}>
-      <label className={`flex items-start justify-between gap-4 px-4 pt-4.5 md:px-4.5 ${children ? "pb-4" : "pb-4.5"} ${uit ? "cursor-not-allowed" : "cursor-pointer"}`}>
+      <label className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 pt-4.5 md:px-4.5 ${children ? "pb-4" : "pb-4.5"} ${uit ? "cursor-not-allowed" : "cursor-pointer"}`}>
         <input type="radio" name={groep} checked={gekozen} disabled={uit} onChange={onKies} className="sr-only" />
-        <span className="min-w-0">
-          <span className="letter-knop block">{titel}</span>
-          <span className="letter-klein mt-1 block text-muted">{tekst}</span>
-        </span>
-        {rechts && <span className="letter-knop shrink-0 text-right">{rechts}</span>}
+        <span className="letter-knop">{titel}</span>
+        {rechts && <span className={`letter-knop text-right ${tekstBreed ? "" : "row-span-2"}`}>{rechts}</span>}
+        <span className={`letter-klein mt-1 text-muted ${tekstBreed ? "col-span-2" : "col-start-1"}`}>{tekst}</span>
       </label>
       {children && <div className="px-4 pb-4.5 md:px-4.5">{children}</div>}
       {gekozen && (
@@ -47,9 +45,9 @@ export interface Adres {
 }
 
 /** Ophalen of bezorgen; de adresvelden staan er alleen bij bezorgen. */
-export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, onVerlaat, straatFout, straatGoed, reken = bedragDelen }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; /** De klant ging uit het veld voor de straat. */ onVerlaat?: () => void; straatFout?: string; straatGoed?: boolean; reken?: Reken }) {
+export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, onVerlaat, straatFout, straatGoed, alleenPreorder = false, reken = bedragDelen }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; /** De klant ging uit het veld voor de straat. */ onVerlaat?: () => void; straatFout?: string; straatGoed?: boolean; /** Alles moet nog binnenkomen: dan is er niets om op zaterdag te bezorgen. */ alleenPreorder?: boolean; reken?: Reken }) {
   const groep = useId();
-  const tarief = bezorgCents === null ? null : reken(bezorgCents);
+  const tarief = bezorgCents === null || alleenPreorder ? null : reken(bezorgCents);
   return (
     <Groep kop="Hoe wil je je bestelling ontvangen?">
       <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst="Hermitage Mall, Unit 54 (boven de DA), Paramaribo. Ma t/m za, 09:00 tot 21:00." rechts="Gratis" />
@@ -59,7 +57,7 @@ export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, o
         onKies={() => onKies("bezorgen")}
         uit={tarief === null}
         titel="Bezorging op zaterdag"
-        tekst="Alleen binnen Paramaribo."
+        tekst={alleenPreorder ? "Een pre-order bezorgen we niet: je haalt hem op in de winkel zodra hij binnen is." : "Alleen binnen Paramaribo."}
         rechts={
           tarief && (
             <>
@@ -86,7 +84,7 @@ export function Betaalkeuze({ gekozen, onKies, munt, onMunt, totaal, winkel = "k
   const groep = useId();
   return (
     <Groep kop="Hoe wil je betalen?">
-      <Keuzekaart groep={groep} gekozen={gekozen === "overboeken"} onKies={() => onKies("overboeken")} titel="Online overboeken" tekst="Bestel nu en maak het bedrag meteen over." rechts={<span className="letter-klein block rounded-full bg-ink px-2.5 py-0.5 font-bold text-white">Aanbevolen</span>}>
+      <Keuzekaart groep={groep} gekozen={gekozen === "overboeken"} onKies={() => onKies("overboeken")} titel="Online overboeken" tekst="Bestel nu en maak het bedrag meteen over." tekstBreed rechts={<span className="letter-klein block rounded-full bg-ink px-2.5 py-0.5 font-bold text-white">Aanbevolen</span>}>
         {gekozen === "overboeken" && <Muntkeuze label="In welke munt maak je over?" bedragen={totaal} gekozen={munt} onKies={onMunt} />}
       </Keuzekaart>
       {winkel !== "weg" && <Keuzekaart groep={groep} gekozen={gekozen === "winkel"} onKies={() => onKies("winkel")} uit={winkel === "bezorgen"} titel="Betalen in de winkel" tekst={winkel === "bezorgen" ? "Kan niet bij bezorgen." : "Zonder bestelling: je komt gewoon langs."} />}
@@ -98,7 +96,7 @@ export function Betaalkeuze({ gekozen, onKies, munt, onMunt, totaal, winkel = "k
 export const KomLangs = () => (
   <div className="rounded-xl bg-selected-tint p-4 md:p-6">
     <Heading className="letter-stap">Kom langs in de winkel</Heading>
-    <p className="letter-tekst mt-2">
+    <p className="letter-tekst mt-2 text-wrap">
       Hermitage Mall, Unit 54 (boven de DA), Paramaribo.
       <br />
       Maandag t/m zaterdag 09:00 tot 21:00.

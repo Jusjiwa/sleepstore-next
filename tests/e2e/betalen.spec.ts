@@ -296,9 +296,15 @@ test("inloggen bij het afrekenen: gegevens en punten, en een gewijzigd aantal pu
 });
 
 test("een artikel dat nog niet op voorraad is: melding en andere knop", async ({ page }) => {
+  // Alleen een pre-order: ophalen, en geen blok "Let op", zoals in Paper.
   await naarAfrekenen(page, [PREORDER]);
+  await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeDisabled();
+  await expect(page.getByText("Een pre-order bezorgen we niet")).toBeVisible();
+  await expect(page.getByText(/^Let op/)).toHaveCount(0);
+  await naarAfrekenen(page, [KUSSEN, PREORDER]);
+  await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeEnabled();
   await expect(page.getByText("Let op: Memory Foam Pillow is nog niet op voorraad.")).toBeVisible();
-  await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 2.028 overboeken");
+  await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 3.900 overboeken");
   await expect(page.getByText("Betalen in de winkel")).toHaveCount(0);
 });
 
