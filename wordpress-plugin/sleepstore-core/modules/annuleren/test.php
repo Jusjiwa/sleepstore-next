@@ -193,7 +193,7 @@ $q = new WP_REST_Request('POST', "/wc-sleepstore/v1/orders/$n/hold");
 T::same('hold zonder sleutel', 401, rest_do_request($q)->get_status());
 $drop($n); T::$sent = [];
 $s1 = $make(8);
-T::same('hold op een gewone bestelling van de site', ['site' => true, 'reopened' => false, 'soldOut' => [], 'proof' => null, 'expired' => false], $hold($s1)->get_data());
+T::same('hold op een gewone bestelling van de site', ['site' => true, 'reopened' => false, 'soldOut' => [], 'proof' => null, 'expired' => false, 'points' => null], $hold($s1)->get_data());
 T::same('aan de kassa: geen herinnering', [[], []], [SSC_Expire::run($noon)['reminded'], T::$sent]);
 $old($s1);
 T::same('een dag later loopt de klok weer, met eerst een herinnering', [$s1], SSC_Expire::run($noon)['reminded']);

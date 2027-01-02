@@ -14,7 +14,8 @@ met `_fields` om losse velden, zet `sleepstore` er dan bij.
 ```jsonc
 "sleepstore": {                  // null: geen bestelling van de nieuwe site
   "proof": { "status": "new", "at": "2027-01-04T14:05:00+00:00" },   // null: geen bewijs, of de bestelling is betaald
-  "expired": false               // true: vanzelf vervallen, mag weer open met hold
+  "expired": false,              // true: vanzelf vervallen, mag weer open met hold
+  "points": { "used": 300, "discount": 15 }   // korting met spaarpunten, of null. Wat de kassa ermee doet: core.md, Kassa
 }
 ```
 
