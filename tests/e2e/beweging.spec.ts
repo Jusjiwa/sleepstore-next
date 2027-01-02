@@ -480,7 +480,7 @@ for (const [naam, opzet] of [["390", TELEFOON], ["1440", { viewport: { width: 14
       await balkje.click();
       await expect(page.getByRole("dialog", { name: "Spaarpunten" })).toBeVisible();
       await expect.poll(varken).toEqual(["running", "running"]);
-      await page.getByRole("button", { name: "Beweging stilzetten" }).click();
+      await page.getByRole("dialog", { name: "Spaarpunten" }).getByRole("button", { name: "Beweging stilzetten" }).click();
       await expect.poll(varken).toEqual(["paused", "paused"]);
       await page.keyboard.press("Escape");
       await expect.poll(varken).toEqual([]);

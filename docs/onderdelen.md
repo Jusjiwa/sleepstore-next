@@ -46,7 +46,8 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Slider` (c) | `label`, `vorm?: "tegels"\|"recensies"`, `kop?`, `className?`, `rijClassName?`, `children` |
 | `VeegRij` (c) | `className`, `children` (li's), `label?` (nodig als er geen links in staan: Tab stopt dan op de rij zelf). Lijst die op een smal scherm zijwaarts schuift, ook te slepen |
 | `Wacht` | `className?`. "Even geduld" zolang een pagina haar gegevens haalt; zonder JavaScript staat er hoe de klant ons bereikt |
-| `Later` (c) | `laad` (functie die het onderdeel ophaalt), `nodig?`, `geef` (zijn props). Laadt pas bij gebruik, zonder wachttijd |
+| `Later` (c) | `laad` (functie die het onderdeel ophaalt), `open`, `nodig?` (al ophalen), `sluit`, `mislukt?` (tekst), `geef` (zijn props). Venster dat pas laadt bij gebruik. Lukt dat niet: nog twee pogingen, een melding en `sluit()`; de pagina blijft staan |
+| `StilKnop` | `stil`, `onWissel(knop)`. Onzichtbare knop over iets dat blijft bewegen |
 | `useSleepRij`, `useVeegDicht` | slepen van een rij; een blad wegvegen. Zie `docs/beweging.md` |
 | `Paneel` (c) | `open`, `onSluit`, `label`, `plek?: "midden"\|"zij"`, `smal?`, `kop?`, `children` |
 | `VarkenRondje`, `Spaarvarken` (c) | `className?` |
