@@ -1,7 +1,7 @@
 # Contract: SleepStore Core
 
 Alles wat de site (sleepstore-next) en de kassa (sleepstore-pos) aan SleepStore Core vragen. Versie 1, 2 januari 2027.
-Wijzigen doe je hier eerst, daarna in de code. **Nieuw** betekent: nog niet in Core 0.9.0, de vorm staat wel vast.
+Wijzigen doe je hier eerst, daarna in de code. **Nieuw** betekent: sinds Core 0.11.0. Alles hieronder is gebouwd en getest.
 
 Apart beschreven: betaalscherm en bewijs in `betaalbewijs.md`, WhatsApp vanuit de kassa in `kassa-berichten.md`.
 
@@ -83,7 +83,7 @@ Fouten: `ssc_code` 401, `ssc_expired` 401 of 409, `ssc_phone` 400, `ssc_country`
 | `POST /me/points/redeem` | Code voor in de winkel, zie Spaarpunten |
 
 - `source` is `"kassa"` voor een aankoop in de winkel; elke andere waarde is online gekocht. Zo staan winkelaankopen gewoon tussen de andere.
-  In Core 0.9.0 stond daar door een fout nooit `"kassa"`; dat wordt nu hersteld.
+  Voor Core 0.10.0 stond daar door een fout nooit `"kassa"`.
 - **Nieuw**: `hasInvoice` ook in de lijst, `discount` en `pointsUsed` in de details.
 - Winkelaankopen komen vanzelf bij het account als het nummer door de klant is bevestigd en de achternaam klopt (**nieuw**). De site hoeft niets te doen.
 - Opnieuw bestellen: gebruik `productId` en `variationId` uit `lines`, en haal prijs en voorraad vers op.
@@ -204,6 +204,7 @@ Wat de kassa moet aanpassen:
    gescande code mag iets vinden, met `wc/v3/coupons?code=`. Nu kan een medewerker codes van andere klanten zien.
 3. **Code gebruiken** zoals elke coupon: in `coupon_lines` van de bestelling. WooCommerce laat hem één keer toe. Verliest een bon de strijd om
    dezelfde code, dan blijft hij staan bij "nakijken", zoals nu.
+   Dat kan ook als de klant zijn punten net online gebruikte: dan is de code teruggezet en verlopen.
 4. **Klant aan de bon** met `customer_id`. Punten komen daarna vanzelf, ook bij terugbetalen. De kassa rekent nooit zelf punten uit.
    Zonder klant aan de bon koppelt Core hem als naam en bevestigd nummer kloppen.
 5. Core herkent een kassabestelling aan `created_via: "sleepstore-pos"` of de meta `_sspos_transaction_id`. Die twee niet wijzigen.

@@ -224,7 +224,7 @@ final class SSC_Points {
                 self::take_back($user, $want);
                 if (!self::add(['user_id' => $user, 'type' => 'spent', 'points' => -$want, 'key' => $key, 'coupon' => self::ONLINE])) throw new SSC_Error('ssc_busy', 'Het is even druk. Probeer het zo opnieuw.', 503);
             });
-            self::$use = ['key' => $key, 'points' => $want];
+            self::$use = ['key' => $key, 'points' => $want, 'request' => $req];
             $req['coupon_lines'] = [['code' => self::ONLINE]];
             return $order;
         } catch (SSC_Error $e) {
@@ -247,14 +247,13 @@ final class SSC_Points {
     }
 
     /** Einde van het verzoek. Kwam er geen bestelling, dan is de reservering nooit iets geweest. */
-    public static function release($response = null) {
+    private static function release(): void {
         if (self::$use && self::$use['key']) {
             try {
                 SSC_Store::run('DELETE FROM ' . self::t() . ' WHERE unique_key=%s AND order_id=0', self::$use['key']);
             } catch (SSC_Error $e) { /* vervalt na een kwartier vanzelf */ }
         }
         self::$use = null;
-        return $response;
     }
 
     /** De korting bestaat alleen in het verzoek dat de punten reserveerde. Daarbuiten is 'spaarpunten' geen geldige code. */
@@ -507,7 +506,10 @@ final class SSC_Points {
         // Na includes/checkout.php (10), dat dubbele bestellingen tegenhoudt: alleen de winnaar reserveert punten.
         add_filter('woocommerce_rest_pre_insert_shop_order_object', [self::class, 'reserve'], 20, 3);
         add_action('woocommerce_new_order', [self::class, 'attach'], 1, 2);
-        add_filter('rest_request_after_callbacks', [self::class, 'release']);
+        add_filter('rest_request_after_callbacks', function ($response, $handler, $req) {
+            if (self::$use && self::$use['request'] === $req) self::release(); // niet bij een verzoek dat een andere plugin tussendoor doet
+            return $response;
+        }, 10, 3);
         add_filter('woocommerce_get_shop_coupon_data', [self::class, 'virtual_coupon'], 10, 2);
         add_filter('woocommerce_coupon_is_valid', [self::class, 'shop_only'], 10, 3);
         add_action('woocommerce_refund_deleted', fn($refund, $order) => self::touch($order), 10, 2);

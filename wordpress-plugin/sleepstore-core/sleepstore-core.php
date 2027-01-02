@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.10.0
+ * Version: 0.11.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -328,7 +328,7 @@ final class SleepStore_Core {
             $view['discount'] = (string) ((float) $o->get_discount_total() + (float) $o->get_discount_tax());
             $view['pointsUsed'] = SSC_Store::enabled('punten') ? SSC_Points::used($o->get_id()) : 0;
         }
-        return $view;
+        return $full ? apply_filters('ssc_order_view', $view, $o) : $view;
     }
 
     public static function orders(WP_REST_Request $req) {
