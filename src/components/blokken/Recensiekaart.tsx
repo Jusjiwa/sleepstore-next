@@ -1,0 +1,71 @@
+"use client";
+// Een recensie. Past de tekst niet in vijf regels, dan staat er een plusje en opent de hele kaart de volledige tekst.
+import { useEffect, useRef, useState } from "react";
+import { korteBron } from "@/lib/view/recensies-bron";
+import type { Recensie } from "@/lib/view/types";
+import { PlusIcon } from "../Icons";
+import { Paneel } from "../ui/Paneel";
+import { Bronregel } from "./Bronregel";
+
+const Rondje = ({ naam }: { naam: string }) => (
+  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-sand font-display text-titel md:size-10">
+    {naam.charAt(0).toUpperCase()}
+  </span>
+);
+
+const Naam = ({ recensie, kort = false }: { recensie: Recensie; kort?: boolean }) => (
+  <div className="min-w-0 flex-1">
+    <p className="letter-klein truncate font-bold">{recensie.naam}</p>
+    {kort ? (
+      <>
+        <span className="md:hidden">
+          <Bronregel bron={korteBron(recensie.bron)} />
+        </span>
+        <span className="max-md:hidden">
+          <Bronregel bron={recensie.bron} />
+        </span>
+      </>
+    ) : (
+      <Bronregel bron={recensie.bron} />
+    )}
+  </div>
+);
+
+export function Recensiekaart({ recensie }: { recensie: Recensie }) {
+  const tekst = useRef<HTMLParagraphElement>(null);
+  // Schatting voor de eerste weergave; daarna meet de kaart of de tekst echt past.
+  const [teLang, setTeLang] = useState(recensie.tekst.length > 190);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const el = tekst.current;
+    if (!el) return;
+    const kijker = new ResizeObserver(() => setTeLang(el.scrollHeight > el.clientHeight + 2));
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  }, []);
+
+  return (
+    <article className={`relative flex h-full min-h-58 flex-col justify-between gap-6 rounded-xl bg-paper p-6 shadow-recensie ${teLang ? "transition-shadow duration-(--duration-kleur) ease-[ease] muis:shadow-recensie-hover" : ""}`}>
+      <p ref={tekst} className="letter-tekst line-clamp-5 whitespace-pre-line">
+        {recensie.tekst}
+      </p>
+      <div className="flex items-center gap-3">
+        <Rondje naam={recensie.naam} />
+        <Naam recensie={recensie} kort />
+        {teLang && (
+          <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Lees de hele recensie van ${recensie.naam}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-sand after:absolute after:inset-0 after:rounded-xl focus-visible:rounded-full">
+            <PlusIcon className="size-4" strokeWidth={2.25} />
+          </button>
+        )}
+      </div>
+      <Paneel open={open} onSluit={() => setOpen(false)} label={`Recensie van ${recensie.naam}`}>
+        <p className="letter-tekst whitespace-pre-line">{recensie.tekst}</p>
+        <div className="mt-6 flex items-center gap-3">
+          <Rondje naam={recensie.naam} />
+          <Naam recensie={recensie} />
+        </div>
+      </Paneel>
+    </article>
+  );
+}

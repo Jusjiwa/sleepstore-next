@@ -1,22 +1,22 @@
 "use client";
 import { countItems } from "@/lib/cart";
 import { cart, useCart } from "@/lib/cart-store";
-import { BagIcon } from "../Icons";
+import { MandjeIcon } from "../Icons";
 
-export function CartButton() {
+export function CartButton({ className = "" }: { className?: string }) {
   const { lines } = useCart();
-  const count = countItems(lines);
+  const aantal = countItems(lines);
   return (
     <button
       type="button"
       onClick={cart.open}
-      aria-label={count ? `Winkelmand openen, ${count} ${count === 1 ? "artikel" : "artikelen"}` : "Winkelmand openen"}
-      className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-sand"
+      aria-label={aantal ? `Winkelmand openen, ${aantal} ${aantal === 1 ? "artikel" : "artikelen"}` : "Winkelmand openen"}
+      className={`mandje relative grid size-11 place-items-center rounded-full focus-visible:rounded-full ${className}`}
     >
-      <BagIcon className="h-6 w-6" />
-      {count > 0 && (
-        <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-action px-1 text-xs font-bold text-ink">
-          {count}
+      <MandjeIcon />
+      {aantal > 0 && (
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-ink px-1 text-teller font-bold text-white">
+          {aantal}
         </span>
       )}
     </button>
