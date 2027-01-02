@@ -204,6 +204,20 @@ T::same('terugbetaald: niets meer te doen', ['cancelled', false, null], [$view($
 T::same('en geen bewijs meer', '409 ssc_proof_closed', $code($up($back, $shot)));
 T::throws('of op betaald zetten', 'ssc_paid', fn() => SSC_Proof::paid($back->get_id(), $staff));
 
+// Uitverkocht: pas na betaling wordt er iets vastgehouden
+$last = T::product('48', ['name' => 'Laatste kussen', 'manage_stock' => true, 'stock_quantity' => 1]);
+$buy = function () use ($make, $last) { $o = $make(); foreach ($o->get_items() as $i) $o->remove_item($i->get_id()); $o->add_product($last, 1); $o->calculate_totals(); $o->save(); $o->update_status('on-hold'); return wc_get_order($o->get_id()); };
+[$one, $two, $three] = [$buy(), $buy(), $buy()];
+$up($two, $shot);
+T::same('bestellen en een bewijs sturen houdt niets vast', ['open', 'open', 1], [$view($one)['state'], $view($two)['state'], wc_get_product($last->get_id())->get_stock_quantity()]);
+SSC_Proof::paid($three->get_id(), $staff);
+$v = $view($one);
+T::same('iemand anders betaalde eerst: uitverkocht, geen betaallink, wel uploaden', [0, 'soldout', ['Laatste kussen'], null, true], [wc_get_product($last->get_id())->get_stock_quantity(), $v['state'], $v['soldOut'], $v['payerCode'], $v['canUpload']]);
+T::same('de betaler hoort niet wat er op is', ['soldout', false], [$view($one, true)['state'], isset($view($one, true)['soldOut'])]);
+T::same('wie al een bewijs stuurde blijft open', 'open', $view($two)['state']);
+ob_start(); SSC_Proof::page();
+T::ok('en de winkel ziet het tekort', str_contains(ob_get_clean(), 'Uitverkocht: Laatste kussen'));
+
 // Mail
 $mail = function (WC_Order $o, bool $admin = false, bool $plain = false) { ob_start(); SSC_Proof::mail_button(wc_get_order($o->get_id()), $admin, $plain); return ob_get_clean(); };
 $o = $make('on-hold');

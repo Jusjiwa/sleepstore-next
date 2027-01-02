@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) exit;
 final class SSC_Admin {
     const CAP = 'manage_woocommerce';
     const PAGE = 'sleepstore-core';
-    const TABS = ['overzicht' => 'Overzicht', 'klanten' => 'Klanten', 'betaalbewijs' => 'Betaalbewijzen', 'punten' => 'Spaarpunten', 'voorraad' => 'Weer op voorraad', 'recensies' => 'Recensies', 'zoeken' => 'Zoekwoorden', 'koersen' => 'Koersen', 'whatsapp' => 'WhatsApp', 'instellingen' => 'Instellingen'];
+    const TABS = ['overzicht' => 'Overzicht', 'klanten' => 'Klanten', 'betaalbewijs' => 'Betaalbewijzen', 'punten' => 'Spaarpunten', 'voorraad' => 'Weer op voorraad', 'recensies' => 'Recensies', 'zoeken' => 'Zoekwoorden', 'aanbevelingen' => 'Aanbevelingen', 'koersen' => 'Koersen', 'whatsapp' => 'WhatsApp', 'instellingen' => 'Instellingen'];
     const LOG = [
         'staff_link' => 'Nummer gekoppeld, wacht op code', 'staff_unlink' => 'Nummer losgemaakt', 'staff_unlink_oud' => 'Nummer was losgemaakt, nu weer gekoppeld', 'staff_mail' => 'Mailadres aangepast',
         'staff_order' => 'Bestelling verplaatst', 'staff_logout' => 'Overal uitgelogd', 'staff_unblock' => 'Blokkade gewist', 'staff_merge' => 'Accounts samengevoegd', 'staff_message' => 'WhatsApp gestuurd', 'account' => 'Account gemaakt',

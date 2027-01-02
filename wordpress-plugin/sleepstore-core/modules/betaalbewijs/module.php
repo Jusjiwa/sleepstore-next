@@ -99,11 +99,6 @@ final class SSC_Proof {
             + ($p->status === 'rejected' ? ['reason' => $p->reason] : []);
     }
 
-    /** Namen van wat er nu niet meer is. Hoort bij de voorraadregels van Core; zolang die er niet zijn is alles leverbaar. */
-    public static function short(WC_Order $o): array {
-        return class_exists('SSC_Stock') && method_exists('SSC_Stock', 'short') ? array_values(SSC_Stock::short($o)) : [];
-    }
-
     // Betaalscherm
 
     public static function view(WC_Order $o, string $who): array {
@@ -111,7 +106,7 @@ final class SSC_Proof {
         $live = (bool) array_filter($all, fn($p) => $p->status !== 'rejected');
         $refunded = $o->has_status('refunded');
         $restoring = (bool) apply_filters('ssc_order_restoring', false, $o);
-        $short = $o->is_paid() || $refunded ? [] : self::short($o);
+        $short = $o->is_paid() || $refunded ? [] : SSC_Stock::short($o);
         $state = $o->is_paid() ? 'paid' : (!self::unpaid($o) && !$restoring ? 'cancelled' : ($short && !$live ? 'soldout' : 'open'));
         $ask = $state !== 'paid' && !$refunded && !$live;
         $rate = class_exists('SSC_Rates') ? SSC_Rates::order_amounts($o) : null;
@@ -348,7 +343,7 @@ final class SSC_Proof {
         $nr = $o->get_order_number();
         $list = [];
         if ($p->status === 'new') {
-            $short = self::short($o);
+            $short = SSC_Stock::short($o);
             $warn = ($o->has_status('cancelled') ? ' Let op: deze bestelling was geannuleerd en wordt weer actief.' : '') . ($short ? ' Niet meer op voorraad: ' . implode(', ', $short) . '.' : '');
             if (!$o->is_paid()) $list[] = SSC_Module::popup_parts('Geld is binnen', "Bestelling $nr betaald?", SSC_Module::form('proof_paid', '<input type="hidden" name="order" value="' . $o->get_id() . '">', 'Ja, zet op betaald', true), 'button', 'Kijk op de bank of het hele bedrag er staat: ' . self::amount($o) . ".$warn");
             $radio = '';
@@ -373,7 +368,7 @@ final class SSC_Proof {
             $o = wc_get_order((int) $p->order_id);
             if (!$o instanceof WC_Order) return null;
             $same = self::elsewhere($p);
-            $short = $p->status === 'new' ? self::short($o) : [];
+            $short = $p->status === 'new' ? SSC_Stock::short($o) : [];
             $about = array_filter([$o->has_status('cancelled') ? 'Bestelling is geannuleerd' : '', $short ? 'Uitverkocht: ' . implode(', ', $short) : '', $same !== '' ? "Zelfde bestand als bij bestelling $same" : '']);
             [$buttons, $popups] = self::buttons($p, $o);
             return [

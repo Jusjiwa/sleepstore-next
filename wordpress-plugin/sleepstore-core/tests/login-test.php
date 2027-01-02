@@ -233,7 +233,7 @@ $ok('winkel gaat voor op een stil account', $r2['customerId'] === $v && !SSC_Sto
 $k = $user('', '8811160', 'Kas', 'Klant', false); $o = $order($k, '8811160', '', 20, 'Klant');
 [, $r2] = $wa('8811160');
 $ok('nieuw account met alleen online bestelling: bewijs', $r2 === ['status' => 'proof']);
-$x = wc_get_order($o); $x->update_meta_data('_sspos_order', '1'); $x->save();
+$x = wc_get_order($o); $x->update_meta_data('_sspos_transaction_id', 'proef-1'); $x->save();
 [, $r2] = $wa('8811160');
 $ok('aankoop in de winkel: direct open', ($r2['customerId'] ?? 0) === $k);
 $boss = $user('baas@voorbeeld.test', '8811161', 'Baas', 'Baas'); (new WP_User($boss))->set_role('shop_manager'); $o = $order($boss, '8811161', 'baas@voorbeeld.test', 5, 'Baas');
