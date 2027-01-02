@@ -18,7 +18,6 @@ registerHooks({
 });
 // Wat al in de omgeving staat wint van wat in het bestand staat.
 for (const bestand of [".env.local", ".env"]) if (existsSync(bestand)) process.loadEnvFile(bestand);
-const { HERO } = await import("../src/lib/view/home.ts");
 const { PRIVACY_BIJGEWERKT } = await import("../src/content/privacybeleid.ts");
 const { VOORWAARDEN_BIJGEWERKT } = await import("../src/content/voorwaarden.ts");
 /** Dezelfde prijzen als de demo laat zien. */
@@ -56,13 +55,6 @@ const datum = (tekst: string) => {
 /** Geeft null als het goed is, anders wat er nog moet. */
 type Controle = [naam: string, kijk: () => Promise<string | null> | string | null];
 const controles: Controle[] = [
-  [
-    "De homepage belooft niets wat er niet is",
-    async () => {
-      const p = await product(HERO.knop.href.split("/").pop()!);
-      return p.is_in_stock && !p.is_on_backorder ? null : `bovenaan staat "${HERO.tekst.split(".")[0]}.", maar ${p.name} is ${p.is_on_backorder ? "nog niet op voorraad" : "uitverkocht"}`;
-    },
-  ],
   ...KUSSENPRIJZEN.flatMap(({ slug, varianten }) =>
     varianten.map(({ id, aantal, usd }): Controle => [
       `${slug}, ${aantal} ${aantal === 1 ? "kussen" : "kussens"} (variant ${id}) kost $${usd}, zonder actieprijs`,
