@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { bestelknop, eigenAdres, foto, KUSSEN, melding, naarAfrekenen, PREORDER, vulIn } from "./betaalreis";
 
 test("afrekenen: foutmeldingen, bezorgen, munt en punten", async ({ page }) => {
   await page.goto("/ontwikkel/afrekenen");
@@ -81,8 +82,10 @@ test("betaalscherm: munt kiezen, kopiëren, bewijs uploaden en vervangen", async
   await kies("bon.jpg", "image/jpeg");
   await expect(deel.getByRole("progressbar")).toBeVisible();
   await expect(deel.getByRole("heading", { level: 1 })).toHaveText("Je betaalbewijs is binnen.");
-  // Bewijs binnen: niets meer te betalen en geen WhatsApp knop.
-  await expect(deel.getByText("11709936")).toHaveCount(0);
+  // Bewijs binnen: geen aansporing, geen link voor een ander en geen WhatsApp knop. De rekening blijft staan, zoals in Paper.
+  await expect(deel.getByText("11709936")).toBeVisible();
+  await expect(deel.getByText("Betaal meteen, dan is je bestelling van jou.")).toHaveCount(0);
+  await expect(deel.getByText("Laat iemand anders betalen")).toHaveCount(0);
   await expect(deel.getByText("Stuur betaalbewijs via WhatsApp")).toHaveCount(0);
   await kies("bon.pdf", "application/pdf");
   await expect(deel.getByRole("link", { name: "Openen" })).toBeVisible();
@@ -99,4 +102,363 @@ test("vervallen bestelling: nergens een rekeningnummer", async ({ page }) => {
   await deel.getByRole("button", { name: "Ik heb al betaald" }).click();
   await expect(deel.getByRole("button", { name: "Kies een bestand" })).toBeVisible();
   await expect(page.locator("#ander-klaar").getByText("Maak niets meer over.")).toHaveCount(2);
+});
+
+for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+  test(`de hele weg op ${width}: ophalen en bezorgen, van kaart tot betaalscherm`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await eigenAdres(page);
+    const breuk: string[] = [];
+    page.on("pageerror", (e) => breuk.push(String(e)));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Bamboekatoen lakenset Desert Brown: kies je maat" }).click();
+    await page.getByRole("dialog", { name: /Kies je maat/ }).getByRole("button", { name: /180 × 200, King/ }).click();
+    await page.getByRole("dialog", { name: "Toegevoegd" }).getByRole("button", { name: "Naar winkelmand" }).click();
+    const mand = page.getByRole("dialog", { name: "Je winkelmand" });
+    await mand.getByRole("button", { name: "Hotel Verenkussen in winkelmand" }).click();
+    await expect(mand).toContainText("SRD 5.733 ($147)");
+    await mand.getByRole("button", { name: "Afrekenen" }).click();
+    await expect(page).toHaveURL("/afrekenen");
+    await vulIn(page);
+    await expect(bestelknop(page)).toContainText("SRD 5.733 overboeken");
+
+    let verzoek: Record<string, unknown> = {};
+    page.on("request", (r) => r.url().endsWith("/api/checkout") && (verzoek = r.postDataJSON()));
+    await bestelknop(page).click();
+    await expect(page).toHaveURL("/bestelling/1?demo=open&munt=SRD");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
+    await expect(page.getByText("Demo: er is geen echte bestelling geplaatst.")).toBeVisible();
+    // Wat er precies verstuurd wordt: geen naam van een product, geen prijs, wel de herkomst en waar de klant binnenkwam.
+    expect(verzoek).toMatchObject({ expectedTotalCents: 14700, usePoints: 0, currency: "SRD", consent: "granted", website: "", fulfilment: { method: "pickup" }, customer: { phone: "+597 8123456" } });
+    expect(verzoek.lines).toEqual([{ productId: 20559, variationId: 20561, qty: 1 }, { productId: 23160, variationId: 23192, qty: 1, reco: "cart:20559" }]);
+    expect(new URL(verzoek.sourceUrl as string).pathname).toBe("/");
+    expect(Number(verzoek.elapsedMs)).toBeGreaterThanOrEqual(3000);
+    expect(verzoek).not.toHaveProperty("offers");
+    expect(await page.evaluate(() => [localStorage.getItem("ss_cart_v1"), sessionStorage.getItem("ss_afrekenen_v1"), sessionStorage.getItem("ss_checkout_id_v1")])).toEqual(["[]", null, null]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+    // Terug: de mand is leeg, er valt niets nog een keer te bestellen.
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je winkelmand is leeg");
+
+    await naarAfrekenen(page);
+    await vulIn(page);
+    await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
+    await bestelknop(page).click();
+    await expect(page.getByLabel("Straat en huisnummer")).toBeFocused();
+    await expect(page.getByLabel("Straat en huisnummer")).toHaveAccessibleDescription("Vul je straat en huisnummer in.");
+    await page.getByLabel("Straat en huisnummer").fill("Voorbeeldstraat 1");
+    await page.getByLabel("Wijk of herkenningspunt (optioneel)").fill("Naast de bakker");
+    await page.getByRole("radio", { name: /EUR/ }).check({ force: true });
+    await page.getByLabel("Stuur mij aanbiedingen per e-mail").check();
+    await bestelknop(page).click();
+    await expect(page).toHaveURL("/bestelling/1?demo=bezorgen&munt=EUR");
+    expect(verzoek).toMatchObject({ expectedTotalCents: 5800, currency: "EUR", offers: true, fulfilment: { method: "delivery", street: "Voorbeeldstraat 1", district: "Naast de bakker" } });
+    await expect(page.getByText("11709936")).toBeVisible();
+    await expect(page.getByText("bezorgen we je bestelling op zaterdag")).toBeVisible();
+    expect(breuk).toEqual([]);
+  });
+}
+
+test("een dubbele klik, een verbroken verbinding en herladen geven samen één checkoutId", async ({ page }) => {
+  await naarAfrekenen(page);
+  await vulIn(page);
+  const ids: string[] = [];
+  let weg = true;
+  await page.route("**/api/checkout", async (r) => {
+    ids.push(r.request().postDataJSON().checkoutId);
+    if (weg) return r.abort();
+    await new Promise((k) => setTimeout(k, 300));
+    await r.continue();
+  });
+  // Twee klikken in dezelfde tel, nog voor het scherm zich bijwerkt.
+  await page.locator("main form").evaluate((f: HTMLFormElement) => {
+    f.requestSubmit();
+    f.requestSubmit();
+  });
+  await expect(bestelknop(page)).toHaveText("Even geduld");
+  await expect(melding(page)).toContainText("Betaal nog niets.");
+  expect(ids).toHaveLength(1);
+
+  // Herladen: alles staat er nog en het is dezelfde poging.
+  await page.reload();
+  await expect(page.getByLabel("Voornaam")).toHaveValue("Ana");
+  await expect(page.getByRole("textbox", { name: "Telefoonnummer" })).toHaveValue("8123456");
+  weg = false;
+  await bestelknop(page).dblclick();
+  await expect(page).toHaveURL(/\/bestelling\/1\?/);
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).toBe(ids[0]);
+});
+
+test("elke foutcode van het bestellen heeft een eigen melding, en mand en invoer blijven staan", async ({ page }) => {
+  await naarAfrekenen(page);
+  await vulIn(page);
+  let antwoord: object | "html" = {};
+  const verzoeken: { checkoutId: string; expectedTotalCents: number }[] = [];
+  await page.route("**/api/checkout", (r) => {
+    verzoeken.push(r.request().postDataJSON());
+    return antwoord === "html" ? r.fulfill({ status: 504, contentType: "text/html", body: "<h1>Timeout</h1>" }) : r.fulfill({ status: 409, json: { ok: false, ...antwoord } });
+  });
+  const probeer = async (a: object | "html") => {
+    antwoord = a;
+    const voor = verzoeken.length;
+    await bestelknop(page).click();
+    await expect.poll(() => verzoeken.length).toBe(voor + 1);
+    await expect(bestelknop(page)).toBeEnabled();
+  };
+
+  await probeer({ code: "validation", message: "Controleer de gemarkeerde velden.", fields: { "customer.email": "Vul een geldig e-mailadres in." } });
+  await expect(page.getByLabel("E-mailadres")).toBeFocused();
+  await expect(page.getByLabel("E-mailadres")).toHaveAccessibleDescription("Vul een geldig e-mailadres in.");
+
+  await probeer({ code: "out_of_stock", message: "x", fields: { lines: "23160:23192" } });
+  await expect(melding(page)).toContainText("Hotel Verenkussen is niet (genoeg) op voorraad. Pas je winkelmand aan.");
+  await expect(page.getByRole("region", { name: "Je bestelling" })).toContainText("Niet (genoeg) op voorraad.");
+  await melding(page).getByRole("button", { name: "Winkelmand wijzigen" }).click();
+  await expect(page.getByRole("dialog", { name: "Je winkelmand" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  for (const a of [{ code: "rate_limited", message: "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw." }, { code: "unavailable", message: "We konden je bestelling nu niet verwerken." }, { code: "not_live", message: "Online bestellen is op dit moment nog niet mogelijk." }]) {
+    await probeer(a);
+    await expect(melding(page)).toContainText(a.message);
+  }
+  await probeer("html");
+  await expect(melding(page)).toContainText("je bestelling wordt nooit dubbel geplaatst");
+
+  // Prijs gewijzigd: eerst het nieuwe bedrag, en pas bij de volgende druk van de klant gaat dat bedrag mee.
+  await probeer({ code: "price_changed", message: "Het totaalbedrag is gewijzigd.", newTotalCents: 5000 });
+  await expect(melding(page)).toContainText("Nieuw totaal: SRD 1.950.");
+  await expect(bestelknop(page)).toContainText("SRD 1.950");
+  await page.waitForTimeout(500);
+  const aantal = verzoeken.length;
+  await probeer({ code: "already_placed", message: "Deze bestelling is al geplaatst.", redirect: "/bestelling/12?key=wc_order_x" });
+  expect(verzoeken).toHaveLength(aantal + 1);
+  expect(verzoeken.at(-1)!.expectedTotalCents).toBe(5000);
+  await expect(melding(page).getByRole("link", { name: "Bekijk je bestelling" })).toHaveAttribute("href", "/bestelling/12?key=wc_order_x");
+  expect(new Set(verzoeken.map((v) => v.checkoutId)).size).toBe(1);
+  await melding(page).getByRole("button", { name: "Nieuwe bestelling plaatsen" }).click();
+  await probeer({ code: "unavailable", message: "Later." });
+  expect(new Set(verzoeken.map((v) => v.checkoutId)).size).toBe(2);
+
+  await expect(page.getByLabel("Voornaam")).toHaveValue("Ana");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1")!).length)).toBe(1);
+});
+
+test("de server zelf weigert een oude prijs en een uitverkocht artikel", async ({ page }) => {
+  // Zonder verse prijzen houdt de mand de oude prijs; de server merkt het dan pas bij het bestellen.
+  await page.route("**/afrekenen/mand?*", (r) => r.abort());
+  await naarAfrekenen(page, [{ ...KUSSEN, priceCents: 4000 }]);
+  await vulIn(page);
+  await bestelknop(page).click();
+  await expect(melding(page)).toContainText("Nieuw totaal: SRD 1.872.");
+  await bestelknop(page).click();
+  await expect(page).toHaveURL(/\/bestelling\/1\?/);
+
+  await naarAfrekenen(page, [{ ...KUSSEN, productId: 4433, variationId: 4435, name: "Jersey hoeslaken", priceCents: 1900 }]);
+  await vulIn(page);
+  await bestelknop(page).click();
+  await expect(melding(page)).toContainText("Jersey hoeslaken is niet (genoeg) op voorraad.");
+});
+
+test("inloggen bij het afrekenen: gegevens en punten, en een gewijzigd aantal punten bevestigt de klant zelf", async ({ page }) => {
+  await naarAfrekenen(page);
+  await page.getByLabel("Voornaam").fill("Ana");
+  await expect(page.getByText("Punten gebruiken")).toHaveCount(0);
+  await page.getByRole("button", { name: /Log in en spaar 48 punten/ }).click();
+  const inlog = page.getByRole("dialog", { name: "Inloggen" });
+  await inlog.getByRole("textbox", { name: "WhatsApp nummer" }).fill("8123456");
+  await inlog.getByRole("button", { name: "Stuur code via WhatsApp" }).click();
+  await page.getByRole("dialog", { name: "Vul je code in" }).locator("input").first().pressSequentially("123456");
+  const inloggen = page.getByRole("dialog", { name: "Vul je code in" }).getByRole("button", { name: "Inloggen" });
+  if (await inloggen.isVisible()) await inloggen.click();
+  await expect(page.getByText("Met deze bestelling spaar je 48 punten.")).toBeVisible();
+  // Wat de klant typte blijft, de rest komt uit zijn account.
+  await expect(page.getByLabel("Voornaam")).toHaveValue("Ana");
+  await expect(page.getByLabel("Achternaam")).toHaveValue("Klant");
+  await expect(page.getByRole("textbox", { name: "Telefoonnummer" })).toHaveValue("000 0000");
+
+  await page.getByRole("button", { name: "Punten gebruiken" }).click();
+  await expect(page.getByText("Je gebruikt 400 punten")).toBeVisible();
+  await expect(bestelknop(page)).toContainText("SRD 1.092"); // $48 - $20
+  let verzoeken = 0;
+  await page.route("**/api/checkout", (r) => (++verzoeken === 1 ? r.fulfill({ status: 409, json: { ok: false, code: "points_changed", message: "Je kunt nu 100 punten gebruiken. Controleer het nieuwe bedrag en bestel opnieuw.", usePoints: 100, newTotalCents: 4300 } }) : r.continue()));
+  await bestelknop(page).click();
+  await expect(melding(page)).toContainText("Nieuw totaal: SRD 1.677.");
+  await expect(page.getByText("Je gebruikt 100 punten")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(verzoeken).toBe(1);
+  const tweede = page.waitForRequest("**/api/checkout");
+  await bestelknop(page).click();
+  expect((await tweede).postDataJSON()).toMatchObject({ usePoints: 100, expectedTotalCents: 4300 });
+  await expect(page).toHaveURL(/\/bestelling\/1\?/);
+  await expect(page.getByText("121 punten onderweg, te gebruiken 14 dagen na je betaling.")).toBeVisible();
+});
+
+test("een artikel dat nog niet op voorraad is: melding en andere knop", async ({ page }) => {
+  // Alleen een pre-order: ophalen, en geen blok "Let op", zoals in Paper.
+  await naarAfrekenen(page, [PREORDER]);
+  await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeDisabled();
+  await expect(page.getByText("Een pre-order bezorgen we niet")).toBeVisible();
+  await expect(page.getByText(/^Let op/)).toHaveCount(0);
+  await naarAfrekenen(page, [KUSSEN, PREORDER]);
+  await expect(page.getByRole("radio", { name: /Bezorging op zaterdag/ })).toBeEnabled();
+  await expect(page.getByText("Let op: Memory Foam Pillow is nog niet op voorraad.")).toBeVisible();
+  await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 3.900 overboeken");
+  await expect(page.getByText("Betalen in de winkel")).toHaveCount(0);
+});
+
+const REKENING = /^11709(898|928|936)$/;
+const STATEN: [demo: string, kop: string, wel: (string | RegExp)[], rekening: boolean, upload: boolean][] = [
+  ["open", "Je bestelling is ontvangen, maar nog niet betaald.", ["Betaal meteen, dan is je bestelling van jou.", "Laat iemand anders betalen", "Maak een account en krijg alsnog 121 punten"], true, true],
+  ["bewijs", "Je betaalbewijs is binnen.", [/Ontvangen op .*\. We controleren je betaling\./], true, false],
+  ["bewijsander", "Je betaalbewijs is binnen.", [/Ontvangen op/, "Nog een betaalbewijs sturen"], true, false],
+  ["gecontroleerd", "Je betaalbewijs is binnen.", [/Ontvangen op/], true, false],
+  ["afgekeurd", "Je bestelling is ontvangen, maar nog niet betaald.", ["Het bedrag op je betaalbewijs klopt niet."], true, true],
+  ["onleesbaar", "Je bestelling is ontvangen, maar nog niet betaald.", ["We kunnen je betaalbewijs niet lezen."], true, true],
+  ["nietontvangen", "Je bestelling is ontvangen, maar nog niet betaald.", ["We hebben je betaling niet ontvangen."], true, true],
+  ["vol", "Je betaalbewijs is binnen.", [/Ontvangen op/], true, false],
+  ["uitverkocht", "Een artikel uit je bestelling is uitverkocht.", ["Hotel Verenkussen, 2 kussens is niet meer op voorraad.", "Maak niets meer over."], false, false],
+  ["betaald", "Je betaling is ontvangen. Bedankt!", ["Naar de homepage"], false, false],
+  ["vervallen", "Je bestelling is vervallen.", ["Bestelling terughalen", /Terughalen kan tot en met \d+ \w+\./, "Ik heb al betaald"], false, false],
+  ["vervallenlaat", "Je bestelling is vervallen.", ["Ik heb al betaald"], false, false],
+  ["vervallenuitverkocht", "Je bestelling is vervallen.", ["Hotel Verenkussen, 2 kussens is niet meer op voorraad."], false, false],
+  ["teruggehaald", "Je bestelling is ontvangen, maar nog niet betaald.", ["Je bestelling is terug."], true, true],
+  ["nietgevonden", "We kunnen deze bestelling niet tonen.", ["De link klopt niet of is verlopen."], false, false],
+  ["storing", "We kunnen deze bestelling niet tonen.", ["Opnieuw proberen"], false, false],
+];
+test("betaalscherm: elke toestand, en rekeningnummers alleen als er betaald mag worden", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [demo, kop, wel, rekening, upload] of STATEN) {
+    await page.goto(`/bestelling/1?demo=${demo}&munt=SRD`);
+    await expect(page.getByRole("heading", { level: 1 }), demo).toHaveText(kop);
+    expect((await page.getByRole("heading", { level: 1 }).boundingBox())!.width, demo).toBeGreaterThan(200);
+    for (const t of wel) await expect(page.locator("main").getByText(t).first(), demo).toBeVisible();
+    await expect(page.getByText(REKENING), demo).toHaveCount(rekening ? 1 : 0);
+    await expect(page.getByRole("button", { name: "Kies een bestand" }), demo).toHaveCount(upload ? 1 : 0);
+    await expect(page.getByText(/7 dagen|24 uur|gereserveerd|vasthoud/i), demo).toHaveCount(0);
+    if (demo !== "vervallen") await expect(page.getByRole("button", { name: "Bestelling terughalen" }), demo).toHaveCount(0);
+  }
+});
+
+const kiezer = (page: Page) => page.getByLabel("Betaalbewijs kiezen");
+/** Een bestand kiezen kan pas als de pagina is opgestart: een klant komt er via de knop, die dan ook pas werkt. */
+const opgestart = (page: Page) => expect.poll(() => kiezer(page).evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
+const pdf = (bytes = 200) => Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(bytes, 32)]);
+
+test("betaalbewijs: jpg, png, pdf, te groot, vermomd, vervangen en verwijderen via de echte route", async ({ page }) => {
+  await eigenAdres(page);
+  await page.goto("/bestelling/1?demo=open&munt=SRD");
+  const gestuurd: { lengte: number; type?: string }[] = [];
+  page.on("request", (r) => r.url().endsWith("/api/betaling/bewijs") && gestuurd.push({ lengte: Number(r.headers()["content-length"] ?? r.postDataBuffer()?.length ?? 0) }));
+  const blok = page.locator("#betaalbewijs");
+
+  // Een pdf boven 4 MB gaat niet eens weg, een gewijzigd ander bestand weigert de server op de inhoud.
+  await opgestart(page);
+  await kiezer(page).setInputFiles({ name: "groot.pdf", mimeType: "application/pdf", buffer: pdf(4 * 1024 * 1024) });
+  await expect(blok.getByRole("alert")).toContainText("Dit bestand is te groot.");
+  await kiezer(page).setInputFiles({ name: "foto.heic", mimeType: "image/heic", buffer: Buffer.alloc(4 * 1024 * 1024 + 1) });
+  await expect(blok.getByRole("alert")).toContainText("Dit bestand is te groot.");
+  expect(gestuurd).toHaveLength(0);
+  await kiezer(page).setInputFiles({ name: "bon.jpg", mimeType: "image/jpeg", buffer: Buffer.from("<html><script>alert(1)</script></html>") });
+  await expect(blok.getByRole("alert")).toContainText("Dit bestand kunnen we niet lezen.");
+  expect(gestuurd).toHaveLength(1);
+  await expect(page.getByText("11709898")).toBeVisible();
+
+  // Een foto van een telefoon is te groot en wordt in de browser kleiner gemaakt.
+  const groot = await foto(page, "image/jpeg", 3000, 2250, true);
+  expect(groot.length).toBeGreaterThan(4 * 1024 * 1024);
+  const verzoek = page.waitForRequest("**/api/betaling/bewijs");
+  await kiezer(page).setInputFiles({ name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: groot });
+  await verzoek;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je betaalbewijs is binnen.");
+  await expect(blok.getByText("Ontvangen. We controleren je betaling.")).toBeVisible();
+  await expect(blok.getByText("IMG_0001.jpg")).toBeVisible();
+  const maat = await blok.getByRole("img", { name: "Je betaalbewijs" }).evaluate(async (i: HTMLImageElement) => (await i.decode(), [i.naturalWidth, i.naturalHeight]));
+  expect(maat).toEqual([2000, 1500]);
+  await expect(page.getByText("Stuur betaalbewijs via WhatsApp")).toHaveCount(0);
+
+  // Vervangen: png en pdf. Lukt het niet, dan blijft het vorige bewijs staan.
+  await kiezer(page).setInputFiles({ name: "scherm.png", mimeType: "image/png", buffer: await foto(page, "image/png", 400, 800) });
+  await expect(blok.getByText("scherm.png")).toBeVisible();
+  await expect(blok.getByRole("button", { name: "Vervangen" })).toBeVisible();
+  await page.route("**/api/betaling/bewijs", (r) => r.abort());
+  await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await expect(blok.getByRole("alert")).toContainText("Uploaden is niet gelukt.");
+  await expect(blok.getByText("scherm.png")).toBeVisible();
+  await page.unroute("**/api/betaling/bewijs");
+  await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await expect(blok.getByRole("link", { name: "Openen" })).toHaveAttribute("href", /^blob:/);
+
+  await blok.getByRole("button", { name: "Verwijderen" }).click();
+  await expect(blok.getByRole("button", { name: "Kies een bestand" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("ss_bewijs")))).toEqual([]);
+});
+
+test("betaalbewijs: na een verbroken verbinding stuurt Opnieuw proberen hetzelfde bestand", async ({ page }) => {
+  await eigenAdres(page);
+  await page.goto("/bestelling/1?demo=open");
+  await page.route("**/api/betaling/bewijs", (r) => r.abort());
+  await opgestart(page);
+  await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await expect(page.locator("#betaalbewijs").getByRole("alert")).toContainText("Uploaden is niet gelukt.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
+  await page.unroute("**/api/betaling/bewijs");
+  await page.getByRole("button", { name: "Opnieuw proberen" }).click();
+  await expect(page.getByText("bon.pdf")).toBeVisible();
+  await expect(page.getByText("Ontvangen. We controleren je betaling.")).toBeVisible();
+});
+
+test("vervallen: terughalen brengt het betaalscherm terug, en anders zegt het scherm waarom niet", async ({ page }) => {
+  await eigenAdres(page);
+  await page.goto("/bestelling/1?demo=vervallen");
+  await page.route("**/api/betaling/terughalen", (r) => r.fulfill({ status: 409, json: { ok: false, code: "ssc_restore_soldout", message: "Niet alles is nog op voorraad.", soldOut: ["Cooling Dekbed"] } }));
+  await page.getByRole("button", { name: "Bestelling terughalen" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Terughalen kan niet meer: Cooling Dekbed is niet meer op voorraad.");
+  await page.unroute("**/api/betaling/terughalen");
+  await page.getByRole("button", { name: "Bestelling terughalen" }).click();
+  await expect(page.getByText("Je bestelling is terug.")).toBeVisible();
+  await page.getByRole("radio", { name: /SRD/ }).check({ force: true });
+  await expect(page.getByText("11709898")).toBeVisible();
+
+  await page.goto("/bestelling/1?demo=vervallenlaat");
+  await page.getByRole("button", { name: "Ik heb al betaald" }).click();
+  await opgestart(page);
+  await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je betaalbewijs is binnen.");
+});
+
+test("iemand anders betaalt: via de link, zonder iets over de klant of de producten", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await eigenAdres(page);
+  await page.goto("/bestelling/1?demo=open");
+  await page.getByRole("button", { name: "Laat iemand anders betalen" }).click();
+  await expect(page.getByText("Link gekopieerd")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/^http:\/\/localhost:\d+\/betalen\/1\?code=[0-9a-f]{24}$/);
+
+  const html = await (await page.request.get(link)).text();
+  expect(html).not.toMatch(/Jersey|Verenkussen|wc_order_|\/bestelling\//);
+  await page.goto(link);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Betaal voor bestelling #DEMO");
+  await expect(page.getByText("Zet altijd het bestelnummer in de omschrijving.")).toBeVisible();
+  await expect(page.getByText("11709898")).toBeVisible();
+  await expect(page.getByRole("link", { name: /winkelmand|account|menu/i })).toHaveCount(0);
+  await opgestart(page);
+  await kiezer(page).setInputFiles({ name: "bon.png", mimeType: "image/png", buffer: await foto(page, "image/png", 300, 300) });
+  await expect(page.getByText("Ontvangen. We controleren je betaling.")).toBeVisible();
+  // Soms betaalt iemand in delen: de rekening blijft staan.
+  await expect(page.getByText("11709898")).toBeVisible();
+
+  for (const [demo, tekst] of [["betaald", "Deze bestelling is al betaald. Maak niets meer over."], ["vervallen", "Deze bestelling is vervallen. Maak niets meer over."], ["uitverkocht", "Deze bestelling is niet meer compleet op voorraad. Maak niets meer over."]]) {
+    await page.goto(`/betalen/1?demo=${demo}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bestelling #DEMO");
+    await expect(page.getByText(tekst)).toBeVisible();
+    await expect(page.getByText(REKENING)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Bestelling terughalen" })).toHaveCount(0);
+  }
+  await page.goto("/betalen/1?demo=nietgevonden");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We kunnen deze bestelling niet tonen.");
+  await expect(page.locator("main").getByRole("link", { name: "Naar de homepage" })).toHaveCount(0);
 });

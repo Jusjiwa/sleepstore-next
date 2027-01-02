@@ -1,16 +1,29 @@
 "use client";
 // Voorbeelden van afrekenen en betalen. Er is geen server: wachten en antwoorden zijn nagespeeld.
 import { useEffect, useRef, useState } from "react";
-import { whatsappProofUrl } from "@/config/site";
+import { SITE, whatsappHelpUrl } from "@/config/site";
 import { Afrekenen } from "@/components/afrekenen/Afrekenen";
-import { BetaalbewijsUpload, type BewijsStand } from "@/components/betalen/BetaalbewijsUpload";
-import { BetaalpaginaAnder, Betaalscherm, Geannuleerd } from "@/components/betalen/Betaalscherm";
+import { BetaalbewijsUpload } from "@/components/betalen/BetaalbewijsUpload";
+import { BetaalpaginaAnder, Betaalscherm, NietTeBetalen } from "@/components/betalen/Betaalscherm";
 import { allCurrencies } from "@/lib/money";
+import type { Transfer } from "@/lib/payment";
+import type { BewijsStand } from "@/lib/view/bewijs";
+import { inMunt, MUNTEN } from "@/lib/view/munt";
 import { RECENSIES } from "@/lib/view/recensies";
 import { MANDREGELS } from "@/lib/view/voorbeelden";
 
 const REGELS = [MANDREGELS[0], MANDREGELS[2]];
+const TOTAAL = allCurrencies(12400);
+/** Zelfde vorm als de server geeft. */
+const GEGEVENS: Transfer = {
+  bank: SITE.bank.name,
+  beneficiary: SITE.bank.beneficiary,
+  description: "Bestelling 12345",
+  options: MUNTEN.map((m) => ({ currency: m, account: SITE.bank.accounts[m], label: inMunt(m, TOTAAL), copy: inMunt(m, TOTAAL).replace(/\D/g, "") })),
+};
 const even = (ms: number) => new Promise((klaar) => setTimeout(klaar, ms));
+
+const KLANT = { voornaam: "Voornaam", achternaam: "Achternaam", telefoon: "+597 812 3456", email: "naam@voorbeeld.sr" };
 
 export function AfrekenVoorbeeld({ ingelogd = false, preorder = false }: { ingelogd?: boolean; preorder?: boolean }) {
   const [gezegd, setGezegd] = useState("");
@@ -20,15 +33,15 @@ export function AfrekenVoorbeeld({ ingelogd = false, preorder = false }: { ingel
         regels={preorder ? [{ ...REGELS[0], name: "OrthiFlex Pillow", variant: "", melding: "Nog niet op voorraad." }, REGELS[1]] : REGELS}
         bezorgCents={1000}
         ingelogd={ingelogd}
-        saldo={147}
-        begin={ingelogd ? { voornaam: "Voornaam", achternaam: "Achternaam", telefoon: "812 3456", email: "naam@voorbeeld.sr" } : undefined}
+        punten={ingelogd ? { usable: 147, cost: 100, value: 5 } : null}
+        klant={ingelogd ? KLANT : undefined}
         recensies={RECENSIES.slice(0, 6)}
-        preorder={preorder ? { vet: "Let op: OrthiFlex Pillow is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } : undefined}
+        preorder={preorder ? { let: { vet: "Let op: OrthiFlex Pillow is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } } : undefined}
         onInloggen={() => setGezegd("Inloggen geopend")}
         onWijzig={() => setGezegd("Winkelmand geopend")}
         onBestel={async (b) => {
           await even(600);
-          if (b.gegevens.voornaam === "Fout") return "Bestellen is niet gelukt. Probeer het opnieuw.";
+          if (b.gegevens.voornaam === "Fout") return { soort: "unavailable", tekst: "Bestellen is niet gelukt. Probeer het opnieuw." };
           setGezegd(`Demo: ${JSON.stringify({ ontvangst: b.ontvangst, munt: b.munt, punten: b.punten })}`);
           return null;
         }}
@@ -58,7 +71,7 @@ export function useProefUpload(begin: BewijsStand = { soort: "leeg" }) {
     adres.current = URL.createObjectURL(bestand);
     setStand({ soort: "ontvangen", naam: bestand.name, pdf: bestand.type === "application/pdf", voorbeeld: adres.current });
   };
-  return { stand, upload: { onBestand, onFout: (fout: "groot" | "soort" | "verbinding") => setStand({ soort: "fout", fout }), onVerwijder: () => setStand({ soort: "leeg" }), whatsapp: whatsappProofUrl(null) } };
+  return { stand, upload: { onBestand, onFout: (fout: "groot" | "soort" | "verbinding") => setStand({ soort: "fout", fout }), onVerwijder: () => setStand({ soort: "leeg" }), whatsapp: whatsappHelpUrl() } };
 }
 
 export function UploadVoorbeeld({ begin }: { begin?: BewijsStand }) {
@@ -68,22 +81,29 @@ export function UploadVoorbeeld({ begin }: { begin?: BewijsStand }) {
 
 export function BetaalVoorbeeld({ begin, ingelogd }: { begin?: BewijsStand; ingelogd?: boolean }) {
   const proef = useProefUpload(begin);
-  return <Betaalscherm nummer="12345" bedragen={allCurrencies(12400)} beginMunt={begin ? "SRD" : null} ontvangst="ophalen" ontvangstCents={0} regels={REGELS} betaalUrl="https://sleepstore.sr/betalen/voorbeeld" punten={124} ingelogd={ingelogd} onAccount={() => {}} {...proef} />;
+  return <Betaalscherm nummer="12345" bedragen={TOTAAL} gegevens={GEGEVENS} beginMunt={begin ? "SRD" : null} ontvangst="ophalen" ontvangstCents={0} regels={REGELS} betaalPad="/betalen/voorbeeld" punten={124} ingelogd={ingelogd} onAccount={() => {}} {...proef} />;
 }
 
 export function AnderVoorbeeld({ staat }: { staat: "open" | "betaald" | "vervallen" }) {
-  return <BetaalpaginaAnder nummer="12345" staat={staat} bedragen={allCurrencies(12400)} {...useProefUpload()} />;
+  return <BetaalpaginaAnder nummer="12345" staat={staat} bedragen={TOTAAL} gegevens={staat === "open" ? GEGEVENS : null} {...useProefUpload()} />;
 }
 
 export function GeannuleerdVoorbeeld({ kan = true }: { kan?: boolean }) {
   return (
-    <Geannuleerd
+    <NietTeBetalen
+      soort="vervallen"
       nummer="12345"
-      terughalenKan={kan}
-      onTerughalen={async () => {
-        await even(500);
-        return "Dit is een demo: er is geen bestelling om terug te halen.";
-      }}
+      terughalen={
+        kan
+          ? {
+              tot: "16 januari",
+              doe: async () => {
+                await even(500);
+                return "Dit is een demo: er is geen bestelling om terug te halen.";
+              },
+            }
+          : null
+      }
       {...useProefUpload()}
     />
   );

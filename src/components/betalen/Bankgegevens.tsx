@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SITE } from "@/config/site";
-import { inMunt, teKopieren, type Bedragen, type Munt } from "@/lib/view/munt";
+import type { Transfer } from "@/lib/payment";
+import type { Munt } from "@/lib/view/munt";
 import { Heading } from "../Heading";
 import { CheckIcon, CopyIcon } from "../Icons";
 
@@ -39,18 +39,19 @@ function Rij({ naam, waarde, kopie = waarde }: { naam: string; waarde: string; k
   );
 }
 
-/** Rekening, naam, bedrag en omschrijving voor één munt, elk met een knop om te kopiëren. Alleen tonen zolang er betaald mag worden. */
-export function Bankgegevens({ munt, bedragen, nummer, voorAnder = false }: { munt: Munt; bedragen: Bedragen; /** Bestelnummer zoals de klant het ziet, zonder hekje. */ nummer: string; /** Op de pagina voor iemand anders die betaalt. */ voorAnder?: boolean }) {
-  const { bank } = SITE;
+/** Rekening, naam, bedrag en omschrijving voor één munt, elk met een knop om te kopiëren. Alles komt van de server, ook het bedrag. */
+export function Bankgegevens({ munt, gegevens, voorAnder = false }: { munt: Munt; gegevens: Transfer; /** Op de pagina voor iemand anders die betaalt. */ voorAnder?: boolean }) {
+  const o = gegevens.options.find((x) => x.currency === munt);
+  if (!o) return null;
   return (
     <div className="rounded-xl border border-line px-4 py-2 md:px-6">
-      <Heading as="h3" className="letter-titel py-3">{`Betalen in ${munt} bij ${bank.name}`}</Heading>
+      <Heading as="h3" className="letter-titel py-3">{`Betalen in ${munt} bij ${gegevens.bank}`}</Heading>
       {/* Een andere munt is een ander vak: zo blijft "Gekopieerd" niet bij het vorige nummer staan. */}
       <div key={munt}>
-        <Rij naam={`${bank.name} ${munt} rekening`} waarde={bank.accounts[munt]} />
-        <Rij naam="Naam begunstigde" waarde={bank.beneficiary} />
-        <Rij naam="Bedrag" waarde={inMunt(munt, bedragen)} kopie={teKopieren(munt, bedragen)} />
-        <Rij naam="Omschrijving bij je betaling" waarde={`Bestelling ${nummer}`} />
+        <Rij naam={`${gegevens.bank} ${munt} rekening`} waarde={o.account} />
+        <Rij naam="Naam begunstigde" waarde={gegevens.beneficiary} />
+        <Rij naam="Bedrag" waarde={o.label} kopie={o.copy} />
+        <Rij naam="Omschrijving bij je betaling" waarde={gegevens.description} />
       </div>
       <p className="letter-knop border-t border-line py-3">Zet altijd {voorAnder ? "het" : "je"} bestelnummer in de omschrijving.</p>
     </div>

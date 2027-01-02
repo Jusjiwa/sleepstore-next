@@ -6,9 +6,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { countItems, lineKey, MAX_QTY_PER_LINE, subtotalCents, type CartLine } from "@/lib/cart";
 import { SITE } from "@/config/site";
-import { bedragDelen } from "@/lib/money";
+import { bedragDelen, bespaarTekst } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
 import { punten } from "@/lib/view/koop";
+import type { Mandinfo, RegelInfo } from "@/lib/view/mandinfo";
+import type { Reken } from "@/lib/view/munt";
 import type { CardProduct } from "@/lib/view/types";
 import { MandKnop } from "../blokken/MandKnop";
 import { Heading } from "../Heading";
@@ -18,8 +20,8 @@ import { SluitKnop } from "../ui/SluitKnop";
 import { VarkenRondje } from "../ui/Spaarvarken";
 
 /** "SRD 975 ($25)": het bedrag gewoon, de dollar kleiner en grijs. */
-export function Muntprijs({ cents, className = "text-titel-t", klein = "letter-klein" }: { cents: number; className?: string; klein?: string }) {
-  const { srd, usd } = bedragDelen(cents);
+export function Muntprijs({ cents, className = "text-titel-t", klein = "letter-klein", reken = bedragDelen }: { cents: number; className?: string; klein?: string; /** Anders dan de koers van vandaag: bij afrekenen en betalen. */ reken?: Reken }) {
+  const { srd, usd } = reken(cents);
   return (
     <span className={`whitespace-nowrap font-medium ${className}`}>
       {srd} <span className={`${klein} text-muted`}>{usd}</span>
@@ -33,10 +35,11 @@ export const MandFoto = ({ src, className }: { src: string | null; className: st
 
 const aantalTekst = (n: number) => (n === 1 ? "1 artikel" : `${n} artikelen`);
 
-function Mandregel({ regel, onAantal }: { regel: CartLine; onAantal: (sleutel: string, aantal: number) => void }) {
+function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInfo; onAantal: (sleutel: string, aantal: number) => void }) {
   const sleutel = lineKey(regel);
+  const korting = bespaarTekst((info?.bespaarCents ?? 0) * regel.qty, info?.procent ?? 0);
   const naam = regel.variant ? `${regel.name}, ${regel.variant}` : regel.name;
-  const stap = "grid size-10.5 place-items-center rounded-full focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
+  const stap = "relative after:absolute after:-inset-px grid size-10.5 place-items-center rounded-full focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
   return (
     <li className="flex gap-4 border-b border-line py-4">
       <MandFoto src={regel.image} className="size-24 md:size-26" />
@@ -45,7 +48,13 @@ function Mandregel({ regel, onAantal }: { regel: CartLine; onAantal: (sleutel: s
           <Link href={regel.href} prefetch={voorladen(regel.href)} className="block text-knop font-bold muis:underline">
             {regel.name}
           </Link>
-          {regel.variant && <p className="letter-klein mt-0.5 text-muted">{regel.variant}</p>}
+          {regel.variant && (
+            <p className="letter-klein mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+              {regel.variant}
+              {/* Zelfde pil als in het aantalvakje op de productpagina: de korting zit al in de prijs. */}
+              {korting && <span className="rounded-full bg-soldout px-2 font-bold text-white">{korting}</span>}
+            </p>
+          )}
         </div>
         <p className="mt-1.5 md:mt-0 md:text-right">
           <Muntprijs cents={regel.priceCents * regel.qty} />
@@ -95,6 +104,7 @@ export function Winkelmand({
   regels,
   aanraders = [],
   ingelogd = false,
+  regelinfo = {},
   titelId,
   onAantal,
   onSluit,
@@ -103,7 +113,10 @@ export function Winkelmand({
   regels: CartLine[];
   /** Hooguit drie; de keuze komt uit de catalogus. */
   aanraders?: CardProduct[];
-  ingelogd?: boolean;
+  /** null: nog niet bekend. De regel over punten houdt dan zijn plek vrij. */
+  ingelogd?: boolean | null;
+  /** Per regel wat de winkel erover weet, zoals de staffelkorting. */
+  regelinfo?: Mandinfo["regels"];
   titelId?: string;
   onAantal: (sleutel: string, aantal: number) => void;
   onSluit: () => void;
@@ -126,18 +139,21 @@ export function Winkelmand({
 
   if (aantal === 0) {
     return (
-      <div className="px-4 pb-8 md:px-8">
+      <div className="flex min-h-full flex-col px-4 md:px-8 md:pb-8">
         {kop}
         <p className="text-tekst py-10 text-center text-muted">
           Je winkelmand is leeg. Hulp nodig bij het kiezen? Bel{" "}
-          <a href={SITE.phone.tel} className="whitespace-nowrap">
-            468 000
+          <a href={`tel:${SITE.phone.tel}`} className="relative whitespace-nowrap after:absolute after:-inset-x-2 after:-inset-y-3">
+            {SITE.phone.display}
           </a>
           .
         </p>
-        <Knop soort="tweede" vol onClick={onSluit}>
-          Verder winkelen
-        </Knop>
+        {/* Op de telefoon onderaan, waar anders Afrekenen staat. */}
+        <div className="max-md:mt-auto max-md:border-t max-md:border-line max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:pt-4">
+          <Knop soort="tweede" vol onClick={onSluit}>
+            Verder winkelen
+          </Knop>
+        </div>
       </div>
     );
   }
@@ -147,7 +163,7 @@ export function Winkelmand({
       {kop}
       <ul aria-label="Artikelen">
         {regels.map((r) => (
-          <Mandregel key={lineKey(r)} regel={r} onAantal={onAantal} />
+          <Mandregel key={lineKey(r)} regel={r} info={regelinfo[lineKey(r)]} onAantal={onAantal} />
         ))}
       </ul>
       {/* Op de telefoon staat dit blok onder de aanraders en vast aan de onderrand. */}
@@ -157,7 +173,7 @@ export function Winkelmand({
           <Muntprijs cents={totaal} className="text-titel md:text-2xl md:leading-8" klein="text-tekst" />
         </p>
         {(spaar > 0 || !ingelogd) && (
-          <p className="letter-klein mt-2 flex items-center gap-1.5">
+          <p className={`letter-klein mt-2 flex items-center gap-1.5 ${ingelogd === null ? "invisible" : ""}`}>
             <VarkenRondje />
             {ingelogd ? (
               <span>
@@ -165,7 +181,7 @@ export function Winkelmand({
               </span>
             ) : (
               <span>
-                <Link href={LINKS.account} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3">
+                <Link href={LINKS.account} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3.5">
                   Log in
                 </Link>{" "}
                 om punten te sparen.

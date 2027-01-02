@@ -6,14 +6,14 @@ import { useState } from "react";
 import type { CartLine } from "@/lib/cart";
 import { useCart } from "@/lib/cart-store";
 import { erbij } from "@/lib/view/toegevoegd";
-import type { CardProduct } from "@/lib/view/types";
 
 const MandVenster = dynamic(() => import("../mand/MandVenster").then((m) => m.MandVenster), { ssr: false });
 
-export function LazyCart(props: { aanraders?: CardProduct[]; ingelogd?: boolean }) {
+export function LazyCart() {
   const mand = useCart();
   const [vorig, setVorig] = useState(mand);
-  const [nodig, setNodig] = useState(false);
+  // Ging de mand al open voordat dit onderdeel er was (trage telefoon), dan is hij meteen nodig.
+  const [nodig, setNodig] = useState(mand.open);
   const [nieuw, setNieuw] = useState<CartLine[]>([]);
   const [toegevoegd, setToegevoegd] = useState(false);
   if (mand !== vorig) {
@@ -25,5 +25,5 @@ export function LazyCart(props: { aanraders?: CardProduct[]; ingelogd?: boolean 
       if (extra.length > 0) setNieuw(extra);
     }
   }
-  return nodig ? <MandVenster {...props} nieuw={nieuw} toegevoegd={toegevoegd} naarMand={() => setToegevoegd(false)} /> : null;
+  return nodig ? <MandVenster nieuw={nieuw} toegevoegd={toegevoegd} naarMand={() => setToegevoegd(false)} /> : null;
 }

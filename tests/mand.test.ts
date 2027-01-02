@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { CartLine } from "@/lib/cart";
+import { addLines, repriceLines, type CartLine } from "@/lib/cart";
+import { bouwWinkel } from "@/lib/catalog/winkel";
+import { recoVan } from "@/lib/reco";
+import { leesMand, mandinfo } from "@/lib/view/mandinfo";
+import { product } from "./hulp/producten";
 import { erbij } from "@/lib/view/toegevoegd";
 
 const regel = (productId: number, qty: number): CartLine => ({ productId, variationId: 0, qty, name: "x", variant: "", image: null, priceCents: 100, href: "/" });
@@ -11,5 +15,41 @@ describe("wat er bij kwam in de mand", () => {
   it("geeft niets bij minder of hetzelfde", () => {
     expect(erbij([regel(1, 2), regel(2, 1)], [regel(1, 1)])).toEqual([]);
     expect(erbij([regel(1, 20)], [regel(1, 20)])).toEqual([]);
+  });
+});
+
+describe("prijs van een bewaarde mand", () => {
+  it("volgt de winkel, en geeft dezelfde lijst terug als er niets verandert", () => {
+    const mand = [regel(1, 2), regel(2, 1)];
+    expect(repriceLines(mand, { "1:0": 100 })).toBe(mand);
+    expect(repriceLines(mand, { "2:0": 250 }).map((l) => l.priceCents)).toEqual([100, 250]);
+  });
+  it("neemt bij nog een keer toevoegen de nieuwste prijs, en houdt de eerste herkomst", () => {
+    expect(addLines([{ ...regel(1, 1), reco: "cart:5" }], [{ ...regel(1, 1), priceCents: 90, reco: "product:6" }])).toEqual([{ ...regel(1, 2), priceCents: 90, reco: "cart:5" }]);
+  });
+});
+
+describe("wat de winkel over de mand weet", () => {
+  const winkel = bouwWinkel([product(20559, [[1, { Maat: "160 x 200 cm" }, 89], [2, { Maat: "180 x 200 cm" }, 99]]), product(20584, [[3, { Maat: "140 x 220 cm" }, 69], [4, { Maat: "200 x 220 cm" }, 89], [5, { Maat: "240 x 220 cm" }, 99]]), product(23160, 48)]);
+  it("leest alleen geldige stukken uit het adres", () => {
+    expect(leesMand("20559:2,x,-1:0,23160:0,0:1,1:1:1")).toEqual([{ productId: 20559, variationId: 2 }, { productId: 23160, variationId: 0 }]);
+    expect(leesMand("")).toEqual([]);
+    expect(leesMand(Array(99).fill("1:1").join(","))).toHaveLength(30);
+  });
+  it("geeft de prijs van nu en niets over een onbekend product", () => {
+    expect(mandinfo(winkel, [{ productId: 20559, variationId: 2 }, { productId: 9, variationId: 9 }]).regels).toEqual({ "20559:2": { cents: 9900 } });
+  });
+  it("geeft aanraders met hun herkomst, klaar voor de mand", () => {
+    const { aanraders } = mandinfo(winkel, [{ productId: 20559, variationId: 2 }]);
+    expect(aanraders.length).toBeGreaterThan(0);
+    for (const a of aanraders) {
+      expect(a.van).toBe(20559);
+      const regels = a.mandregel ? [a.mandregel] : (a.maten ?? []).map((m) => m.regel);
+      expect(regels.length).toBeGreaterThan(0);
+      for (const r of regels) {
+        expect(r.reco).toBe("cart:20559");
+        expect(recoVan(r)).toEqual({ type: "added", place: "cart", from: 20559, to: a.naar });
+      }
+    }
   });
 });
