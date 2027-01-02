@@ -2,6 +2,8 @@
 // Een regel draagt naam, foto en prijs voor de weergave; bij het afrekenen bouwt de server de mand opnieuw op uit
 // WooCommerce, dus een aangepaste prijs in de browser heeft geen effect.
 
+/** Waar de browser de mand bewaart (localStorage). Het script in afrekenen/page.tsx leest hem ook. */
+export const MAND_SLEUTEL = "ss_cart_v1";
 export const MAX_QTY_PER_LINE = 20;
 export const MAX_LINES = 30;
 

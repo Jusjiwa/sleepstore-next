@@ -182,8 +182,23 @@
   margin-inline: auto;
   padding-inline: var(--marge);
 }
+/*
+ * Wat nog niet in beeld is hoeft de browser bij het laden nog niet op te maken: dat halveert op een telefoon het rekenwerk tot de
+ * pagina reageert. Alles staat gewoon in de pagina, ook voor zoekmachines en voorlezen. Meteen daarna maakt Uittekenen.tsx de rest
+ * op; 40rem is de schatting tot dan. Moet de pagina halverwege opengaan, dan zet Document.tsx data-alles en klopt elke hoogte vanaf
+ * het begin. Alleen in browsers die het scrollen zelf vasthouden; Safari doet dat niet.
+ */
+@utility later-tekenen {
+  @supports (overflow-anchor: auto) {
+    html:not([data-alles]) & {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 40rem;
+    }
+  }
+}
 /* Ruimte boven een sectie: 80 op desktop, 48 op de telefoon. Nooit eronder. */
 @utility sectie {
+  @apply later-tekenen;
   padding-top: var(--sectie);
 }
 

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { lineKey } from "@/lib/cart";
 import { binnenkomst } from "@/lib/binnenkomst";
 import { cart, useCart } from "@/lib/cart-store";
-import { alleenOphalen, type CheckoutInfo, type CheckoutRequestInput, type CheckoutResponse } from "@/lib/checkout-schema";
+import { alleenOphalen } from "@/lib/checkout-regels";
+import type { CheckoutInfo, CheckoutRequestInput, CheckoutResponse } from "@/lib/checkout-schema";
 import { trackCommerce } from "@/lib/meta-client";
 import { betaaladres, tegenslag, type Tegenslag } from "@/lib/view/afrekenen";
 import { LINKS } from "@/lib/view/links";
@@ -49,13 +50,34 @@ function bewaardeInvoer(): Partial<Invoer> | null {
 }
 
 const Lijf = ({ laden = false, children }: { /** Een heel scherm hoog: dan verspringt de footer niet als het formulier komt. */ laden?: boolean; children: React.ReactNode }) => <div className={`inhoud pt-6 md:pt-10 ${laden ? "min-h-dvh" : "min-h-[70dvh]"}`}>{children}</div>;
-export const KassaLaden = () => (
+const LegeMand = () => (
+  <Lijf>
+    <Heading as="h1" className="letter-sectie">
+      Je winkelmand is leeg
+    </Heading>
+    <KnopLink href={LINKS.home} className="mt-6">
+      Verder winkelen
+    </KnopLink>
+  </Lijf>
+);
+const Bezig = () => (
   <Lijf laden>
     <Heading as="h1" className="letter-sectie">
       Afrekenen
     </Heading>
     <Wacht className="mt-6" />
   </Lijf>
+);
+/** Tot de mand is gelezen. Is hij leeg, dan zegt de pagina dat meteen: MAND_LEEG in app/(winkel)/afrekenen/page.tsx zet data-leeg. */
+export const KassaLaden = () => (
+  <>
+    <div className="group-data-leeg/mand:hidden">
+      <Bezig />
+    </div>
+    <div className="hidden group-data-leeg/mand:block">
+      <LegeMand />
+    </div>
+  </>
 );
 
 export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo; ingelogd: boolean; klant?: Parameters<typeof Afrekenen>[0]["klant"]; recensies: Recensie[] }) {
@@ -145,19 +167,9 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
     return null;
   };
 
-  if (klaar || !ready) return <KassaLaden />;
-  if (lines.length === 0) {
-    return (
-      <Lijf>
-        <Heading as="h1" className="letter-sectie">
-          Je winkelmand is leeg
-        </Heading>
-        <KnopLink href={LINKS.home} className="mt-6">
-          Verder winkelen
-        </KnopLink>
-      </Lijf>
-    );
-  }
+  if (klaar) return <Bezig />; // ook als de pagina met een lege mand openging
+  if (!ready) return <KassaLaden />;
+  if (lines.length === 0) return <LegeMand />;
 
   const later = lines.filter((l) => winkel.info?.regels[lineKey(l)]?.nalevering);
   return (

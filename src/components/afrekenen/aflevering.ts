@@ -14,7 +14,7 @@ const even = (ms: number) => new Promise<void>((klaar) => setTimeout(klaar, ms))
 export async function meldBestelling(order: { orderNumber: string; totalCents: number }): Promise<void> {
   try {
     trackOrderSubmitted(order);
-    const w = window as Window & { google_tag_manager?: unknown };
+    const w = window;
     if (!w.fbq && !w.gtag) return;
     loadPixel(); // doet niets als het script al geladen wordt
     const weg = () => (!w.fbq || !!w.fbq.callMethod) && (!w.gtag || !!w.google_tag_manager);

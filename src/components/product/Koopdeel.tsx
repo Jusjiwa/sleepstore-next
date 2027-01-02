@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { bedragKaart, dollars } from "@/lib/money";
 import { bestaat, gekozen, laagste, optieUit, seintjeOver, seintjeVoor, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 import type { CartLine } from "@/lib/cart";
-import { spaarpunten } from "@/lib/checkout-schema";
+import { spaarpunten } from "@/lib/checkout-regels";
 import type { ProductPunt } from "@/lib/view/types";
 import { OntwerpLabel } from "../blokken/Mandje";
 import { RecensieScore } from "../blokken/RecensieScore";

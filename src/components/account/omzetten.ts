@@ -1,7 +1,7 @@
 // Van de antwoorden van SleepStore Core naar wat Mijn account laat zien. Alleen rekenregels, alleen voor de server.
 // Getest in tests/account.test.ts.
 import { SITE } from "@/config/site";
-import { spaarpunten } from "@/lib/checkout-schema";
+import { spaarpunten } from "@/lib/checkout-regels";
 import { keuzeTekst, type WinkelProduct } from "@/lib/catalog/winkel";
 import { dollars, formatSrd, parseUsdToCents, srdGetal, usdCentsToSrd, type Rates } from "@/lib/money";
 import type { Me, Order } from "@/lib/server/account";

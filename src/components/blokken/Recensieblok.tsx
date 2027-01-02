@@ -10,7 +10,8 @@ import { Recensiekaart } from "./Recensiekaart";
 export function Recensieblok({ recensies, titel = "Dit zeggen onze klanten" }: { recensies: Recensie[]; titel?: string }) {
   if (recensies.length === 0) return null;
   return (
-    <section aria-label={titel} className="sectie overflow-x-clip">
+    // Een sectie snijdt af wat eronder uitsteekt (later-tekenen): de schaduw van de kaarten moet er dus in passen.
+    <section aria-label={titel} className="sectie -mb-10 overflow-x-clip pb-10">
       <div className="inhoud">
         <div className="rij-maat">
           <Slider

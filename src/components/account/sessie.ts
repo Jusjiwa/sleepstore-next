@@ -4,19 +4,20 @@
 import type { LoginInput, LoginResult } from "@/lib/server/login";
 import { GEEN_VERBINDING, postJson } from "@/lib/verzoek";
 
-const SLEUTEL = "ss_ingelogd";
+/** Waar dat staat (localStorage). Het script in app/(prive)/account/delen.tsx leest het ook. */
+export const INGELOGD = "ss_ingelogd";
 
 export function onthoudIngelogd(ja: boolean) {
   try {
-    if (ja) localStorage.setItem(SLEUTEL, "1");
-    else localStorage.removeItem(SLEUTEL);
+    if (ja) localStorage.setItem(INGELOGD, "1");
+    else localStorage.removeItem(INGELOGD);
   } catch {
     // Opslag geblokkeerd: dan opent het poppetje altijd de pop-up.
   }
 }
 export function wasIngelogd(): boolean {
   try {
-    return localStorage.getItem(SLEUTEL) === "1";
+    return localStorage.getItem(INGELOGD) === "1";
   } catch {
     return false;
   }

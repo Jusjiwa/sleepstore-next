@@ -1,6 +1,8 @@
 // Bewijst dat een bouw buiten de demo slaagt als de winkel niet antwoordt, en dat afrekenen dan dicht is in plaats van te rekenen met
 // een verzonnen koers. Gebruik: npm run test:bouw. Daarna staat er een bouw zonder demo in .next; bouw opnieuw voor je verder kijkt.
+// Kijkt ook of de scripts voor de browser licht blijven: zie docs/structuur.md, "Snelheid".
 import { spawn } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 
 const PORT = process.env.E2E_PORT ?? "3214";
 const env = {
@@ -30,6 +32,11 @@ if (await fetch(`http://127.0.0.1:${PORT}`).then(() => true, () => false)) {
 }
 const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"], { stdio: "ignore", env });
 const fouten: string[] = [];
+const scripts = readdirSync(".next/static/chunks").filter((f) => f.endsWith(".js")).map((f) => [`static/chunks/${f}`, readFileSync(`.next/static/chunks/${f}`, "utf8")]);
+// Een onderdeel voor de browser dat een waarde uit een bestand met zod haalt, neemt heel zod mee (32 kB gezipt op elke productpagina).
+for (const [naam, code] of scripts) if (code.includes("invalid_union")) fouten.push(`zod zit in een script voor de browser: ${naam}`);
+const { rootMainFiles } = JSON.parse(readFileSync(".next/build-manifest.json", "utf8")) as { rootMainFiles: string[] };
+for (const [naam, code] of scripts) if (rootMainFiles.includes(naam) && !code.startsWith("//# allFunctionsCalledOnLoad")) fouten.push(`${naam} mist de regel uit next.config.ts (leesMeteen)`);
 try {
   const basis = `http://127.0.0.1:${PORT}`;
   const haal = async (pad: string, init?: RequestInit) => {

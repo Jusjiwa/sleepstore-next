@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bestelknop, eigenAdres, foto, inloggen, KUSSEN, melding, naarAfrekenen, PREORDER, vulIn } from "./betaalreis";
+import { bestelknop, eigenAdres, foto, inloggen, KUSSEN, melding, naarAfrekenen, openKassa, PREORDER, vulIn } from "./betaalreis";
 
 test("afrekenen: foutmeldingen, bezorgen, munt en punten", async ({ page }) => {
   await page.goto("/ontwikkel/afrekenen");
@@ -57,7 +57,9 @@ test("betaalscherm: munt kiezen, kopiëren, bewijs uploaden en vervangen", async
   await page.goto("/ontwikkel/afrekenen");
   const deel = page.locator("#betalen");
   await expect(deel.getByText("11709898")).toHaveCount(0);
-  await deel.getByRole("radio", { name: /SRD/ }).check({ force: true });
+  // Op het zichtbare vlak tikken, zoals een klant: force slaat de controle over of de sectie na het springen al getekend is.
+  await deel.locator("label", { hasText: "SRD" }).click();
+  await expect(deel.getByRole("radio", { name: /SRD/ })).toBeChecked();
   await expect(deel.getByText("11709898")).toBeVisible();
   await deel.getByRole("button", { name: "Kopieer Bedrag" }).click();
   await expect(deel.getByText("Gekopieerd")).toBeVisible();
@@ -279,6 +281,25 @@ test("twee tabbladen met dezelfde mand delen één checkoutId, een andere mand k
   await expect(melding(page)).toContainText("Later.");
   expect(ids).toHaveLength(3);
   expect(ids[2]).not.toBe(ids[0]);
+});
+
+test("afrekenen stond al open met een lege mand: na het bestellen staat er nooit dat de mand leeg is", async ({ page, context }) => {
+  await openKassa(page, []);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je winkelmand is leeg");
+  const ander = await context.newPage();
+  await ander.goto("/contact");
+  await ander.evaluate((r) => localStorage.setItem("ss_cart_v1", JSON.stringify(r)), [KUSSEN]);
+  await vulIn(page);
+  // Tussen de klik en het betaalscherm wisselt de pagina nog één keer: precies dan mag de klant niet denken dat er iets mis is.
+  const koppen: string[] = [];
+  page.on("console", (m) => m.text().startsWith("kop:") && koppen.push(m.text().slice(4)));
+  await page.evaluate(() => {
+    const kop = () => [...document.querySelectorAll("h1")].filter((h) => h.checkVisibility()).map((h) => h.textContent).join("+");
+    new MutationObserver(() => console.log(`kop:${kop()}`)).observe(document.querySelector("main")!, { childList: true, subtree: true });
+  });
+  await bestelknop(page).click();
+  await expect(page).toHaveURL("/bestelling/1?demo=open&munt=SRD");
+  expect(new Set(koppen)).toEqual(new Set(["Afrekenen"]));
 });
 
 test("uitloggen wist het afrekenen, en gegevens uit het account komen nooit in de opslag van de browser", async ({ page }) => {

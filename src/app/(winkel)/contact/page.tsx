@@ -22,7 +22,7 @@ export default async function Contact() {
           <Contactlijst rijen={CONTACTRIJEN} />
         </div>
       </div>
-      <Winkelblok />
+      <Winkelblok vooraan />
     </>
   );
 }

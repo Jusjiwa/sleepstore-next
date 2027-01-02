@@ -41,7 +41,7 @@ function Kolom({ kop, children }: { kop: string; children: ReactNode }) {
 export function Footer({ logoVooraf }: { logoVooraf?: boolean }) {
   const { address } = SITE;
   return (
-    <footer className="site-footer border-t border-line bg-sand">
+    <footer className="site-footer later-tekenen border-t border-line bg-sand">
       <div className="inhoud pb-8 pt-10 kop:pt-16">
         <div className="grid gap-8 kop:flex kop:justify-between kop:gap-8 vol:justify-start vol:gap-20">
           <div>
@@ -91,17 +91,18 @@ export function Footer({ logoVooraf }: { logoVooraf?: boolean }) {
           </div>
         </div>
         <div className="mt-8 flex flex-col-reverse gap-6 kop:mt-16 kop:flex-row kop:items-center kop:justify-between kop:border-t kop:border-line kop:pt-8">
+          {/* Op een telefoon staan deze links op regels van 20 onder elkaar. De ruimte boven de eerste en onder de tweede maakt elk vlak minstens 24 hoog zonder dat ze elkaar raken; de tekst schuift er niet van op. */}
           <p className="letter-klein font-gewoon text-muted">
             © 2027 {SITE.legalName}
             <span className="max-kop:hidden"> · </span>
             <br className="kop:hidden" />
-            <Link href={LINKS.voorwaarden} prefetch={voorladen(LINKS.voorwaarden)} className="streep relative after:absolute after:inset-x-0 after:-inset-y-3">
+            <Link href={LINKS.voorwaarden} prefetch={voorladen(LINKS.voorwaarden)} className="streep relative pt-1.5 after:absolute after:inset-x-0 after:-top-1.5 after:-bottom-3">
               Algemene voorwaarden
             </Link>{" "}
             zijn van toepassing.
             <span className="max-kop:hidden"> · </span>
             <br className="kop:hidden" />
-            <Link href={LINKS.privacy} prefetch={voorladen(LINKS.privacy)} className="streep relative after:absolute after:inset-x-0 after:-inset-y-3">
+            <Link href={LINKS.privacy} prefetch={voorladen(LINKS.privacy)} className="streep relative pb-1.5 after:absolute after:inset-x-0 after:-top-3 after:-bottom-1.5">
               Privacybeleid
             </Link>
           </p>

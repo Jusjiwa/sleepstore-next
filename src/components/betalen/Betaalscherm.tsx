@@ -3,7 +3,7 @@
 // wel of geen knop) komt binnen als prop; zie docs/contracts/betaalbewijs.md.
 import { useState, type ReactNode } from "react";
 import { SITE, whatsappHelpUrl } from "@/config/site";
-import { PUNTEN } from "@/lib/checkout-schema";
+import { PUNTEN } from "@/lib/checkout-regels";
 import type { Transfer } from "@/lib/payment";
 import type { BewijsStand } from "@/lib/view/bewijs";
 import { LINKS } from "@/lib/view/links";

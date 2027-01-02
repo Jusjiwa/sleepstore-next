@@ -2,14 +2,15 @@
 // Browserkant van Google Analytics (GA4). Uit tot er buiten de demo een meet-ID is ingesteld (NEXT_PUBLIC_GA_ID);
 // components/Tracking.tsx zet het aan. Geen toestemmingsvraag (keuze van de eigenaar, 23 november 2026).
 //
-// ponytail: paginaweergaven komen uit de standaardinstelling van GA4 zelf (eerste weergave bij het laden, daarna
-// "paginawijzigingen op basis van browsergeschiedenis" in Verbeterde meting). Zet de eigenaar die instelling uit,
+// ponytail: tot gtag.js er is melden wij de paginaweergaven zelf (gaPageView). Daarna komen ze uit de standaardinstelling van
+// GA4: "paginawijzigingen op basis van browsergeschiedenis" in Verbeterde meting. Zet de eigenaar die instelling uit,
 // stuur dan hier zelf een page_view per routewissel.
 
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    google_tag_manager?: unknown;
   }
 }
 
@@ -42,6 +43,14 @@ export function gaEvent(name: string, params: Record<string, unknown>) {
   else if (pending.length < 20) pending.push([name, params]);
 }
 
+let gezien = "";
+/** Een paginaweergave van vóór gtag.js, met het adres van dat moment: klikt iemand snel door, dan zou Google alleen de tweede pagina zien. */
+export function gaPageView() {
+  if (window.google_tag_manager || gezien === location.pathname) return;
+  gezien = location.pathname;
+  gaEvent("page_view", { page_location: location.href, page_title: document.title });
+}
+
 /** Laadt gtag.js één keer, asynchroon en buiten het kritieke renderpad. */
 export function loadAnalytics(gaId: string) {
   if (window.gtag) return;
@@ -53,7 +62,7 @@ export function loadAnalytics(gaId: string) {
   };
   window.gtag = gtag;
   gtag("js", new Date());
-  gtag("config", gaId);
+  gtag("config", gaId, { send_page_view: false }); // staat al in de wachtrij, zie gaPageView
   for (const [name, params] of pending.splice(0)) gtag("event", name, params);
   const script = document.createElement("script");
   script.async = true;

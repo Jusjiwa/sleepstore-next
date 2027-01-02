@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { PUNTEN } from "@/lib/checkout-schema";
+import { PUNTEN } from "@/lib/checkout-regels";
 import { dollars } from "@/lib/money";
 import { LINKS } from "@/lib/view/links";
 import { wasIngelogd } from "../account/sessie";

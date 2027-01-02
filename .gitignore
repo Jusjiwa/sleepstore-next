@@ -67,3 +67,6 @@ skills-lock.json
 # playwright
 /test-results
 /playwright-report
+
+# uitslagen van npm run test:snelheid
+/.snelheid/
