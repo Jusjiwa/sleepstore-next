@@ -4,6 +4,13 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseUsdToCents } from "@/lib/money";
 import type { ServerEnv } from "./env";
 
+/** SleepStore Core hield de bestelling tegen: geen punten genoeg (ssc_points), of een ander verzoek was eerder (ssc_duplicate). */
+export class WooRefused extends Error {
+  constructor(public code: string, public data: Record<string, unknown>) {
+    super(code);
+  }
+}
+
 export interface WooMeta {
   key: string;
   value: unknown;
@@ -38,7 +45,9 @@ export interface WooStockItem {
   price: string;
   stock_status: string;
   stock_quantity: number | null;
+  /** "parent": de voorraad hoort bij het product en geldt voor alle varianten samen. */
   manage_stock: boolean | "parent";
+  backorders_allowed?: boolean;
   purchasable: boolean;
 }
 export interface WooShippingMethod {
@@ -63,6 +72,7 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
 
   async function call<T>(method: string, path: string, body?: unknown, allow404 = false): Promise<T | null> {
     if (!/^https:\/\//.test(env.woo.url) || !env.woo.key || !env.woo.secret) throw new Error("woo_not_configured");
+    if (env.demoMode && method !== "GET") throw new Error("woo_demo"); // de demo schrijft nooit, ook niet met sleutels
     let res: Response;
     try {
       res = await fetchImpl(base + path, {
@@ -76,7 +86,11 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
       throw new Error("woo_network_or_timeout");
     }
     if (allow404 && res.status === 404) return null;
-    if (!res.ok) throw new Error(`woo_http_${res.status}`);
+    if (!res.ok) {
+      const e = (await res.json().catch(() => null)) as { code?: unknown; data?: Record<string, unknown> } | null;
+      if (typeof e?.code === "string" && /^ssc_\w{1,40}$/.test(e.code)) throw new WooRefused(e.code, e.data ?? {});
+      throw new Error(`woo_http_${res.status}`);
+    }
     try {
       return (await res.json()) as T;
     } catch {

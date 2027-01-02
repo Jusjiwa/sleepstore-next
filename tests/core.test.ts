@@ -6,7 +6,7 @@ import { readEnv } from "@/lib/server/env";
 
 vi.mock("server-only", () => ({}));
 
-const env = readEnv({ WOOCOMMERCE_URL: "https://winkel.test", SLEEPSTORE_CORE_SECRET: "x".repeat(40) });
+const env = readEnv({ DEMO_MODE: "false", WOOCOMMERCE_URL: "https://winkel.test", SLEEPSTORE_CORE_SECRET: "x".repeat(40) });
 const answer = (status: number, body: string) => core("GET", "/me", { env, fetchImpl: async () => new Response(body, { status }) }).catch((e: CoreError) => e as CoreError);
 const plugin = "wordpress-plugin/sleepstore-core";
 

@@ -16,7 +16,12 @@ export interface CartLine {
   image: string | null;
   priceCents: number;
   href: string;
+  /** Via een aanbeveling toegevoegd: "cart:101" (plek en product waar hij bij stond). Gaat mee met de bestelling. */
+  reco?: string;
 }
+
+/** Zelfde vorm als SleepStore Core: plek en product id. */
+export const RECO = /^(cart|product|checkout):\d{1,10}$/;
 
 export const lineKey = (l: Pick<CartLine, "productId" | "variationId">) => `${l.productId}:${l.variationId}`;
 const clamp = (qty: number) => Math.max(0, Math.min(MAX_QTY_PER_LINE, Math.trunc(qty)));
@@ -47,7 +52,7 @@ export function parseStoredCart(raw: string | null): CartLine[] {
     for (const d of data.slice(0, MAX_LINES) as Record<string, unknown>[]) {
       if (!d || !isNum(d.productId) || !isNum(d.variationId) || !isNum(d.qty) || !isNum(d.priceCents)) continue;
       if (!isStr(d.name) || !isStr(d.variant) || !isStr(d.href) || !(d.image === null || isStr(d.image, 500))) continue;
-      const line = { productId: d.productId, variationId: d.variationId, qty: clamp(d.qty), name: d.name, variant: d.variant, image: d.image, priceCents: d.priceCents, href: d.href };
+      const line: CartLine = { productId: d.productId, variationId: d.variationId, qty: clamp(d.qty), name: d.name, variant: d.variant, image: d.image, priceCents: d.priceCents, href: d.href, ...(isStr(d.reco) && RECO.test(d.reco) ? { reco: d.reco } : {}) };
       if (line.qty > 0 && !out.some((l) => lineKey(l) === lineKey(line))) out.push(line);
     }
     return out;

@@ -1,6 +1,8 @@
 // Gedeeld contract tussen de afrekenpagina (client) en de API route (server).
 import { z } from "zod";
-import { MAX_LINES, MAX_QTY_PER_LINE } from "./cart";
+import { MAX_LINES, MAX_QTY_PER_LINE, RECO } from "./cart";
+import type { Rates } from "./money";
+import type { Currency } from "./payment";
 import { phoneProblem } from "./phone";
 
 const text = (min: number, max: number, message: string) => z.string().trim().min(min, message).max(max, "Dit is te lang.");
@@ -9,6 +11,8 @@ const lineSchema = z.object({
   /** 0 bij een product zonder varianten. */
   variationId: z.number().int().nonnegative(),
   qty: z.number().int().min(1).max(MAX_QTY_PER_LINE),
+  /** CartLine.reco. Een rare waarde mag een bestelling nooit tegenhouden. */
+  reco: z.string().regex(RECO).optional().catch(undefined),
 });
 
 export const customerSchema = z.object({
@@ -41,6 +45,10 @@ export const checkoutRequestSchema = z.object({
   fulfilment: fulfilmentSchema,
   /** Het totaal (USD centen) dat de klant zag toen hij op bestellen drukte. */
   expectedTotalCents: z.number().int().positive(),
+  /** Spaarpunten voor deze bestelling: 0, of het aantal uit maxPoints. expectedTotalCents is dan al na de korting. */
+  usePoints: z.number().int().min(0).max(1_000_000).default(0),
+  /** Munt waarin de klant wil betalen; het betaalscherm staat dan meteen goed. */
+  currency: z.enum(["SRD", "USD", "EUR"]).optional() satisfies z.ZodType<Currency | undefined>,
   consent: z.enum(["granted", "denied", "unset"]),
   sourceUrl: z.string().max(300).optional(),
   /** Honeypot: moet leeg blijven. */
@@ -66,12 +74,27 @@ export interface OrderSummary {
   paid?: boolean;
 }
 
-export type CheckoutErrorCode = "validation" | "price_changed" | "out_of_stock" | "unavailable" | "rate_limited" | "not_live";
+/** Wat de klant aan spaarpunten kan gebruiken. cost punten zijn value dollar waard. */
+export interface PointsOffer {
+  usable: number;
+  cost: number;
+  value: number;
+}
+/** Hoogste aantal punten bij dit bedrag aan producten (zonder bezorgen). De korting blijft altijd onder dat bedrag. 0: keuze niet tonen. */
+export const maxPoints = (o: PointsOffer, goodsCents: number) =>
+  o.cost > 0 && o.value > 0 ? Math.max(0, Math.min(Math.floor(o.usable / o.cost), Math.floor((goodsCents - 1) / (o.value * 100)))) * o.cost : 0;
+export const pointsDiscountCents = (o: PointsOffer, points: number) => Math.round((points / o.cost) * o.value * 100);
+
+/**
+ * price_changed en points_changed: toon newTotalCents en laat de klant opnieuw op bestellen drukken, nooit vanzelf.
+ * already_placed: met dit checkoutId bestaat al een andere bestelling. Toon de link, en maak een nieuw checkoutId voor een nieuwe bestelling.
+ */
+export type CheckoutErrorCode = "validation" | "price_changed" | "points_changed" | "already_placed" | "out_of_stock" | "unavailable" | "rate_limited" | "not_live";
 
 export type CheckoutResponse =
-  | { ok: true; mode: "demo"; order: OrderSummary }
+  | { ok: true; mode: "demo"; order: OrderSummary; redirect: string }
   | { ok: true; mode: "live"; order: OrderSummary; redirect: string }
-  | { ok: false; code: CheckoutErrorCode; message: string; fields?: Record<string, string>; newTotalCents?: number };
+  | { ok: false; code: CheckoutErrorCode; message: string; fields?: Record<string, string>; newTotalCents?: number; usePoints?: number; redirect?: string };
 
 /** Wat de afrekenpagina vooraf nodig heeft: kan er besteld worden en wat kost bezorgen. */
 export interface CheckoutInfo {
@@ -79,4 +102,8 @@ export interface CheckoutInfo {
   open: boolean;
   /** null: bezorgtarief niet bevestigd, bezorgen dan niet aanbieden. */
   deliveryCents: number | null;
+  /** Koersen voor de weergave. null: geen betrouwbare koers, toon dan alleen dollars. */
+  rates: Rates | null;
+  /** Alleen voor een ingelogde klant met genoeg punten; anders null. */
+  points: PointsOffer | null;
 }

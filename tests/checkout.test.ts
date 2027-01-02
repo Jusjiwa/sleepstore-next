@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import snapshot from "@/data/catalog-snapshot.json";
 import type { Product } from "@/lib/catalog/types";
-import { processCheckout, resolveLine, type Resolved } from "@/lib/server/checkout";
+import { maxPoints, pointsDiscountCents } from "@/lib/checkout-schema";
+import { checkoutInfo, processCheckout, resolveLine, type Resolved } from "@/lib/server/checkout";
 import { readEnv } from "@/lib/server/env";
-import type { WooClient, WooOrder } from "@/lib/server/woo";
+import { WooRefused, type WooClient, type WooOrder } from "@/lib/server/woo";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
 const products = snapshot.products as Product[];
 const jersey = products.find((p) => p.slug === "hoeslaken-jersey-wit")!;
@@ -28,6 +32,10 @@ describe("afrekenen in demo", () => {
       expect(r.order.totalCents).toBe(variation.priceCents * 2);
     }
   });
+  it("gaat door naar het betaalscherm van de demo, met de gekozen munt", async () => {
+    const r = await processCheckout({ ...base, currency: "SRD" }, {}, deps);
+    expect(r.ok && r.redirect).toBe("/bestelling/1?demo=open&munt=SRD");
+  });
   it("weigert een ander bedrag dan de klant zag", async () => {
     const r = await processCheckout({ ...base, expectedTotalCents: 1 }, {}, deps);
     expect(r.ok).toBe(false);
@@ -36,7 +44,7 @@ describe("afrekenen in demo", () => {
   it("telt bezorgkosten op bij bezorgen", async () => {
     const r = await processCheckout({ ...base, fulfilment: { method: "delivery", street: "Kwattaweg 1" } }, {}, deps);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.newTotalCents).toBe(variation.priceCents * 2 + 990);
+    if (!r.ok) expect(r.newTotalCents).toBe(variation.priceCents * 2 + 1000);
   });
   it("weigert producten buiten de winkelstructuur en onbekende varianten", async () => {
     expect(resolveLine(products, { productId: 999999, variationId: 0, qty: 1 })).toBeNull();
@@ -50,11 +58,12 @@ describe("afrekenen in demo", () => {
 
 describe("afrekenen live", () => {
   const secret = "x".repeat(40);
-  const env = readEnv({ DEMO_MODE: "false", LIVE_CHECKOUT_ENABLED: "true", WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: secret, WOO_ORDER_STATUS: "pending" });
+  const env = readEnv({ DEMO_MODE: "false", LIVE_CHECKOUT_ENABLED: "true", WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: secret });
   const total = (variation.priceCents * 2) / 100;
   const order = (extra: Partial<WooOrder> = {}): WooOrder => ({
-    id: 77, number: "77", order_key: "wc_order_test", status: "pending", currency: "USD", total: total.toFixed(2), shipping_total: "0", shipping_tax: "0", date_paid_gmt: null, billing: {}, line_items: [],
-    meta_data: [{ key: "_ssh_expected_total_usd", value: total.toFixed(2) }], ...extra,
+    id: 77, number: "77", order_key: "wc_order_test", status: "pending", currency: "USD", total: total.toFixed(2), shipping_total: "0", shipping_tax: "0", date_paid_gmt: null, billing: {},
+    line_items: [{ product_id: jersey.id, variation_id: variation.id, quantity: 2, name: "x", price: 1, total: total.toFixed(2), total_tax: "0" }],
+    meta_data: [{ key: "_ssh_fulfilment", value: "pickup" }, { key: "_ssh_expected_total_usd", value: total.toFixed(2) }], ...extra,
   });
   /** Winkel met een geheugen: na het aanmaken vindt resolve de order. */
   function shop(o: { create?: () => Promise<WooOrder>; states?: Resolved[]; found?: WooOrder } = {}) {
@@ -131,6 +140,146 @@ describe("afrekenen live", () => {
   it("is dicht zonder SleepStore Core", async () => {
     const r = await processCheckout(base, {}, { ...shop().live, env: { ...env, core: { secret: "" } } });
     expect(!r.ok && r.code).toBe("not_live");
+  });
+});
+
+describe("afrekenen live: punten, voorraad en herhaling", () => {
+  const env = readEnv({ DEMO_MODE: "false", LIVE_CHECKOUT_ENABLED: "true", WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: "x".repeat(40) });
+  const goods = variation.priceCents * 2;
+  const dollars = (cents: number) => (cents / 100).toFixed(2);
+  const offer = { usable: 400, cost: 100, value: 5 };
+  const session = { customerId: 12, sessionVersion: 3 };
+  type Shop = { create?: (p: Payload) => WooOrder; update?: (p: Record<string, unknown>) => void; item?: object; known?: Partial<Resolved>; found?: Partial<WooOrder>; offer?: typeof offer | null };
+  type Payload = { line_items: Record<string, unknown>[]; meta_data: { key: string; value: string }[]; status: string };
+  const stored = (total: number, extra: Partial<WooOrder> = {}): WooOrder => ({
+    id: 77, number: "77", order_key: "wc_order_test", status: "pending", currency: "USD", total: dollars(total), shipping_total: "0", shipping_tax: "0", date_paid_gmt: null, billing: {},
+    line_items: [{ product_id: jersey.id, variation_id: variation.id, quantity: 2, name: "x", price: 1, total: dollars(total), total_tax: "0" }],
+    meta_data: [{ key: "_ssh_fulfilment", value: "pickup" }, { key: "_ssh_expected_total_usd", value: dollars(total) }], ...extra,
+  });
+  function shop(o: Shop = {}) {
+    const created: Payload[] = [];
+    const updated: Record<string, unknown>[] = [];
+    const logs: unknown[] = [];
+    const woo = {
+      getStockItem: async () => ({ price: dollars(variation.priceCents), stock_status: "instock", stock_quantity: 9, manage_stock: true, purchasable: true, ...o.item }),
+      createOrder: async (p: Payload) => { created.push(p); return o.create ? o.create(p) : stored(Number(p.meta_data.find((m) => m.key === "_ssh_expected_total_usd")!.value) * 100); },
+      getOrder: async () => stored(goods, o.found),
+      updateOrder: async (_: number, p: Record<string, unknown>) => { o.update?.(p); updated.push(p); return stored(goods); },
+    } as unknown as WooClient;
+    const live = { ...deps, env, woo, wait: async () => {}, resolve: async () => ({ orderId: null, busy: false, customerId: 12, ...o.known }), points: async () => (o.offer === undefined ? offer : o.offer), log: (...a: unknown[]) => void logs.push(a) };
+    return { created, updated, logs, live };
+  }
+  const withPoints = (usePoints: number, discount: number) => ({ ...base, usePoints, expectedTotalCents: goods - discount });
+  const meta = (p: Payload, key: string) => p.meta_data.find((m) => m.key === key)?.value;
+
+  it("zet hem pas op wacht op betaling na controle van het totaal, zonder zelf een koers mee te sturen", async () => {
+    const { created, updated, live } = shop();
+    const r = await processCheckout({ ...base, currency: "EUR" }, {}, live);
+    expect(created[0].status).toBe("pending");
+    expect(updated).toEqual([{ status: "on-hold" }]);
+    expect(meta(created[0], "_ssh_rate_srd")).toBeUndefined();
+    expect(meta(created[0], "_ssc_points_use")).toBeUndefined();
+    expect(r.ok && r.redirect).toBe("/bestelling/77?key=wc_order_test&munt=EUR");
+  });
+  it("een mislukte statuswissel kost de klant zijn bestelling niet", async () => {
+    let tries = 0;
+    const { live, logs } = shop({ update: () => { tries++; throw new Error("woo_http_500"); } });
+    expect((await processCheckout(base, {}, live)).ok).toBe(true);
+    expect(tries).toBe(2);
+    expect(JSON.stringify(logs)).not.toMatch(/Klant|8123456|example/);
+  });
+  it("annuleert als WooCommerce een ander totaal rekent", async () => {
+    const { updated, live } = shop({ create: () => stored(goods + 1) });
+    expect((await processCheckout(base, {}, live)).ok).toBe(false);
+    expect(updated).toMatchObject([{ status: "cancelled" }]);
+  });
+  it("gebruikt punten en stuurt het aantal als tekst", async () => {
+    const { created, live } = shop();
+    expect((await processCheckout(withPoints(200, 1000), { session }, live)).ok).toBe(true);
+    expect(meta(created[0], "_ssc_points_use")).toBe("200");
+    expect(meta(created[0], "_ssh_expected_total_usd")).toBe(dollars(goods - 1000));
+    expect(created[0]).not.toHaveProperty("coupon_lines");
+  });
+  it.each([
+    ["te veel voor deze bestelling", 100_000, offer, true],
+    ["geen veelvoud", 150, offer, true],
+    ["saldo intussen weg", 100, { ...offer, usable: 0 }, true],
+    ["sparen staat uit", 100, null, true],
+    ["niet ingelogd", 100, offer, false],
+  ])("punten, %s: niets besteld en het juiste nieuwe bedrag", async (_, n, o, loggedIn) => {
+    const { created, live } = shop({ offer: o, known: { customerId: loggedIn ? 12 : null } });
+    const r = await processCheckout(withPoints(n, 500), { session: loggedIn ? session : null }, live);
+    const max = loggedIn && o ? maxPoints(o, goods) : 0;
+    expect(r).toMatchObject({ ok: false, code: "points_changed", usePoints: max, newTotalCents: goods - max * 5 });
+    expect(created).toHaveLength(0);
+  });
+  it.each([
+    ["ssc_points", { usable: 100 }, 100], ["ssc_points", { usable: 0 }, 0], ["ssc_points_max", { max: 100 }, 100], ["ssc_points", {}, 0], ["ssc_off", {}, 0],
+  ])("Core weigert met %s %j: nieuw bedrag tonen, nooit vanzelf opnieuw", async (code, data, max) => {
+    const { created, live } = shop({ create: () => { throw new WooRefused(code, data); } });
+    const r = await processCheckout(withPoints(200, 1000), { session }, live);
+    expect(r).toMatchObject({ ok: false, code: "points_changed", usePoints: max, newTotalCents: goods - max * 5 });
+    expect(created).toHaveLength(1);
+  });
+  it("een gelijktijdig verzoek was eerder (ssc_duplicate): toont die ene bestelling", async () => {
+    const states: Resolved[] = [{ orderId: null, busy: false, customerId: null }, { orderId: null, busy: true, customerId: null }, { orderId: 77, busy: false, customerId: null }];
+    const { created, live } = shop({ create: () => { throw new WooRefused("ssc_duplicate", {}); } });
+    const r = await processCheckout(base, {}, { ...live, resolve: async () => (states.length > 1 ? states.shift()! : states[0]) });
+    expect(r.ok && r.redirect).toBe("/bestelling/77?key=wc_order_test");
+    expect(created).toHaveLength(1);
+  });
+  it("Core is even druk: er is niets besteld", async () => {
+    const r = await processCheckout(withPoints(200, 1000), { session }, shop({ create: () => { throw new WooRefused("ssc_busy", {}); } }).live);
+    expect(!r.ok && r.message).toContain("Er is niets besteld");
+  });
+  it("stuurt de aanbeveling per regel mee en laat een rare waarde weg", async () => {
+    const { created, live } = shop();
+    await processCheckout({ ...base, lines: [{ ...base.lines[0], reco: "cart:101" }] }, {}, live);
+    await processCheckout({ ...base, lines: [{ ...base.lines[0], reco: "<b>" }] }, {}, live);
+    expect(created[0].line_items[0].meta_data).toEqual([{ key: "_ssc_reco", value: "cart:101" }]);
+    expect(created[1].line_items[0]).not.toHaveProperty("meta_data");
+  });
+  it("telt varianten samen als de voorraad bij het product hoort, en laat nabestellen toe", async () => {
+    const other = jersey.variations.find((v) => v.id !== variation.id)!;
+    const two = { ...base, lines: [base.lines[0], { productId: jersey.id, variationId: other.id, qty: 2 }], expectedTotalCents: goods * 2 };
+    const code = async (item: object) => { const r = await processCheckout(two, {}, shop({ item }).live); return r.ok ? "ok" : r.code; };
+    expect(await code({ manage_stock: "parent", stock_quantity: 3 })).toBe("out_of_stock");
+    expect(await code({ manage_stock: "parent", stock_quantity: 4 })).toBe("ok");
+    expect(await code({ manage_stock: true, stock_quantity: 3 })).toBe("ok");
+    expect(await code({ manage_stock: "parent", stock_quantity: 0, backorders_allowed: true })).toBe("ok");
+  });
+  it("zelfde poging met een andere mand: wijst naar de bestelling die er al is", async () => {
+    const { created, updated, live } = shop({ known: { orderId: 77 } });
+    const change = { ...base, lines: [{ ...base.lines[0], qty: 1 }], expectedTotalCents: variation.priceCents };
+    expect(await processCheckout(change, {}, live)).toMatchObject({ ok: false, code: "already_placed", redirect: "/bestelling/77?key=wc_order_test" });
+    expect(created).toHaveLength(0);
+    expect(updated).toHaveLength(0);
+    const gone = shop({ known: { orderId: 77 }, found: { status: "cancelled" } }).live;
+    expect(await processCheckout(base, {}, gone)).toMatchObject({ ok: false, code: "already_placed" });
+  });
+  it("klikgegevens en internetadres alleen met toestemming, en alleen in de juiste vorm", async () => {
+    const ctx = { ip: "1.2.3.4", userAgent: "ua", fbp: "fb.1.1767225600000.123", fbc: "<script>" };
+    const { created, live } = shop();
+    await processCheckout({ ...base, sourceUrl: "https://kwaad.test/x" }, ctx, live);
+    await processCheckout({ ...base, consent: "granted", sourceUrl: "https://sleepstore.sr/dekbed?utm_source=x" }, ctx, live);
+    for (const key of ["_ssh_fbp", "_ssh_fbc", "_ssh_client_ip", "_ssh_user_agent"]) expect(meta(created[0], key)).toBeUndefined();
+    expect(meta(created[0], "_wc_order_attribution_session_entry")).toBe("https://sleepstore.sr");
+    expect([meta(created[1], "_ssh_fbp"), meta(created[1], "_ssh_fbc"), meta(created[1], "_wc_order_attribution_session_entry")]).toEqual([ctx.fbp, undefined, "https://sleepstore.sr/dekbed?utm_source=x"]);
+  });
+  it("afrekenpagina: koersen en punten alleen als ze er echt zijn", async () => {
+    const info = (o: object) => checkoutInfo({ ...shop().live, delivery: async () => 1000, rates: async () => null, session: async () => null, ...o });
+    expect(await info({})).toEqual({ demo: false, open: true, deliveryCents: 1000, rates: null, points: null });
+    expect((await info({ session: async () => session })).points).toEqual(offer);
+    expect((await info({ session: async () => session, points: async () => ({ ...offer, usable: 50 }) })).points).toBeNull();
+  });
+});
+
+describe("punten berekenen", () => {
+  it("blijft altijd onder het bedrag van de producten", () => {
+    const o = { usable: 1000, cost: 100, value: 5 };
+    expect([500, 501, 1000, 1001, 999_999].map((c) => maxPoints(o, c))).toEqual([0, 100, 100, 200, 1000]);
+    expect(maxPoints({ ...o, usable: 99 }, 10_000)).toBe(0);
+    expect(pointsDiscountCents(o, 300)).toBe(1500);
   });
 });
 

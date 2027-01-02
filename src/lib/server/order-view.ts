@@ -1,10 +1,8 @@
-// Betaalpagina: veilige ordersamenvatting zonder naam, e-mail, telefoon of adres.
-import { timingSafeEqual } from "node:crypto";
-import { SITE } from "@/config/site";
+// Samenvatting voor het antwoord direct na het bestellen, zonder naam, e-mail, telefoon of adres.
 import type { OrderSummary } from "@/lib/checkout-schema";
 import { RATES, allCurrencies, parseRates, parseUsdToCents } from "@/lib/money";
-import { getEnv, wooConfigured, type ServerEnv } from "./env";
-import { createWooClient, getMeta, type WooClient, type WooOrder } from "./woo";
+import { getPaymentView } from "./payment";
+import { getMeta, type WooOrder } from "./woo";
 
 const toCents = (...values: (string | undefined)[]) => Math.round(values.reduce((s, v) => s + (Number(v) || 0), 0) * 100);
 
@@ -26,23 +24,22 @@ export function summaryFromWooOrder(order: WooOrder): OrderSummary | null {
   };
 }
 
-function keysMatch(a: string, b: string) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-
-/** Voor /bestelling/[id]?key=... Null in demo, bij een verkeerde sleutel, een order van elders of een fout. */
-export async function getOrderSummary(id: string, key: string, deps: { env?: ServerEnv; woo?: WooClient } = {}): Promise<OrderSummary | null> {
-  const env = deps.env ?? getEnv();
-  if (env.demoMode || !/^\d{1,12}$/.test(id) || !/^wc_order_[A-Za-z0-9]{4,40}$/.test(key)) return null;
-  if (!deps.woo && !wooConfigured(env)) return null;
-  try {
-    const order = await (deps.woo ?? createWooClient(env)).getOrder(Number(id));
-    if (!order || !keysMatch(order.order_key ?? "", key) || getMeta(order, "_ssh_source") !== SITE.orderSource) return null;
-    if (["cancelled", "failed", "refunded", "trash"].includes(order.status)) return null;
-    return summaryFromWooOrder(order);
-  } catch {
-    return null;
-  }
+/**
+ * VERVALLEN, alleen nog voor de oude pagina /bestelling/[id]. Gebruik getPaymentPage uit payment.ts: die kent alle toestanden.
+ * Null bij alles wat het oude scherm niet kan tonen, zodat het nooit bankgegevens laat zien bij een bestelling die niet betaald mag worden.
+ */
+export async function getOrderSummary(id: string, key: string): Promise<OrderSummary | null> {
+  const v = await getPaymentView({ order: Number(id), key }).catch(() => null);
+  if (!v || (v.state !== "open" && v.state !== "paid") || v.amounts.srd === null || v.amounts.eur === null) return null;
+  return {
+    mode: v.mode,
+    orderNumber: v.mode === "demo" ? null : v.number,
+    lines: v.lines.map((l) => ({ name: l.name, qty: l.qty, lineTotalCents: l.totalCents })),
+    fulfilment: v.fulfilment,
+    shippingCents: v.shippingCents,
+    totalCents: v.amounts.usdCents,
+    srd: v.amounts.srd,
+    eur: v.amounts.eur,
+    paid: v.state === "paid",
+  };
 }

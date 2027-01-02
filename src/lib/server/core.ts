@@ -3,13 +3,11 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import type { CoreMethod, CorePath } from "./core-routes";
-import { getEnv, type ServerEnv } from "./env";
+import { CoreError } from "./core-error";
+import { demoCore } from "./demo-core";
+import { getEnv, wooConfigured, type ServerEnv } from "./env";
 
-export class CoreError extends Error {
-  constructor(public code: string, message: string, public status: number, public data: Record<string, unknown> = {}) {
-    super(message);
-  }
-}
+export { CoreError };
 
 export interface CoreSession {
   customerId: number;
@@ -20,6 +18,9 @@ export function signCore(secret: string, ts: string, method: string, pathWithQue
   return createHmac("sha256", secret).update(`${ts}\n${method}\n${pathWithQuery}\n${body}`).digest("hex");
 }
 
+/** Openbare gegevens zonder klant. Alleen dit mag de demo echt ophalen; al het andere beantwoordt demo-core.ts. */
+const PUBLIC_READS = ["/rates", "/reviews", "/stock"];
+
 /** Query alleen met cijfers en simpele waarden; gesorteerd zoals de plugin het controleert. */
 const queryString = (q: Record<string, string | number>) =>
   Object.keys(q)
@@ -27,8 +28,11 @@ const queryString = (q: Record<string, string | number>) =>
     .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(q[k]))}`)
     .join("&");
 
-export async function core<T, M extends CoreMethod = CoreMethod>(method: M, path: CorePath<M>, opts: { query?: Record<string, string | number>; body?: unknown; env?: ServerEnv; fetchImpl?: typeof fetch } = {}): Promise<T> {
+export async function core<T, M extends CoreMethod = CoreMethod>(method: M, path: CorePath<M>, opts: { query?: Record<string, string | number>; body?: unknown; env?: ServerEnv; fetchImpl?: typeof fetch; timeoutMs?: number } = {}): Promise<T> {
   const env = opts.env ?? getEnv();
+  // Het enige slot tussen de demo en een winkel, ook als er per ongeluk sleutels zijn ingevuld.
+  const shopRead = method === "GET" && PUBLIC_READS.includes(path) && wooConfigured(env) && env.core.secret.length >= 32;
+  if (env.demoMode && !shopRead) return demoCore(method, path, opts) as T;
   const qs = opts.query ? queryString(opts.query) : "";
   const route = `/sleepstore/v1${path}${qs ? `?${qs}` : ""}`;
   const body = opts.body === undefined ? "" : JSON.stringify(opts.body);
@@ -46,7 +50,7 @@ export async function core<T, M extends CoreMethod = CoreMethod>(method: M, path
       },
       body: body || undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
     });
   } catch {
     throw unavailable();

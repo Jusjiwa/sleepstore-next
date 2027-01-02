@@ -2,7 +2,7 @@
 // kijkt of de plugin in deze repo ze heeft, en scripts/core-check.mts of de plugin op de winkel ze al heeft.
 // :id is een nummer.
 
-/** Zonder deze routes werkt inloggen, Mijn account of bestellen niet. */
+/** Zonder deze routes werkt inloggen, Mijn account, bestellen of betalen niet. */
 export const CORE_ROUTES = [
   "POST /auth/login",
   "POST /auth/reset",
@@ -24,6 +24,10 @@ export const CORE_ROUTES = [
   "POST /me/email/start",
   "POST /me/email/confirm",
   "POST /checkout/resolve",
+  "POST /payment/view",
+  "POST /payment/proof",
+  "POST /payment/proof/remove",
+  "GET /me/proofs/:id",
 ] as const;
 
 /** Van modules met een eigen schakelaar: staat de module uit, dan laat de site dat onderdeel weg. */
@@ -35,6 +39,8 @@ export const MODULE_ROUTES = [
   "POST /search-log",
   "GET /me/points",
   "POST /me/points/redeem",
+  "POST /payment/restore",
+  "POST /reco-log",
 ] as const;
 
 type Fill<P extends string> = P extends `${infer A}:id${infer B}` ? `${A}${number}${B}` : P;
