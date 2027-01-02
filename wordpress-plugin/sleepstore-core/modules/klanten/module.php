@@ -406,6 +406,15 @@ final class SSC_Help {
         return $o;
     }
 
+    /**
+     * Vinkje "Stuur mij aanbiedingen per e-mail" bij het afrekenen. Op de bestelling blijft het altijd staan; bij een ingelogde klant
+     * geldt het ook voor het account, als het om hetzelfde mailadres gaat. Niet aangevinkt trekt niets in: dat kan in Mijn account.
+     */
+    public static function offers($o, $req, $creating): void {
+        if (!$creating || $o->get_meta('_ssc_offers') !== 'yes' || !$o->get_meta('_ssh_source') || !($u = get_userdata($o->get_customer_id()))) return;
+        if (strtolower($u->user_email) === strtolower($o->get_billing_email())) SSC_Login::consent($u->ID, ['mailMarketing' => true]);
+    }
+
     /** Aan het eind van het verzoek, vóór de punten (5): de kassa vult de bestelling in stappen. */
     public static function flush_shop(): void {
         $ids = array_keys(self::$bought);
@@ -423,6 +432,7 @@ final class SSC_Help {
         foreach (['woocommerce_new_order', 'woocommerce_update_order'] as $h) add_action($h, function ($id) { self::$bought[(int) $id] = true; });
         add_action('shutdown', [self::class, 'flush_shop'], 4);
         add_filter('woocommerce_rest_pre_insert_shop_order_object', [self::class, 'keep_owner'], 10, 3);
+        add_action('woocommerce_rest_insert_shop_order_object', [self::class, 'offers'], 10, 3);
         SSC_Module::section('klanten', '', [self::class, 'page']);
         SSC_Module::todo(function () {
             global $wpdb;

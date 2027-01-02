@@ -2,6 +2,7 @@
 T::same('zonder sleutels uit', 'off', SSC_Meta::mode());
 define('SLEEPSTORE_META_DATASET_ID', '123456'); define('SLEEPSTORE_META_TOKEN', 'geheim-proef-token');
 T::same('testkopie zonder testcode blijft uit', 'off', SSC_Meta::mode());
+add_filter('ssc_is_live', '__return_true'); T::same('echte winkel met sleutels', 'live', SSC_Meta::mode()); remove_filter('ssc_is_live', '__return_true');
 define('SLEEPSTORE_META_TEST_CODE', 'TEST1');
 T::same('met testcode', 'test', SSC_Meta::mode());
 

@@ -280,6 +280,8 @@ final class SSC_Points {
 
     /** Winkelcodes werken alleen in de winkel: niet in een winkelmand en niet op een bestelling van de site. */
     public static function shop_only($valid, $coupon, $discounts) {
+        // De naam 'spaarpunten' is van ons. Een gewone coupon met die naam zou korting geven zonder dat er punten af gaan.
+        if ($coupon->get_id() && $coupon->get_code() === self::ONLINE) return false;
         if (!$valid || !$coupon->get_meta('_ssc_points')) return $valid;
         $on = $discounts->get_object();
         if ($on instanceof WC_Cart || ($on instanceof WC_Order && $on->get_meta('_ssh_source'))) return false;

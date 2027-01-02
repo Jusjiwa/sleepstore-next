@@ -320,4 +320,7 @@ T::same('andere klant kiezen mag', $b, $r->get_data()['customer_id']);
 $own = $wc('POST', '/orders', ['status' => 'checkout-draft', 'created_via' => 'sleepstore-pos', 'customer_id' => $b, 'line_items' => $line(), 'meta_data' => $tx])->get_data()['id'];
 T::same('eigen bon van de kassa: klant eraf mag', 0, $wc('PUT', "/orders/$own", ['status' => 'completed', 'customer_id' => 0])->get_data()['customer_id']);
 T::same('spaarpunten op een bestelling zonder punten', 400, $wc('PUT', "/orders/$own", ['coupon_lines' => [['code' => 'spaarpunten']]])->get_status());
+$fake = new WC_Coupon(); $fake->set_code('spaarpunten'); $fake->set_amount(5); $fake->save();
+T::same('gewone coupon met onze naam werkt niet', 400, $wc('POST', '/orders', ['line_items' => $line(), 'coupon_lines' => [['code' => 'spaarpunten']]])->get_status());
+$fake->delete(true);
 wp_set_current_user(0);

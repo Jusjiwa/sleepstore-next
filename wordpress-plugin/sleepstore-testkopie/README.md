@@ -23,6 +23,13 @@ define('SLEEPSTORE_CORE_SECRET', '');       // minstens 32 tekens, anders dan op
 5. Open nu pas de kopie. In het beheer staat een rode balk "TESTKOPIE".
 6. SleepStore Core installeren. Daarna WooCommerce, SleepStore: alleen de **proefronde** van de nummerlijst.
 
+Klik op de kopie nooit op "Dit is de echte winkel" (tab Instellingen van SleepStore). Zonder die klik stuurt Core zelf ook niets naar klanten.
+
+## Wat op de kopie niet te testen is
+
+Het slot houdt ook deze verzoeken aan Meta tegen: een foto of pdf uit WhatsApp ophalen, een pdf klaarzetten om te versturen, en antwoorden aan nummers
+die niet in `SLEEPSTORE_WA_ONLY` staan. Betaalbewijs via WhatsApp en de factuur of kassabon via WhatsApp test je dus lokaal, met nepverzending.
+
 ## Nooit
 
 * **Nooit Push** in Cloudways van de kopie naar de echte winkel: dat overschrijft nieuwe bestellingen.
