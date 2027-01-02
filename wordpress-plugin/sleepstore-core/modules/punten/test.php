@@ -304,7 +304,7 @@ foreach (['korting blijft' => true, 'korting eraf' => false] as $what => $stay) 
     $o = $wc('POST', '/orders', ['status' => 'on-hold', 'customer_id' => $u, 'payment_method' => 'bacs', 'line_items' => $line(2), 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssh_checkout_id', 'value' => wp_generate_uuid4()], ['key' => '_ssc_points_use', 'value' => '300']]])->get_data();
     $id = $o['id'];
     T::same("$what: besteld", [81.0, 200, $start], [(float) $o['total'], $sum($u), $stock()]);
-    T::same("$what: kassa ziet de punten", ['proof' => null, 'points' => ['used' => 300, 'discount' => 15.0]], apply_filters('ssc_kassa_view', ['proof' => null], wc_get_order($id)));
+    T::same("$what: kassa ziet de punten", ['used' => 300, 'discount' => 15.0], $wc('GET', "/orders/$id")->get_data()['sleepstore']['points']);
     $wc('PUT', "/orders/$id", ['status' => 'pending']);
     T::same("$what: even op wachten op betaling", [200, $start], [$sum($u), $stock()]);
     $tx = [['key' => '_sspos_transaction_id', 'value' => wp_generate_uuid4()]];

@@ -239,6 +239,4 @@ De bestelling blijft een bestelling van de site (`_ssh_source`), ook als de kass
 
 `spaarpunten` is geen gewone code. Op een bestelling zonder gebruikte punten geeft hij 400, en in `wc/v3/coupons` staat hij niet.
 
-Betalen aan de kassa terwijl de bestelling bijna vervalt, en zien of er al een betaalbewijs is: de route `hold` en het veld `sleepstore` op de bestelling.
-Die worden apart gebouwd, in `modules/kassa`. Roep `hold` aan bij "Op de bon zetten" en nog eens vlak voor het betalen. Ligt er een bewijs dat niet is
-afgekeurd, vraag de medewerker dan eerst de bank te laten nakijken: de klant heeft misschien al betaald.
+Niet laten vervallen terwijl de klant betaalt, en zien of er al een betaalbewijs is: `hold` en het veld `sleepstore`, zie `kassa-bestellingen.md`.
