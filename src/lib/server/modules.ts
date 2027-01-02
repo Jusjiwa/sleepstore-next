@@ -6,6 +6,7 @@ import { cacheLife } from "next/cache";
 import { z } from "zod";
 import { parseRates, type Rates } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
+import { nietBewaren } from "./bewaren";
 import { core, type CoreSession } from "./core";
 import type { CorePath } from "./core-routes";
 
@@ -33,30 +34,47 @@ export const stockSchema = z.object({ products: z.array(stockRow.extend({ variat
 
 async function read<T>(path: CorePath<"GET">, parse: (d: unknown) => T | null | undefined): Promise<T> {
   const v = parse(await core<unknown>("GET", path));
-  // Een fout gooien houdt een mislukt antwoord uit de cache.
+  // Een fout gooien houdt een mislukt antwoord uit de cache, zie bewaren.ts.
   if (!v) throw new Error(`Onverwacht antwoord op ${path}`);
   return v;
 }
 
-
-async function cachedRates() {
+async function cachedRates(): Promise<Rates | null> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 86_400 });
-  return read("/rates", ratesFrom);
+  try {
+    const v = await read("/rates", ratesFrom);
+    cacheLife({ stale: 300, revalidate: 300, expire: 86_400 });
+    return v;
+  } catch (e) {
+    return nietBewaren(e);
+  }
 }
 async function cachedReviews() {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  return read("/reviews", (d) => reviewsSchema.safeParse(d).data);
+  try {
+    const v = await read("/reviews", (d) => reviewsSchema.safeParse(d).data);
+    cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
+    return v;
+  } catch (e) {
+    return nietBewaren(e);
+  }
 }
 async function cachedStock() {
   "use cache";
-  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
-  return read("/stock", (d) => stockSchema.safeParse(d).data);
+  try {
+    const v = await read("/stock", (d) => stockSchema.safeParse(d).data);
+    cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+    return v;
+  } catch (e) {
+    return nietBewaren(e);
+  }
 }
 export const getShopRates = () => cachedRates().catch(() => null);
 export const getReviews = () => cachedReviews().catch(() => null);
 export const getStock = () => cachedStock().catch(() => null);
+
+/** De koers van dit moment, zonder cache. Voor het plaatsen van een bestelling: null is dan geen bestelling. */
+export const getRatesNow = () => read("/rates", ratesFrom).catch(() => null);
 
 export const stockAlertSchema = z.object({
   productId: z.number().int().positive(),

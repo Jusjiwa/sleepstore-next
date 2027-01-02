@@ -1,6 +1,7 @@
 // Koppelt de vaste winkelstructuur (config/structure.ts) aan de productgegevens uit WooCommerce.
 import "server-only";
 import { CATEGORIES, FAMILIES, getCategory, type Category, type Family, type Member } from "@/config/structure";
+import { koersVoorWeergave } from "@/lib/server/winkelbedragen";
 import { getCatalog } from "./source";
 import type { Product } from "./types";
 import { bouwWinkel, type WinkelProduct } from "./winkel";
@@ -40,8 +41,14 @@ function view(family: Family, byId: Map<number, Product>): FamilyView | null {
   };
 }
 
+/** Producten, met de koers van de winkel klaargezet voor elke prijs die hierna op de pagina komt. */
+async function metKoers(): Promise<Product[]> {
+  const [producten] = await Promise.all([getCatalog(), koersVoorWeergave()]);
+  return producten;
+}
+
 async function index() {
-  const products = await getCatalog();
+  const products = await metKoers();
   return new Map(products.map((p) => [p.id, p]));
 }
 
@@ -98,5 +105,5 @@ export { CATEGORIES };
  * een preview, zodat de eigenaar het ontwerp ziet, en nooit op de echte winkel (VERCEL_ENV production).
  */
 export async function winkel(): Promise<WinkelProduct[]> {
-  return bouwWinkel(await getCatalog(), { ontwerp: process.env.VERCEL_ENV !== "production" });
+  return bouwWinkel(await metKoers(), { ontwerp: process.env.VERCEL_ENV !== "production" });
 }

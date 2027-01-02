@@ -61,6 +61,11 @@ export interface WooShippingMethod {
   totalCents: number | null;
 }
 
+/** Ruim: bij drukte is WooCommerce hier traag, en afkappen laat een bestelling half achter. Past in maxDuration van /api/checkout. */
+const CREATE_TIMEOUT_MS = 25_000;
+/** Deze stap verstuurt ook de mails. */
+const UPDATE_TIMEOUT_MS = 20_000;
+
 export const getMeta = (order: { meta_data?: WooMeta[] }, key: string): string | undefined => {
   const m = order.meta_data?.find((x) => x.key === key);
   return m == null || m.value == null ? undefined : String(m.value);
@@ -70,7 +75,7 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
   const base = `${env.woo.url}/wp-json/wc/v3`;
   const auth = `Basic ${Buffer.from(`${env.woo.key}:${env.woo.secret}`).toString("base64")}`;
 
-  async function call<T>(method: string, path: string, body?: unknown, allow404 = false): Promise<T | null> {
+  async function call<T>(method: string, path: string, body?: unknown, allow404 = false, timeoutMs = 8000): Promise<T | null> {
     if (!/^https:\/\//.test(env.woo.url) || !env.woo.key || !env.woo.secret) throw new Error("woo_not_configured");
     if (env.demoMode && method !== "GET") throw new Error("woo_demo"); // de demo schrijft nooit, ook niet met sleutels
     let res: Response;
@@ -79,7 +84,7 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
         method,
         headers: { Authorization: auth, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
     } catch {
@@ -165,8 +170,8 @@ export function createWooClient(env: ServerEnv, fetchImpl: typeof fetch = fetch)
       }
       return all;
     },
-    createOrder: (payload: Record<string, unknown>) => call<WooOrder>("POST", "/orders", payload) as Promise<WooOrder>,
-    updateOrder: (id: number, patch: Record<string, unknown>) => call<WooOrder>("PUT", `/orders/${id}`, patch) as Promise<WooOrder>,
+    createOrder: (payload: Record<string, unknown>) => call<WooOrder>("POST", "/orders", payload, false, CREATE_TIMEOUT_MS) as Promise<WooOrder>,
+    updateOrder: (id: number, patch: Record<string, unknown>) => call<WooOrder>("PUT", `/orders/${id}`, patch, false, UPDATE_TIMEOUT_MS) as Promise<WooOrder>,
     getOrder: (id: number) => call<WooOrder>("GET", `/orders/${id}`, undefined, true),
   };
 }

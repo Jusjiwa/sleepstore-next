@@ -51,6 +51,10 @@ export const checkoutRequestSchema = z.object({
   currency: z.enum(["SRD", "USD", "EUR"]).optional() satisfies z.ZodType<Currency | undefined>,
   consent: z.enum(["granted", "denied", "unset"]),
   sourceUrl: z.string().max(300).optional(),
+  /** true: de klant vinkte "Stuur mij aanbiedingen per e-mail" zelf aan. Nooit vooraf aangevinkt. */
+  offers: z.boolean().optional(),
+  /** CheckoutInfo.startToken, ongewijzigd terug. Zo weet de server zelf hoe lang het formulier open stond. */
+  startToken: z.string().max(200).optional(),
   /** Honeypot: moet leeg blijven. */
   website: z.string().max(0).optional(),
   /** Tijd (ms) sinds het formulier zichtbaar werd; botdetectie. */
@@ -99,11 +103,14 @@ export type CheckoutResponse =
 /** Wat de afrekenpagina vooraf nodig heeft: kan er besteld worden en wat kost bezorgen. */
 export interface CheckoutInfo {
   demo: boolean;
+  /** false: bestellen kan nu niet. Ook als de winkel geen koers geeft of het betaalscherm daar uit staat. */
   open: boolean;
   /** null: bezorgtarief niet bevestigd, bezorgen dan niet aanbieden. */
   deliveryCents: number | null;
-  /** Koersen voor de weergave. null: geen betrouwbare koers, toon dan alleen dollars. */
+  /** Koersen voor de weergave. null: geen betrouwbare koers, toon dan alleen dollars; open is dan false. */
   rates: Rates | null;
   /** Alleen voor een ingelogde klant met genoeg punten; anders null. */
   points: PointsOffer | null;
+  /** Stuur dit mee als startToken bij het bestellen. */
+  startToken?: string;
 }

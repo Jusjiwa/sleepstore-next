@@ -30,7 +30,14 @@ export const CORE_ROUTES = [
   "GET /me/proofs/:id",
 ] as const;
 
-/** Van modules met een eigen schakelaar: staat de module uit, dan laat de site dat onderdeel weg. */
+/**
+ * Zonder deze routes neemt de site geen bestellingen aan: geen koers, of een betaalscherm dat niets kan tonen. Ze horen bij de
+ * modules Koersen en Betaalbewijs, die een medewerker in WordPress uit kan zetten. De module die de voorraad pas na betaling
+ * afboekt heeft geen route en is zo niet te controleren.
+ */
+export const NODIG_VOOR_BESTELLEN = ["POST /checkout/resolve", "GET /rates", "POST /payment/view", "POST /payment/proof"] as const;
+
+/** Van modules met een eigen schakelaar: staat de module uit, dan laat de site dat onderdeel weg. Behalve /rates: zie hierboven. */
 export const MODULE_ROUTES = [
   "GET /rates",
   "GET /reviews",

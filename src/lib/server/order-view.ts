@@ -1,15 +1,18 @@
 // Samenvatting voor het antwoord direct na het bestellen, zonder naam, e-mail, telefoon of adres.
 import type { OrderSummary } from "@/lib/checkout-schema";
-import { RATES, allCurrencies, parseRates, parseUsdToCents } from "@/lib/money";
+import { allCurrencies, parseRates, parseUsdToCents, type Rates } from "@/lib/money";
 import { getPaymentView } from "./payment";
 import { getMeta, type WooOrder } from "./woo";
 
 const toCents = (...values: (string | undefined)[]) => Math.round(values.reduce((s, v) => s + (Number(v) || 0), 0) * 100);
 
-export function summaryFromWooOrder(order: WooOrder): OrderSummary | null {
+/** rates: de koers van nu, voor een bestelling waar Core er geen bij vastlegde. Zonder koers null: nooit stil de ingebouwde koers. */
+export function summaryFromWooOrder(order: WooOrder, rates: Rates | null = null): OrderSummary | null {
   const totalCents = parseUsdToCents(order.total);
   if (totalCents === null || order.currency !== "USD") return null;
-  const { srd, eur } = allCurrencies(totalCents, parseRates(getMeta(order, "_ssh_rate_srd"), getMeta(order, "_ssh_rate_eur")) ?? RATES);
+  const koers = parseRates(getMeta(order, "_ssh_rate_srd"), getMeta(order, "_ssh_rate_eur")) ?? rates;
+  if (!koers) return null;
+  const { srd, eur } = allCurrencies(totalCents, koers);
   return {
     mode: "live",
     orderNumber: String(order.number || order.id),

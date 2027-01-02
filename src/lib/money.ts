@@ -7,15 +7,15 @@
 export type Rates = { srdPerUsd: number; eurPerUsd: number };
 
 /**
- * Ingebouwde koersen. De echte koersen komen uit de winkel (WooCommerce → Valuta Converter, via de plugin SleepStore
- * Leads; zie lib/server/sales-mode.ts). Deze gelden zonder koppeling (demo, lokaal, tests) en als terugval voor de
- * weergave. Niet de oudere plugin fallbacks 38,05 / 0,85. EUR is 0,92 sinds 21 november 2026 (eigenaar); daarvoor 0,89.
+ * Ingebouwde koersen. De echte koersen komen uit de winkel (module Koersen van SleepStore Core, zie
+ * lib/server/winkelbedragen.ts). Deze gelden in de demo, op een preview en in tests, en in de winkel alleen voor de weergave zolang
+ * er nog nooit een koers binnenkwam. Een bestelling rekent er nooit mee. Niet de oudere plugin fallbacks 38,05 / 0,85. EUR is 0,92 sinds 21 november 2026 (eigenaar); daarvoor 0,89.
  */
 export const RATES: Rates = { srdPerUsd: 39, eurPerUsd: 0.92 };
 
 // ponytail: één set koersen per proces in plaats van een React context, zodat de tientallen plekken die een bedrag
-// tonen niet elk een koers hoeven door te geven. Dat kan omdat de koers voor iedereen gelijk is. components/Rates.tsx
-// zet hem voor de interface; serverroutes (afrekenen, betaalpagina) geven de koers uitdrukkelijk mee. Maak er een
+// tonen niet elk een koers hoeven door te geven. Dat kan omdat de koers voor iedereen gelijk is. Op de server zet
+// koersVoorWeergave() hem; de browser heeft een eigen kopie en moet hem daar ook zetten. Afrekenen geeft de koers altijd zelf mee. Maak er een
 // context van als koersen ooit per bezoeker verschillen.
 let current: Rates = RATES;
 export const setRates = (rates: Rates) => void (current = rates);
