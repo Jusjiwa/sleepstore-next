@@ -48,8 +48,8 @@ final class SSC_Proof_File {
     }
 
     /** Kijkt naar de inhoud, nooit naar een naam of opgegeven soort. Geeft [mime, schone bytes]. */
-    public static function clean(string $raw): array {
-        if (strlen($raw) > self::MAX_BYTES) throw self::too_big();
+    public static function clean(string $raw, int $max = self::MAX_BYTES): array {
+        if (strlen($raw) > $max) throw self::too_big();
         if (str_contains(substr($raw, 0, 1024), '%PDF-')) return ['application/pdf', self::pdf($raw)];
         $unreadable = new SSC_Error('ssc_proof_unreadable', self::UNREADABLE, 422);
         if (substr($raw, 4, 4) === 'ftyp' && preg_match('/^(heic|heix|heim|heis|hevc|hevx|mif1|msf1)/', substr($raw, 8, 4))) $raw = self::heic($raw) ?? throw $unreadable;

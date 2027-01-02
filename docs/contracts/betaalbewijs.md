@@ -63,7 +63,7 @@ Staat de module uit, dan bestaan de routes niet en geeft WordPress `404 rest_no_
   ],
   "canUpload": true,                     // toon het uploadvak
   "whatsapp": {                          // voor de knop Stuur betaalbewijs via WhatsApp; null = knop niet tonen
-    "number": null,                      // null = gebruik SITE.whatsapp.number, tot het nieuwe nummer werkt
+    "number": null,                      // alleen cijfers, of null = gebruik SITE.whatsapp.number, tot het nieuwe nummer werkt
     "text": "Hier is mijn betaalbewijs voor bestelling #12345, code K7QM."
   },
 
@@ -178,3 +178,6 @@ Altijd `{ "code": "ssc_…", "message": "…" }`. De tekst mag zo op het scherm.
 De bestelmail van WooCommerce krijgt de knop "Betaal je bestelling" naar het betaalscherm. Dat doet Core, alleen bij onbetaalde bestellingen van de
 nieuwe site. Herinnering, annulering en uitverkocht gaan via WhatsApp, en per mail als WhatsApp uit staat, mislukt of de maandlimiet bereikt is.
 Rekeningnummers staan nooit in een WhatsApp bericht.
+
+Stuurt de klant zijn bewijs naar het nieuwe nummer, dan hangt Core het vanzelf bij de bestelling. De site hoeft daar niets voor te doen:
+`/payment/view` toont het als een bewijs met `mine: false`.

@@ -13,6 +13,7 @@
 if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/../hulp.php';
 require_once __DIR__ . '/bestand.php';
+require_once __DIR__ . '/whatsapp.php';
 
 final class SSC_Proof {
     const SOURCE = 'sleepstore_next';
@@ -126,7 +127,7 @@ final class SSC_Proof {
             'amounts' => ['usd' => $money($o->get_total()), 'srd' => $rate['srd'] ?? null, 'eur' => $rate['eur'] ?? null],
             'proofs' => array_map(fn($p) => self::row($p, $who), array_values($seen)),
             'canUpload' => $state !== 'paid' && !$refunded && count($all) < self::MAX && SSC_Proof_File::dir() !== null,
-            'whatsapp' => $ask ? ['number' => null, 'text' => 'Hier is mijn betaalbewijs voor bestelling #' . $o->get_order_number() . ', code ' . self::short_code($o) . '.'] : null,
+            'whatsapp' => $ask ? ['number' => SSC_WhatsApp::own_number() ?: null, 'text' => 'Hier is mijn betaalbewijs voor bestelling #' . $o->get_order_number() . ', code ' . self::short_code($o) . '.'] : null,
         ];
         if ($who === 'betaler') return $out;
         return $out + [
@@ -171,9 +172,9 @@ final class SSC_Proof {
      * Hangt een bestand aan een bestelling. $replaces geeft het bewijs dat ervoor weg mag.
      * Geeft [bewijs, nieuw of niet, maakte een teruggehaalde bestelling weer actief].
      */
-    public static function add(int $order_id, string $via, string $raw, ?callable $replaces = null, int $staff = 0): array {
-        $hash = hash('sha256', $raw);
-        [$mime, $data] = SSC_Proof_File::clean($raw); // buiten het slot: dit kan een seconde duren
+    public static function add(int $order_id, string $via, string $raw, ?callable $replaces = null, int $staff = 0, string $hash = ''): array {
+        $hash = $hash ?: hash('sha256', $raw); // van het bestand zoals het binnenkwam
+        [$mime, $data] = SSC_Proof_File::clean($raw, max(SSC_Proof_File::MAX_BYTES, $via === 'whatsapp' ? SSC_Proof_Inbox::MAX_BYTES : 0)); // buiten het slot: dit kan een seconde duren
         return SSC_Store::lock("proof:$order_id", function () use ($order_id, $via, $hash, $mime, $data, $replaces, $staff) {
             global $wpdb;
             $o = SSC_Store::fresh_order($order_id);
@@ -246,7 +247,7 @@ final class SSC_Proof {
     /** Toont het bestand aan een ingelogde medewerker. Alleen lezen, dus zonder nonce: de link staat ook in de bestelnotitie. */
     public static function show(): void {
         if (!current_user_can(SSC_Admin::CAP)) wp_die('Geen toegang.', '', ['response' => 403]);
-        $p = self::get(absint($_GET['id'] ?? 0));
+        $p = isset($_GET['inbox']) ? SSC_Proof_Inbox::file(absint($_GET['inbox'])) : self::get(absint($_GET['id'] ?? 0));
         $data = $p ? SSC_Proof_File::read($p->file) : null;
         if ($data === null) wp_die('Dit bewijs is er niet meer.', '', ['response' => 404]);
         $pdf = $p->mime === 'application/pdf';
@@ -435,6 +436,7 @@ final class SSC_Proof {
     }
 
     public static function boot(): void {
+        SSC_Proof_Inbox::boot();
         SSC_Module::tables('betaalbewijs', '1', fn($c) => ['proof' => 'CREATE TABLE ' . self::t() . " (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             order_id bigint(20) unsigned NOT NULL DEFAULT 0,

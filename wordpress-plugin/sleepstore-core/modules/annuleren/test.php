@@ -141,6 +141,35 @@ $m = $make(8, [], 'on-hold', $one); $expire($m); wc_update_product_stock($one, 0
 $r = $post('/payment/restore', $m);
 T::same('intussen uitverkocht', ['409 ssc_restore_soldout', ['Laatste kussen'], false], [$code($r), $r->get_data()['data']['soldOut'] ?? null, $post('/payment/view', $m)->get_data()['restore']['can']]);
 
+// Met spaarpunten: terug bij vervallen, er weer af bij terughalen. Zijn ze intussen uitgegeven, dan kan terughalen niet
+$u = T::customer(); SSC_Points::manual((string) $u, 300, 'proef', 0);
+$buy = function () use ($u, $noon, $D) {
+    wp_set_current_user(T::customer('administrator'));
+    $q = new WP_REST_Request('POST', '/wc/v3/orders');
+    $q->set_body_params(['customer_id' => $u, 'status' => 'on-hold', 'payment_method' => 'bacs', 'billing' => ['phone' => '8123456', 'email' => 'p@example.test'], 'line_items' => [['product_id' => T::product('48')->get_id(), 'quantity' => 1]],
+        'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssh_fulfilment', 'value' => 'pickup'], ['key' => '_ssc_points_use', 'value' => '200']]]);
+    $d = rest_do_request($q)->get_data(); wp_set_current_user(0);
+    $o = wc_get_order($d['id'] ?? 0); $o->set_date_created($noon - 8 * $D); $o->save(); SSC_Points::flush();
+    return $o->get_id();
+};
+$left = function () use ($u) { SSC_Points::flush(); return SSC_Points::usable($u); };
+$w = $buy(); $steps = [$left()];
+$expire($w); $steps[] = $left();
+$post('/payment/restore', $w); $steps[] = $left();
+$up($w, 'punten'); $steps[] = $left();
+T::same('punten: gebruikt, terug bij vervallen, pas weer eraf als hij actief is', [100, 300, 300, 100, 'on-hold'], [...$steps, $st($w)]);
+SSC_Points::manual((string) $u, 100, 'proef', 0); // 200 over
+$w = $buy(); $expire($w); $left(); $w2 = $buy();
+T::same('punten intussen elders gebruikt', [0, '409 ssc_restore_points', false], [$left(), $code($post('/payment/restore', $w)), $post('/payment/view', $w)->get_data()['restore']['can']]);
+$drop($w, $w2);
+
+// Een bewijs via WhatsApp dat nog nergens bij hangt, houdt de bestelling van die afzender vast
+$z = $make(8, ['_ssc_reminded_at' => (string) ($noon - 2 * $D)], 'on-hold', null, '8777001');
+$wpdb->insert(SSC_Store::t('inbox'), ['wamid' => 'w1', 'sender' => '5978777001', 'status' => 'new', 'media' => '1', 'created' => time()]);
+T::same('bewijs onderweg: niet vervallen', 'on-hold', [SSC_Expire::run($noon), $st($z)][1]);
+SSC_Store::run('DELETE FROM ' . SSC_Store::t('inbox'));
+T::same('weggegooid: wel', [$z], SSC_Expire::run($noon)['cancelled']);
+
 // Laten staan, door een medewerker
 $n = $make(6); SSC_Expire::run($noon);
 SSC_Expire::keep($n, true, $staff);

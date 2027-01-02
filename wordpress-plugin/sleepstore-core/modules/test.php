@@ -71,7 +71,7 @@ $only = $args[0] ?? '';
 foreach ($names as $name) {
     if ($only && $only !== $name) continue;
     foreach (wc_get_orders(['limit' => -1, 'type' => 'shop_order', 'status' => array_keys(wc_get_order_statuses())]) as $o) $o->delete(true);
-    foreach (['points', 'alert', 'search', 'reco', 'proof', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
+    foreach (['points', 'alert', 'search', 'reco', 'proof', 'inbox', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
     T::$sent = [];
     $before = T::$bad;
     $n = T::$good;

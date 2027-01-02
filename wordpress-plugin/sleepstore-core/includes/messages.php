@@ -113,7 +113,7 @@ final class SSC_Messages {
         $bad = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . SSC_Store::t('message') . " WHERE status IN ('error','failed') AND created>%d ORDER BY id DESC LIMIT 20", time() - WEEK_IN_SECONDS));
         if ($bad) {
             SSC_Module::split('Niet aangekomen, laatste 7 dagen');
-            SSC_Module::table(['Wanneer', 'Bericht', 'Naar', 'Reden'], array_map(fn($r) => [SSC_Module::date((int) $r->created), self::KINDS[$r->kind][0] ?? $r->kind, $r->channel === 'wa' ? SSC_Phone::display($r->target) : $r->target, $r->error ? "Fout $r->error van Meta" : ($r->channel === 'wa' ? 'Geen antwoord van Meta' : 'De mail kon niet weg')], $bad));
+            SSC_Module::table(['Wanneer', 'Bericht', 'Naar', 'Reden'], array_map(fn($r) => [SSC_Module::date((int) $r->created), self::KINDS[$r->kind][0] ?? 'Antwoord', $r->channel === 'wa' && ctype_digit($r->target) ? SSC_Phone::display($r->target) : $r->target, $r->error ? "Fout $r->error van Meta" : ($r->channel === 'wa' ? 'Geen antwoord van Meta' : 'De mail kon niet weg')], $bad));
         }
         SSC_Module::split('Limieten', 'Beschermt tegen misbruik en een hoge rekening.');
         $html = '';

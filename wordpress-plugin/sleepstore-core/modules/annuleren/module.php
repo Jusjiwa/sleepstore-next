@@ -59,7 +59,7 @@ final class SSC_Expire {
     }
 
     private static function held(WC_Order $o): bool {
-        return (bool) $o->get_meta('_ssc_keep') || (bool) $o->get_meta('_ssc_unreachable') || SSC_Proof::live($o->get_id());
+        return (bool) $o->get_meta('_ssc_keep') || (bool) $o->get_meta('_ssc_unreachable') || SSC_Proof::live($o->get_id()) || apply_filters('ssc_order_held', false, $o);
     }
 
     /** Eerste dag waarop hij mag vervallen, los van de herinnering. */
@@ -238,6 +238,7 @@ final class SSC_Expire {
         if ($o->get_meta('_ssc_keep')) return 'Blijft staan, door jullie gekozen';
         if ($o->get_meta('_ssc_unreachable')) return 'Niet te bereiken, bel de klant. Vervalt niet vanzelf';
         if (SSC_Proof::live($o->get_id())) return 'Er is een betaalbewijs, dus hij vervalt niet';
+        if (self::held($o)) return 'Er ligt nog een bewijs via WhatsApp dat hierbij kan horen';
         if ($o->get_meta('_ssc_reminded_at')) return 'Herinnerd, vervalt op ' . self::last_day($o);
         return (self::live() ? 'Herinnering op ' : 'Zou een herinnering krijgen op ') . SSC_Module::day(self::noon(max(self::due($o) - 1, self::day(time()))));
     }

@@ -30,7 +30,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `meta` | Meldt een aankoop bij Meta zodra de betaling is bevestigd, alleen met toestemming van de klant | geen |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
-| `betaalbewijs` | Alles op het betaalscherm, en betaalbewijzen uploaden, bekijken en controleren. Zet een bestelling nooit zelf op betaald. Afspraken: `docs/contracts/betaalbewijs.md` | `POST /payment/view`, `/payment/proof`, `/payment/proof/remove`, `GET /me/proofs/:id` |
+| `betaalbewijs` | Alles op het betaalscherm, en betaalbewijzen uploaden, bekijken en controleren. Zet een bestelling nooit zelf op betaald. Ook via WhatsApp (`whatsapp.php`): bestelnummer plus code koppelt vanzelf, de rest komt onder "Nog te koppelen". Afspraken: `docs/contracts/betaalbewijs.md` | `POST /payment/view`, `/payment/proof`, `/payment/proof/remove`, `GET /me/proofs/:id` |
 | `annuleren` | Onbetaalde bestellingen van de nieuwe site: herinnering op dag 6, vervallen op dag 7, en de klant kan hem daarna 7 dagen terughalen. Nodig: `betaalbewijs`. Kijkt eerst alleen mee; echt aanzetten met de knop op de tab Betaalbewijzen. Raakt nooit een bestelling van voor het aanzetten, en annuleert nooit zonder dat de klant bericht kreeg | `POST /payment/restore` |
 | `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten, voorraadbericht en WhatsApp over een bestelling (`docs/contracts/kassa-berichten.md`) aan de kassa | `/wc-sleepstore/v1/...` |
@@ -115,6 +115,7 @@ define('SLEEPSTORE_WA_ONLY', '');             // proefnummers met komma's; ingev
 define('SLEEPSTORE_WA_TOKEN', '...');
 define('SLEEPSTORE_WA_PHONE_ID', '...');
 define('SLEEPSTORE_WA_APP_SECRET', '...');
+define('SLEEPSTORE_WA_NUMBER', '...');     // het nummer zelf: dan gaat de knop "Stuur betaalbewijs via WhatsApp" daarheen. Pas invullen als de webhook werkt
 define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
 define('SLEEPSTORE_META_DATASET_ID', '...');  // module meta; leeg = uit
 define('SLEEPSTORE_META_TOKEN', '...');

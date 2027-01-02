@@ -241,6 +241,9 @@ $before = $files();
 wc_get_order($o->get_id())->delete(true);
 T::same('bestelling echt gewist: bestand ook', [0, $before - 1], [count(SSC_Proof::of($o->get_id())), $files()]);
 
+// Via WhatsApp
+(function () use ($wpdb, $make, $image, $pdf, $notes, $staff, $files) { require __DIR__ . '/test-whatsapp.php'; })();
+
 // Rem
 $o = $make();
 for ($i = 0; $i < 21; $i++) $last = $code($up($o, 'x'));
