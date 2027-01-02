@@ -135,13 +135,13 @@ test("Hotjar neemt het afrekenen nooit op: niet direct, niet via de winkelmand e
 test("geen pagina van Mijn account wordt vooraf opgehaald", async ({ page }) => {
   await luister(page);
   const vooraf: string[] = [];
-  page.on("request", (r) => void (new URL(r.url()).pathname.startsWith("/account") && vooraf.push(r.url())));
-  await page.setViewportSize({ width: 390, height: 844 });
+  page.on("request", (r) => void (r.headers()["next-router-prefetch"] && vooraf.push(new URL(r.url()).pathname)));
   await page.goto("/product/hotel-verenkussen");
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  await page.waitForLoadState("networkidle");
+  // Andere links laadt Next wel vooraf: dan is dit meetmoment niet te vroeg.
+  await expect.poll(() => vooraf).toContain("/contact");
   await rust(page);
-  expect(vooraf).toEqual([]);
+  expect(vooraf.filter((pad) => pad.startsWith("/account"))).toEqual([]);
 });
 
 // Het script van Meta wordt hier nagebootst en komt pas na de bestelling binnen: het slechtste geval voor de wachtrij.
@@ -206,6 +206,7 @@ test("sleutels en klantpagina's gaan nooit mee als vorige pagina", async ({ requ
 });
 
 test("van het betaalscherm en de betaalpagina gaat alleen het domein mee, nooit het pad of de sleutel", async ({ page, baseURL }) => {
+  await luister(page);
   const vorige: string[] = [];
   page.on("request", (r) => void (r.headers().referer && vorige.push(r.headers().referer)));
   for (const adres of ["/bestelling/1?demo=open&key=wc_order_geheim", "/betalen/1?demo=open&code=geheimecode"]) {

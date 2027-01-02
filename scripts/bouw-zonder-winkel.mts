@@ -42,10 +42,15 @@ try {
       }
     }
   };
+  let startToken: string | undefined;
   for (const pad of ["/", "/product/hoeslaken-jersey-wit", "/lakensets", "/veelgestelde-vragen", "/afrekenen"]) {
     const res = await haal(pad);
     if (res.status !== 200) fouten.push(`${pad} geeft ${res.status}`);
+    // Zoals de browser: het bewijs van de afrekenpagina gaat mee, en pas na drie seconden (tegen robots).
+    startToken = /startToken\\?":\\?"([^"\\]+)/.exec(await res.text())?.[1];
   }
+  if (!startToken) fouten.push("/afrekenen geeft geen startToken");
+  await new Promise((r) => setTimeout(r, 3_200));
   const bestelling = {
     checkoutId: crypto.randomUUID(),
     lines: [{ productId: 7431, variationId: 7434, qty: 1 }],
@@ -54,6 +59,7 @@ try {
     expectedTotalCents: 2500,
     consent: "unset",
     elapsedMs: 9000,
+    startToken,
   };
   const res = await haal("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Origin: basis }, body: JSON.stringify(bestelling) });
   const antwoord = (await res.json()) as { ok: boolean; code?: string };
