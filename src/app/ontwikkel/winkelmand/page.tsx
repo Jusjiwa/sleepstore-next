@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { Winkelkaart } from "@/components/blokken/Winkelkaart";
+import { Zoekvoorstel } from "@/components/zoeken/Zoekvoorstel";
 import { AANRADERS, KAART_MET_MATEN, MANDREGELS } from "@/lib/view/voorbeelden";
+import { zoekbron } from "@/lib/view/zoekbron";
 import { alleenDemo, Deel, OnderdelenKop, Vak } from "../delen";
 import { MandVoorbeeld } from "./toestanden";
 
 export const metadata: Metadata = { title: "Onderdelen: winkelmand en zoeken", robots: { index: false, follow: false } };
 
-export default function Pagina() {
+export default async function Pagina() {
   alleenDemo();
+  const bron = await zoekbron();
   return (
     <>
       <OnderdelenKop titel="Winkelmand en zoeken" />
@@ -30,6 +33,19 @@ export default function Pagina() {
           </Vak>
           <Vak naam="Leeg">
             <MandVoorbeeld begin={[]} />
+          </Vak>
+        </div>
+      </Deel>
+      <Deel titel="Zoeken: wat er onder het zoekveld staat">
+        <div className="grid gap-10">
+          <Vak naam="Nog niets getypt">
+            <Zoekvoorstel bron={bron} tekst="" />
+          </Vak>
+          <Vak naam="Tijdens het typen: “kus”">
+            <Zoekvoorstel bron={bron} tekst="kus" />
+          </Vak>
+          <Vak naam="Niets gevonden: “matras xyz”">
+            <Zoekvoorstel bron={bron} tekst="matras xyz" />
           </Vak>
         </div>
       </Deel>
