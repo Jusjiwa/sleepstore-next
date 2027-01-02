@@ -309,3 +309,14 @@ test("aantal in de winkelmand: hoger, lager, verwijderen en dan leeg", async ({ 
   await venster.getByRole("button", { name: /Verwijder/ }).first().click();
   await expect(venster.getByText(/winkelmand is leeg|nog niets/i).first()).toBeVisible();
 });
+
+test("link voor iemand anders: mag de browser niet kopiëren, dan blijft de link staan om zelf over te nemen", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("nee")) } }));
+  await eigenAdres(page);
+  await page.goto("/bestelling/1?demo=open&munt=SRD");
+  await page.getByRole("button", { name: "Laat iemand anders betalen" }).click();
+  await expect(page.getByText(/\/betalen\/1/)).toBeVisible();
+  // Overtypen of lang indrukken duurt langer dan tweeënhalve seconde.
+  await page.waitForTimeout(3500);
+  await expect(page.getByText(/\/betalen\/1/)).toBeVisible({ timeout: 500 });
+});
