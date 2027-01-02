@@ -3,8 +3,10 @@
 // mailadres al een account heeft.
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
+import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { nietBewaren } from "./bewaren";
 import { core, CoreError, type CoreSession } from "./core";
 import type { CorePath } from "./core-routes";
 import { sessionSecret } from "./env";
@@ -95,13 +97,27 @@ async function outcome(o: Outcome, flow: Flow): Promise<LoginResult> {
   return o.status === "proof" ? { ok: true, step: "proof" } : { ok: true, step: "name", firstName: o.firstName, lastName: o.lastName };
 }
 
+const wegen = () => core<{ wa: boolean; countries: string[] }>("GET", "/auth/methods");
+async function bewaardeWegen() {
+  "use cache";
+  try {
+    const v = await wegen();
+    cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+    return v;
+  } catch (e) {
+    return nietBewaren(e);
+  }
+}
+/** Welke manieren er zijn, voor het inlogscherm dat vooraf klaarstaat: voor iedereen gelijk, hoogstens een minuut oud. null: onbekend. */
+export const getInlogwegen = () => bewaardeWegen().catch(() => null);
+
 async function run(input: LoginInput, ip?: string): Promise<LoginResult> {
   const post = <T>(path: CorePath<"POST">, body: unknown, session?: CoreSession) => core<T>("POST", path, { body: { ...(body as object), ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } });
   const code = ({ expiresIn, resendIn }: Started): LoginResult => ({ ok: true, step: "code", expiresIn, resendIn });
 
   switch (input.step) {
     case "methods":
-      return { ok: true, step: "methods", ...(await core<{ wa: boolean; countries: string[] }>("GET", "/auth/methods")) };
+      return { ok: true, step: "methods", ...(await wegen()) };
     case "start": {
       const prev = await readFlow();
       const parent = input.channel === "mail" ? (prev?.p ?? (prev?.ok ? prev.t : undefined)) : undefined;
