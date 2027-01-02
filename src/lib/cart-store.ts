@@ -2,7 +2,7 @@
 // Kleine externe store voor de winkelmand en de status van de winkelmandpopup. Geen provider of state library nodig.
 import { useSyncExternalStore } from "react";
 import { onthoudBinnenkomst } from "./binnenkomst";
-import { addLines, parseStoredCart, repriceLines, setLineQty, type CartLine } from "./cart";
+import { addLines, MAND_SLEUTEL as KEY, parseStoredCart, repriceLines, setLineQty, type CartLine } from "./cart";
 import { meldReco, recoVan } from "./reco";
 
 interface CartState {
@@ -12,7 +12,6 @@ interface CartState {
   ready: boolean;
 }
 
-const KEY = "ss_cart_v1";
 const EMPTY: CartState = { lines: [], open: false, ready: false };
 let state: CartState = EMPTY;
 let hydrated = false;

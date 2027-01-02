@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Kassa, KassaLaden } from "@/components/afrekenen/Kassa";
+import { MAND_SLEUTEL } from "@/lib/cart";
 import { getMe } from "@/lib/server/account";
 import { checkoutInfo } from "@/lib/server/checkout";
 import { readSession } from "@/lib/server/session";
@@ -16,10 +17,16 @@ async function Checkout() {
   return <Kassa info={info} ingelogd={sessie !== null} klant={klant} recensies={HOMEPAGE_RECENSIES} />;
 }
 
+/** De mand staat alleen in de browser. Dit leest hem al tijdens het laden, zodat een lege mand niet eerst een heel scherm "Even geduld" is. */
+const MAND_LEEG = `try{var m=JSON.parse(localStorage.getItem("${MAND_SLEUTEL}"))}catch(e){}if(!m||!m.length)document.currentScript.parentNode.dataset.leeg=""`;
+
 export default function Afrekenpagina() {
   return (
-    <Suspense fallback={<KassaLaden />}>
-      <Checkout />
-    </Suspense>
+    <div className="group/mand" suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: MAND_LEEG }} />
+      <Suspense fallback={<KassaLaden />}>
+        <Checkout />
+      </Suspense>
+    </div>
   );
 }

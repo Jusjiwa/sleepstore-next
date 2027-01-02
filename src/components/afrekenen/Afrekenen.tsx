@@ -3,7 +3,7 @@
 // Lukt het niet, dan geeft onBestel terug waarom en blijft alles wat is ingevuld staan.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SITE } from "@/config/site";
-import { maxPoints, pointsDiscountCents, spaarpunten, type PointsOffer } from "@/lib/checkout-schema";
+import { maxPoints, pointsDiscountCents, spaarpunten, type PointsOffer } from "@/lib/checkout-regels";
 import { lineKey } from "@/lib/cart";
 import { RATES, type Rates } from "@/lib/money";
 import { controleer, straatFout, veldFout, type Fouten, type Gegevens, type Tegenslag } from "@/lib/view/afrekenen";

@@ -1,5 +1,5 @@
 // Controle van het afrekenformulier in de browser. De server controleert alles opnieuw. Getest in tests/betalen.test.ts.
-// Wat spaarpunten waard zijn staat in lib/checkout-schema.ts (maxPoints, pointsDiscountCents).
+// Wat spaarpunten waard zijn staat in lib/checkout-regels.ts (maxPoints, pointsDiscountCents).
 import type { CheckoutErrorCode, CheckoutResponse } from "@/lib/checkout-schema";
 import { lineKey } from "@/lib/cart";
 import { phoneProblem } from "@/lib/phone";

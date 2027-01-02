@@ -3,7 +3,7 @@
 // (besluit eigenaar). Eronder zit een gewone radio.
 import { useId, type ReactNode } from "react";
 import { SITE } from "@/config/site";
-import { PREORDER_OPHALEN } from "@/lib/checkout-schema";
+import { PREORDER_OPHALEN } from "@/lib/checkout-regels";
 import { bedragDelen } from "@/lib/money";
 import type { Bedragen, Munt, Reken } from "@/lib/view/munt";
 import { Muntkeuze } from "../betalen/Muntkeuze";

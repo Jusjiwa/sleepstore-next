@@ -8,7 +8,7 @@ import { countItems, lineKey, MAX_QTY_PER_LINE, subtotalCents, type CartLine } f
 import { SITE } from "@/config/site";
 import { bedragDelen, bespaarTekst } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
-import { spaarpunten as punten } from "@/lib/checkout-schema";
+import { spaarpunten as punten } from "@/lib/checkout-regels";
 import type { Mandinfo, RegelInfo } from "@/lib/view/mandinfo";
 import type { Reken } from "@/lib/view/munt";
 import type { CardProduct } from "@/lib/view/types";

@@ -1,7 +1,7 @@
 "use client";
 // De drie kaarten van de pagina Punten: saldo, codes voor in de winkel en geschiedenis.
 import { useEffect, useRef, useState } from "react";
-import { PUNTEN } from "@/lib/checkout-schema";
+import { PUNTEN } from "@/lib/checkout-regels";
 import { formatSrd, srdGetal, usdCentsToSrd } from "@/lib/money";
 import { FoutIcon } from "../Icons";
 import { Heading } from "../Heading";
