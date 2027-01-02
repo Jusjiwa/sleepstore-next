@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLines, repriceLines, type CartLine } from "@/lib/cart";
+import { addLines, parseStoredCart, repriceLines, type CartLine } from "@/lib/cart";
 import { bouwWinkel } from "@/lib/catalog/winkel";
 import { recoVan } from "@/lib/reco";
 import { leesMand, mandinfo } from "@/lib/view/mandinfo";
@@ -26,6 +26,18 @@ describe("prijs van een bewaarde mand", () => {
   });
   it("neemt bij nog een keer toevoegen de nieuwste prijs, en houdt de eerste herkomst", () => {
     expect(addLines([{ ...regel(1, 1), reco: "cart:5" }], [{ ...regel(1, 1), priceCents: 90, reco: "product:6" }])).toEqual([{ ...regel(1, 2), priceCents: 90, reco: "cart:5" }]);
+  });
+});
+
+describe("een bewaarde mand teruglezen", () => {
+  const lees = (deel: object) => parseStoredCart(JSON.stringify([{ ...regel(1, 1), href: "/product/a?maat=1", ...deel }]));
+  it("neemt alleen een adres van een product aan", () => {
+    expect(lees({})).toHaveLength(1);
+    for (const href of ["/", "//kwaad.test", "https://kwaad.test/product/a", "javascript:alert(1)", "/account"]) expect(lees({ href }), href).toEqual([]);
+  });
+  it("houdt een eigen foto of een foto uit de mediabibliotheek, en laat een andere weg zonder de regel te verliezen", () => {
+    for (const image of ["/products/a.png", "https://sleepstore.sr/wp-content/uploads/2026/01/a.jpg", "https://test.winkel.sr/map/wp-content/uploads/a.jpg"]) expect(lees({ image })[0].image).toBe(image);
+    for (const image of ["//kwaad.test/a.png", "https://kwaad.test/a.png", "http://sleepstore.sr/wp-content/uploads/a.jpg", "data:x", "https://kwaad.test/?/wp-content/uploads/"]) expect(lees({ image })[0].image, image).toBeNull();
   });
 });
 

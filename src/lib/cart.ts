@@ -50,6 +50,9 @@ export function repriceLines(lines: CartLine[], prices: Record<string, number | 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const isStr = (v: unknown, max = 200): v is string => typeof v === "string" && v.length <= max;
 
+/** Een foto van onszelf of uit de mediabibliotheek van de winkel; wat anders is wordt geen foto. */
+const FOTO = /^(\/(?!\/)|https:\/\/[^/?#]+\/([^?#]*\/)?wp-content\/uploads\/)/;
+
 /** Leest opgeslagen data defensief terug. */
 export function parseStoredCart(raw: string | null): CartLine[] {
   try {
@@ -58,8 +61,8 @@ export function parseStoredCart(raw: string | null): CartLine[] {
     const out: CartLine[] = [];
     for (const d of data.slice(0, MAX_LINES) as Record<string, unknown>[]) {
       if (!d || !isNum(d.productId) || !isNum(d.variationId) || !isNum(d.qty) || !isNum(d.priceCents)) continue;
-      if (!isStr(d.name) || !isStr(d.variant) || !isStr(d.href) || !(d.image === null || isStr(d.image, 500))) continue;
-      const line: CartLine = { productId: d.productId, variationId: d.variationId, qty: clamp(d.qty), name: d.name, variant: d.variant, image: d.image, priceCents: d.priceCents, href: d.href, ...(isStr(d.reco) && RECO.test(d.reco) ? { reco: d.reco } : {}) };
+      if (!isStr(d.name) || !isStr(d.variant) || !isStr(d.href) || !d.href.startsWith("/product/") || !(d.image === null || isStr(d.image, 500))) continue;
+      const line: CartLine = { productId: d.productId, variationId: d.variationId, qty: clamp(d.qty), name: d.name, variant: d.variant, image: d.image && FOTO.test(d.image) ? d.image : null, priceCents: d.priceCents, href: d.href, ...(isStr(d.reco) && RECO.test(d.reco) ? { reco: d.reco } : {}) };
       if (line.qty > 0 && !out.some((l) => lineKey(l) === lineKey(line))) out.push(line);
     }
     return out;

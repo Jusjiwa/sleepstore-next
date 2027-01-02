@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import snapshot from "@/data/catalog-snapshot.json";
+import { addLines, lineKey, type CartLine } from "@/lib/cart";
 import type { Product } from "@/lib/catalog/types";
+import { bouwWinkel } from "@/lib/catalog/winkel";
 import { alleenOphalen, maxPoints, pointsDiscountCents, PREORDER_OPHALEN } from "@/lib/checkout-schema";
 import { checkoutInfo, processCheckout, resolveLine, type Resolved } from "@/lib/server/checkout";
 import { readEnv } from "@/lib/server/env";
+import { mandinfo } from "@/lib/view/mandinfo";
 import { WooRefused, type WooClient, type WooOrder } from "@/lib/server/woo";
 
 vi.mock("server-only", () => ({}));
@@ -55,6 +58,25 @@ describe("afrekenen in demo", () => {
   it("vangt bots af via honeypot en invultijd", async () => {
     expect((await processCheckout({ ...base, website: "x" }, {}, deps)).ok).toBe(false);
     expect((await processCheckout({ ...base, elapsedMs: 100 }, {}, deps)).ok).toBe(false);
+  });
+});
+
+describe("de mand op het scherm en de server rekenen hetzelfde", () => {
+  // Bevinding 29: twee keer "1 kussen" is niet "2 kussens". De server rekent de prijs van de gekozen variant maal het aantal.
+  // Hier met een set van twee die goedkoper is dan twee losse: alleen dan kan het verschil ontstaan.
+  const goedkoop = products.map((p) => ({ ...p, variations: p.variations.map((v) => (v.attributes.Aantal === "2 kussens" ? { ...v, priceCents: v.priceCents - 600 } : v)) }));
+  const winkel = bouwWinkel(goedkoop);
+  const kussens = goedkoop.flatMap((p) => p.variations.filter((v) => v.attributes.Aantal === "1 kussen" && v.stockStatus !== "outofstock").map((v) => ({ p, v })));
+  it.each(kussens.map((k) => [k.p.name, k] as const))("twee keer 1 kussen, %s", async (_, { p, v }) => {
+    const los: CartLine = { productId: p.id, variationId: v.id, qty: 1, name: p.name, variant: "1 kussen", image: null, priceCents: 1, href: "/product/x" };
+    const samen = addLines(addLines([], [los]), [los]);
+    expect(samen).toHaveLength(1);
+    const scherm = mandinfo(winkel, samen).regels[lineKey(samen[0])].cents * samen[0].qty;
+    expect(scherm).toBe(v.priceCents * 2);
+    const bestel = (lines: object[]) => processCheckout({ ...base, lines, expectedTotalCents: scherm }, {}, { ...deps, catalog: async () => goedkoop });
+    expect(await bestel([{ productId: p.id, variationId: v.id, qty: 2 }])).toMatchObject({ ok: true, order: { totalCents: scherm } });
+    // Komen ze toch als twee losse regels binnen, dan is het hetzelfde bedrag.
+    expect(await bestel([1, 1].map((qty) => ({ productId: p.id, variationId: v.id, qty })))).toMatchObject({ ok: true, order: { totalCents: scherm } });
   });
 });
 

@@ -1,8 +1,8 @@
 // Gedeeld door de tests van het afrekenen, het betaalscherm, het account en de productpagina.
 import { expect, type Page } from "@playwright/test";
 
-export const KUSSEN = { productId: 23160, variationId: 23192, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 4800, href: "/" };
-export const PREORDER = { productId: 19021, variationId: 19122, qty: 1, name: "Memory Foam Pillow", variant: "1 kussen", image: null, priceCents: 5200, href: "/" };
+export const KUSSEN = { productId: 23160, variationId: 23192, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 4800, href: "/product/hotel-verenkussen" };
+export const PREORDER = { productId: 19021, variationId: 19122, qty: 1, name: "Memory Foam Pillow", variant: "1 kussen", image: null, priceCents: 5200, href: "/product/cryotex-cooling-pillow" };
 
 /** De server telt pogingen per internetadres: elke test een eigen adres, anders houden ze elkaar tegen. */
 export const eigenAdres = (page: Page) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}` });

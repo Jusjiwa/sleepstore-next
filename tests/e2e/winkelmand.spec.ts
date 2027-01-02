@@ -52,7 +52,7 @@ test("Afrekenen blijft in beeld, ook met een volle mand", async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/ontwikkel/winkelmand");
     await page.evaluate(() => {
-      const regel = (i: number) => ({ productId: i, variationId: 0, qty: 1, name: `Artikel ${i}`, variant: "", image: null, priceCents: 1000, href: "/" });
+      const regel = (i: number) => ({ productId: i, variationId: 0, qty: 1, name: `Artikel ${i}`, variant: "", image: null, priceCents: 1000, href: "/product/hotel-verenkussen" });
       localStorage.setItem("ss_cart_v1", JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8].map(regel)));
     });
     await page.reload();
@@ -74,7 +74,7 @@ test("homepage: een lakenset gaat met de echte maten uit de catalogus in de mand
 });
 
 /** De lakenset in 180 × 200 uit de catalogus van de demo; de prijs mag een oude zijn. */
-const LAKENSET = { productId: 20559, variationId: 20561, qty: 1, name: "Bamboekatoen lakenset", variant: "Desert Brown, 180 × 200 cm", image: null, priceCents: 9900, href: "/" };
+const LAKENSET = { productId: 20559, variationId: 20561, qty: 1, name: "Bamboekatoen lakenset", variant: "Desert Brown, 180 × 200 cm", image: null, priceCents: 9900, href: "/product/hotel-verenkussen" };
 const metMand = (page: Page, regels: object[]) => page.addInitScript((r) => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify(r)), regels);
 const regelsIn = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1") ?? "[]"));
 
