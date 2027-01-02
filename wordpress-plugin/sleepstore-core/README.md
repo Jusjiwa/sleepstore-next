@@ -27,7 +27,8 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
-| `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
+| `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
+| `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
 | `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
 
