@@ -105,7 +105,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `LazyCart` (c) | `aanraders?: CardProduct[]`, `ingelogd?`. Staat in de layout en krijgt daar nu nog niets mee |
+| `LazyCart` (c) | `aanraders?: CardProduct[]`, `ingelogd?`. Staat in `Kader.tsx` en krijgt daar nu nog niets mee (structuur.md, bekende punten, 6) |
 | `Winkelmand` (c) | `regels: CartLine[]`, `aanraders?` (hooguit drie), `ingelogd?`, `titelId?`, `onAantal(sleutel, aantal)`, `onSluit`, `onAfrekenen` |
 | `KiesJeMaat` (c) | `open`, `onSluit`, `naam`, `regel?`, `beeld?`, `maten: Maatkeuze[]`, `onKies(regel)` |
 | `Toegevoegd` (c) | `open`, `regels`, `onMand`, `onSluit` |
