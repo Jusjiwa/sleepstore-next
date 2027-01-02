@@ -146,10 +146,27 @@ test("elke zone heeft een echte 404 met het eigen kader", async ({ page }) => {
 });
 
 test("sleutels en klantpagina's gaan nooit mee als vorige pagina", async ({ request }) => {
-  for (const [adres, verwacht] of [["/account", "strict-origin"], ["/bestelling/1", "no-referrer"], ["/betalen/1", "no-referrer"]]) {
+  for (const [adres, verwacht] of [["/account", "strict-origin"], ["/bestelling/1", "strict-origin"], ["/betalen/1", "strict-origin"]]) {
     const kop = (await request.get(adres)).headers();
     expect(kop["referrer-policy"], adres).toBe(verwacht);
     expect(kop["x-robots-tag"], adres).toContain("noindex");
     expect(kop["cache-control"], adres).toContain("no-store");
+  }
+});
+
+test("van het betaalscherm en de betaalpagina gaat alleen het domein mee, nooit het pad of de sleutel", async ({ page, baseURL }) => {
+  const vorige: string[] = [];
+  page.on("request", (r) => void (r.headers().referer && vorige.push(r.headers().referer)));
+  for (const adres of ["/bestelling/1?demo=open&key=wc_order_geheim", "/betalen/1?demo=open&code=geheimecode"]) {
+    vorige.length = 0;
+    await page.goto(adres);
+    await page.waitForLoadState("networkidle");
+    // Een gewone link en een verzoek van de pagina zelf: allebei zonder pad.
+    await page.evaluate(() => fetch("/robots.txt"));
+    await page.evaluate(() => void Object.assign(document.body.appendChild(document.createElement("a")), { href: "/contact" }).click());
+    await page.waitForURL("/contact");
+    expect(await page.evaluate(() => document.referrer), adres).toBe(`${baseURL}/`);
+    expect(vorige.length, adres).toBeGreaterThan(0);
+    for (const v of vorige.filter((x) => !x.endsWith("/contact"))) expect(v, adres).not.toMatch(/bestelling|betalen|geheim/);
   }
 });

@@ -10,6 +10,7 @@ import { Winkelblok } from "@/components/blokken/Winkelblok";
 import { JsonLd } from "@/components/JsonLd";
 import { homepageVragen, vragenVoor } from "@/content/vragen";
 import { IS_DEMO } from "@/lib/flags";
+import { bezorgen } from "@/lib/server/winkelbedragen";
 import { homepageBlokken, metadataVan, PAGINAS } from "@/lib/seo";
 import { HERO, LAKENSETS_BLOK, PARTNER, SIERKUSSENS_BLOK, SLAAPKAMER_TEGELS } from "@/lib/view/home";
 import { LINKS } from "@/lib/view/links";
@@ -19,10 +20,10 @@ import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
 export const metadata = metadataVan(PAGINAS.home);
 
 export default async function Home() {
-  const { hoofdkussens, sierkussens, lakensets } = await productrijen();
+  const [{ hoofdkussens, sierkussens, lakensets }, kosten] = await Promise.all([productrijen(), bezorgen()]);
   return (
     <>
-      <JsonLd blokken={homepageBlokken()} />
+      <JsonLd blokken={homepageBlokken(undefined, kosten.kostenUsdCents)} />
       <Hero {...HERO} />
       <UspRij />
       <Productblok titel="Nieuwe hoofdkussens" kleur="dcb" producten={hoofdkussens} shop={{ tekst: "Shop hoofdkussens", href: LINKS.hoofdkussens }} />
@@ -33,7 +34,7 @@ export default async function Home() {
       <Filmblok {...PARTNER} demo={IS_DEMO} />
       <Recensieblok recensies={HOMEPAGE_RECENSIES} />
       <Winkelblok />
-      <Vragenblok vragen={vragenVoor(homepageVragen(), IS_DEMO)} />
+      <Vragenblok vragen={vragenVoor(homepageVragen(kosten), IS_DEMO)} />
     </>
   );
 }

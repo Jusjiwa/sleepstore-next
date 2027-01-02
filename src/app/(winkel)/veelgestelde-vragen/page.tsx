@@ -8,11 +8,13 @@ import { Kruimelregel } from "@/components/ui/Kruimelregel";
 import { AlleVragen } from "@/components/ui/Vragen";
 import { CONTACTRIJEN } from "@/content/contact";
 import { kruimelpad, kruimelsVoorPagina, metadataVan, PAGINAS } from "@/lib/seo";
+import { bezorgen } from "@/lib/server/winkelbedragen";
 import { VRAGENPAGINA_KOP, vragenpagina } from "@/content/vragen";
 
 export const metadata = metadataVan(PAGINAS.vragen);
 
-export default function VeelgesteldeVragen() {
+export default async function VeelgesteldeVragen() {
+  const groepen = vragenpagina(await bezorgen());
   return (
     <>
       <JsonLd blokken={[kruimelpad(kruimelsVoorPagina(VRAGENPAGINA_KOP.titel, PAGINAS.vragen.pad))]} />
@@ -24,7 +26,7 @@ export default function VeelgesteldeVragen() {
             <Contactregels rijen={CONTACTRIJEN.slice(0, 3)} />
           </div>
           <div className="grid gap-10">
-            {vragenpagina().map(({ id, kop, vragen }, i) => (
+            {groepen.map(({ id, kop, vragen }, i) => (
               <section key={id} id={id} className="grid scroll-mt-28 gap-4">
                 <Heading className="letter-titel">{kop}</Heading>
                 <AlleVragen vragen={vragen} vorm="compact" eersteOpen={i === 0} />

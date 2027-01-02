@@ -41,11 +41,12 @@ const nextConfig: NextConfig = {
       // lezen meetscripts document.referrer). Niet no-referrer: dan valt bij een formulier de Origin weg die wij controleren.
       { source: "/account/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
       { source: "/afrekenen", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // Het betaalscherm en de pagina voor een betaler hebben een sleutel in het adres: nooit indexeren, nooit als referrer meesturen.
+      // Het betaalscherm en de pagina voor een betaler hebben een sleutel in het adres: nooit indexeren, en de sleutel gaat door
+      // strict-origin nooit mee als vorige pagina. Dezelfde reden als bij /account: een formulier moet de Origin meesturen.
       {
         source: "/bestelling/:path*",
         headers: [
-          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Referrer-Policy", value: "strict-origin" },
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
           { key: "Cache-Control", value: "private, no-store" },
         ],
@@ -53,7 +54,7 @@ const nextConfig: NextConfig = {
       {
         source: "/betalen/:path*",
         headers: [
-          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Referrer-Policy", value: "strict-origin" },
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
           { key: "Cache-Control", value: "private, no-store" },
         ],

@@ -2,6 +2,7 @@
 // pagina is voor iedereen gelijk en bevat niets van wie dan ook. Wie niet is ingelogd, of wiens sessie verlopen is, krijgt
 // het inlogscherm op hetzelfde adres.
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { cache, Suspense, type ReactNode } from "react";
 import { AccountKader, type AccountDeel } from "@/components/account/AccountKader";
 import { InlogScherm } from "@/components/account/InlogScherm";
@@ -14,6 +15,7 @@ export const accountMetadata = (title: string): Metadata => ({ title, robots: { 
 export const haalKlant = cache(getMe);
 
 async function Inhoud({ deel, inhoud }: { deel: AccountDeel; inhoud: () => Promise<ReactNode> }) {
+  await connection(); // ook zonder sleutels van de winkel, want dan leest getMe geen sessie
   const [me, kaarten] = await Promise.all([haalKlant(), inhoud()]);
   if (me) {
     return (
