@@ -3,6 +3,7 @@
 // (besluit eigenaar). Eronder zit een gewone radio.
 import { useId, type ReactNode } from "react";
 import { SITE } from "@/config/site";
+import { PREORDER_OPHALEN } from "@/lib/checkout-schema";
 import { bedragDelen } from "@/lib/money";
 import type { Bedragen, Munt, Reken } from "@/lib/view/munt";
 import { Muntkeuze } from "../betalen/Muntkeuze";
@@ -58,7 +59,7 @@ export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, o
         onKies={() => onKies("bezorgen")}
         uit={tarief === null}
         titel="Bezorging op zaterdag"
-        tekst={alleenPreorder ? "Een pre-order bezorgen we niet: je haalt hem op in de winkel zodra hij binnen is." : "Alleen binnen Paramaribo."}
+        tekst={alleenPreorder ? PREORDER_OPHALEN : "Alleen binnen Paramaribo."}
         rechts={
           tarief && (
             <>

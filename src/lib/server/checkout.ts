@@ -10,9 +10,11 @@ import { variantText } from "@/lib/catalog/format";
 import { getCatalog } from "@/lib/catalog/source";
 import type { Product } from "@/lib/catalog/types";
 import {
+  alleenOphalen,
   checkoutRequestSchema,
   maxPoints,
   pointsDiscountCents,
+  PREORDER_OPHALEN,
   type CheckoutInfo,
   type CheckoutRequest,
   type CheckoutResponse,
@@ -115,10 +117,10 @@ function mergeLines(lines: Line[]): Line[] | null {
 }
 
 // Moment waarop de afrekenpagina openging, ondertekend: een robot kan die tijd niet zelf verzinnen, elapsedMs wel.
-const START_MAX_MS = 7 * 24 * 60 * 60_000;
+const START_MAX_MS = 24 * 60 * 60_000;
 const signStart = (env: ServerEnv, at: string) => createHmac("sha256", sessionSecret(env)).update(`afrekenen:${at}`).digest("base64url");
 const makeStartToken = (env: ServerEnv, now: number) => (sessionSecret(env) ? `${now}.${signStart(env, String(now))}` : undefined);
-/** Hoe lang geleden de pagina openging, of null bij een bewijs dat niet van ons is of ouder is dan een week. */
+/** Hoe lang geleden de pagina openging, of null bij een bewijs dat niet van ons is of ouder is dan een dag. */
 function startTokenAge(env: ServerEnv, token: string, now: number): number | null {
   const [at = "", signature = ""] = token.split(".");
   const want = Buffer.from(sessionSecret(env) ? signStart(env, at) : "");
@@ -202,7 +204,9 @@ export async function processCheckout(body: unknown, ctx: CheckoutContext = {}, 
     return fail("validation", "Controleer de gemarkeerde velden.", { fields });
   }
   const req = parsed.data;
-  const age = req.startToken === undefined ? req.elapsedMs : startTokenAge(d.env, req.startToken, d.now());
+  // De afrekenpagina van de echte winkel geeft altijd een bewijs mee, dus zonder komt het verzoek niet van die pagina.
+  const noToken = d.env.demoMode || !sessionSecret(d.env) ? req.elapsedMs : null;
+  const age = req.startToken === undefined ? noToken : startTokenAge(d.env, req.startToken, d.now());
   if (age === null || Math.min(age, req.elapsedMs) < MIN_FORM_MS) return fail("validation", "Je bestelling kon niet worden verwerkt. Ververs de pagina en probeer het opnieuw.");
   const lines = mergeLines(req.lines);
   if (!lines) return fail("validation", `Je kunt maximaal ${MAX_QTY_PER_LINE} stuks per product bestellen.`, { fields: { lines: "Te veel stuks." } });
@@ -224,6 +228,7 @@ export async function processCheckout(body: unknown, ctx: CheckoutContext = {}, 
 async function demoCheckout(req: CheckoutRequest, items: { line: Line; r: NonNullable<ReturnType<typeof resolveLine>> }[], ctx: CheckoutContext, d: CheckoutDeps): Promise<CheckoutResponse> {
   const sold = items.find(({ r }) => (r.variation?.stockStatus ?? r.product.stockStatus) === "outofstock");
   if (sold) return fail("out_of_stock", `${sold.r.name} is helaas niet op voorraad.`, { fields: { lines: sold.r.name } });
+  if (pickupOnly(req, items.map(({ r }) => r.variation?.stockStatus ?? r.product.stockStatus))) return fail("validation", PREORDER_OPHALEN);
   const shippingCents = req.fulfilment.method === "delivery" ? d.env.demoShippingCents : 0;
   const priced = items.map(({ line, r }) => ({ line, name: r.name, priceCents: r.variation?.priceCents ?? r.product.priceCents }));
   const goodsCents = priced.reduce((s, p) => s + p.priceCents * p.line.qty, 0);
@@ -241,6 +246,7 @@ async function demoCheckout(req: CheckoutRequest, items: { line: Line; r: NonNul
   return { ok: true, mode: "demo", order, redirect: `/bestelling/1?demo=${req.fulfilment.method === "delivery" ? "bezorgen" : "open"}${currencyParam(req)}` };
 }
 
+const pickupOnly = (req: CheckoutRequest, stock: string[]) => req.fulfilment.method === "delivery" && alleenOphalen(stock.map((s) => s === "onbackorder"));
 const currencyParam = (req: CheckoutRequest) => (req.currency ? `&munt=${req.currency}` : "");
 
 /** Is dit product er genoeg? Hoort de voorraad bij het hoofdproduct, dan tellen alle varianten in de mand samen. */
@@ -287,6 +293,8 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       if (priceCents === null) return fail("unavailable", UNAVAILABLE);
       priced.push({ line, priceCents });
     }
+
+    if (pickupOnly(req, items.map((i) => i.stock_status))) return fail("validation", PREORDER_OPHALEN);
 
     // (c) Bezorgen alleen met een bevestigd WooCommerce tarief. Ophalen is gratis.
     let shippingLine: Record<string, unknown>;
@@ -387,12 +395,16 @@ async function finishExisting(orderId: number, req: CheckoutRequest, lines: Line
   const order = await d.woo.getOrder(orderId);
   if (!order) return fail("unavailable", UNCONFIRMED);
   const content = (l: { product?: number; variation?: number; qty: number }) => `${l.product}:${l.variation || 0}x${l.qty}`;
+  const ownCents = parseUsdToCents(getMeta(order, "_ssh_expected_total_usd"));
   const same =
-    parseUsdToCents(getMeta(order, "_ssh_expected_total_usd")) === req.expectedTotalCents &&
+    ownCents === req.expectedTotalCents &&
     getMeta(order, "_ssh_fulfilment") === req.fulfilment.method &&
     order.line_items.map((i) => content({ product: i.product_id, variation: i.variation_id, qty: i.quantity })).sort().join() === lines.map((l) => content({ product: l.productId, variation: l.variationId, qty: l.qty })).sort().join();
   const open = ["pending", "on-hold", "processing", "completed"].includes(order.status);
-  return same && open ? finalize(order, req, rates, d) : fail("already_placed", ALREADY, { redirect: payPath(order, req) });
+  if (same && open) return finalize(order, req, rates, d);
+  // Op pending weet de winkel nog niets van deze bestelling en is er geen mail: dan krijgt de klant er ook geen betaalscherm van.
+  const problem = order.status === "pending" ? await place(order, ownCents, d) : null;
+  return problem ?? fail("already_placed", ALREADY, { redirect: payPath(order, req) });
 }
 
 const payPath = (order: WooOrder, req: CheckoutRequest) => `/bestelling/${order.id}?key=${encodeURIComponent(order.order_key)}${currencyParam(req)}`;
@@ -404,31 +416,40 @@ function sourceUrl(url?: string) {
 }
 
 const PLACED = ["on-hold", "processing", "completed"];
-/** Twee pogingen. Bleef een antwoord uit, dan kan het toch gelukt zijn: kijk wat er echt staat. */
-async function placeOnHold(id: number, d: CheckoutDeps): Promise<boolean> {
+/** Twee pogingen. Bleef een antwoord uit, dan kan het toch gelukt zijn: kijk wat er echt staat. null: dat is niet te zien. */
+async function placeOnHold(id: number, d: CheckoutDeps): Promise<boolean | null> {
+  let now: WooOrder | null = null;
   for (let i = 0; i < 2; i++) {
-    const now = await d.woo.updateOrder(id, { status: "on-hold" }).catch(() => d.woo.getOrder(id).catch(() => null));
+    now = await d.woo.updateOrder(id, { status: "on-hold" }).catch(() => d.woo.getOrder(id).catch(() => null));
     if (now && PLACED.includes(now.status)) return true;
   }
-  return false;
+  return now ? false : null;
 }
 
-/** Totaal van WooCommerce controleren en dan pas op "wacht op betaling" zetten: die status stuurt de mail naar de klant. */
-async function finalize(order: WooOrder, req: CheckoutRequest, rates: Rates | null, d: CheckoutDeps): Promise<CheckoutResponse> {
+/**
+ * Totaal van WooCommerce controleren en dan pas op "wacht op betaling" zetten: die status stuurt de mail naar de klant.
+ * null: de bestelling staat vast. Anders wat de klant te horen krijgt.
+ */
+async function place(order: WooOrder, expectedCents: number | null, d: CheckoutDeps): Promise<CheckoutResponse | null> {
   const total = parseUsdToCents(order.total);
-  if (total === null || order.currency !== "USD" || total !== req.expectedTotalCents) {
-    d.log("ordertotaal wijkt af, order geannuleerd", { orderId: order.id, wooTotal: order.total, confirmed: req.expectedTotalCents });
+  if (total === null || order.currency !== "USD" || total !== expectedCents) {
+    d.log("ordertotaal wijkt af, order geannuleerd", { orderId: order.id, wooTotal: order.total, confirmed: expectedCents });
     await d.woo
       .updateOrder(order.id, { status: "cancelled", meta_data: [{ key: "_ssh_cancel_reason", value: `total_mismatch:${order.total}` }] })
       .catch(() => d.log("annuleren mislukt", { orderId: order.id }));
     return fail("unavailable", "We konden het totaalbedrag niet bevestigen en hebben je bestelling niet aangenomen. Betaal niets en neem contact op via WhatsApp.");
   }
-  if (order.status === "pending" && !(await placeOnHold(order.id, d))) {
-    // Zonder deze stap krijgt de klant geen mail en mist de winkel de bestelling. Dus geen succes: dezelfde poging komt hier via
-    // finishExisting terug en maakt het af.
-    d.log("status op on-hold zetten mislukt", { orderId: order.id });
-    return fail("unavailable", UNCONFIRMED);
-  }
+  const placed = order.status !== "pending" || (await placeOnHold(order.id, d));
+  if (placed) return null;
+  // Zonder deze stap krijgt de klant geen mail en mist de winkel de bestelling. Dus geen succes: dezelfde poging komt hier via
+  // finishExisting terug en maakt het af. Komt die niet, dan annuleert Core hem na een tot twee uur ("unfinished").
+  d.log("status op on-hold zetten mislukt", { orderId: order.id });
+  return fail("unavailable", placed === false ? UNAVAILABLE : UNCONFIRMED);
+}
+
+async function finalize(order: WooOrder, req: CheckoutRequest, rates: Rates | null, d: CheckoutDeps): Promise<CheckoutResponse> {
+  const problem = await place(order, req.expectedTotalCents, d);
+  if (problem) return problem;
   const summary = summaryFromWooOrder(order, rates);
   return summary ? { ok: true, mode: "live", order: summary, redirect: payPath(order, req) } : fail("unavailable", UNCONFIRMED);
 }

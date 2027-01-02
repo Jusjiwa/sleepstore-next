@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import snapshot from "@/data/catalog-snapshot.json";
 import type { Product } from "@/lib/catalog/types";
-import { maxPoints, pointsDiscountCents } from "@/lib/checkout-schema";
+import { alleenOphalen, maxPoints, pointsDiscountCents, PREORDER_OPHALEN } from "@/lib/checkout-schema";
 import { checkoutInfo, processCheckout, resolveLine, type Resolved } from "@/lib/server/checkout";
 import { readEnv } from "@/lib/server/env";
 import { WooRefused, type WooClient, type WooOrder } from "@/lib/server/woo";
@@ -188,7 +188,7 @@ describe("afrekenen live: punten, voorraad en herhaling", () => {
     const stuck = shop({ update: () => { tries++; throw new Error("woo_http_500"); } });
     const r = await processCheckout(base, {}, stuck.live);
     expect(r).toMatchObject({ ok: false, code: "unavailable" });
-    expect(!r.ok && r.message).toContain("Betaal nog niets");
+    expect(!r.ok && r.message).toContain("Er is niets besteld");
     expect(tries).toBe(2);
     expect(JSON.stringify(stuck.logs)).not.toMatch(/Klant|8123456|example/);
     const again = shop({ known: { orderId: 77 } });
@@ -295,9 +295,51 @@ describe("afrekenen live: punten, voorraad en herhaling", () => {
     const change = { ...base, lines: [{ ...base.lines[0], qty: 1 }], expectedTotalCents: variation.priceCents };
     expect(await processCheckout(change, {}, live)).toMatchObject({ ok: false, code: "already_placed", redirect: "/bestelling/77?key=wc_order_test" });
     expect(created).toHaveLength(0);
-    expect(updated).toHaveLength(0);
+    // Hij stond nog op pending, dus de winkel wist er nog niets van: eerst vastzetten, dan pas het adres.
+    expect(updated).toEqual([{ status: "on-hold" }]);
+    const placed = shop({ known: { orderId: 77 }, found: { status: "on-hold" } });
+    expect(await processCheckout(change, {}, placed.live)).toMatchObject({ ok: false, code: "already_placed" });
+    expect(placed.updated).toHaveLength(0);
     const gone = shop({ known: { orderId: 77 }, found: { status: "cancelled" } }).live;
     expect(await processCheckout(base, {}, gone)).toMatchObject({ ok: false, code: "already_placed" });
+  });
+  it("een bestelling die op pending blijft hangen geeft nooit een betaalscherm, ook niet met een andere mand", async () => {
+    const change = { ...base, lines: [{ ...base.lines[0], qty: 1 }], expectedTotalCents: variation.priceCents };
+    const stuck = () => { throw new Error("woo_http_500"); };
+    const r = await processCheckout(change, {}, shop({ known: { orderId: 77 }, update: stuck }).live);
+    expect(r).toMatchObject({ ok: false, code: "unavailable" });
+    expect(r).not.toHaveProperty("redirect");
+    expect(!r.ok && r.message).toContain("Er is niets besteld");
+    // Is ook niet te zien hoe hij erbij staat, dan zeggen we dat niet.
+    const { live } = shop({ known: { orderId: 77 }, update: stuck });
+    let reads = 0;
+    const blind = { ...live, woo: { ...live.woo, getOrder: async (id: number) => (reads++ ? stuck() : live.woo.getOrder(id)) } };
+    const u = await processCheckout(change, {}, blind);
+    expect(!u.ok && u.message).toContain("Betaal nog niets");
+    // Rekende WooCommerce een ander bedrag, dan gaat hij weg in plaats van vast te staan.
+    const wrong = shop({ known: { orderId: 77 }, found: { total: "1.00" } });
+    expect(await processCheckout(change, {}, wrong.live)).not.toHaveProperty("redirect");
+    expect(wrong.updated).toMatchObject([{ status: "cancelled" }]);
+  });
+  it("ruimde Core de halve bestelling op (unfinished), dan maakt dezelfde poging een nieuwe", async () => {
+    // resolve geeft na het annuleren orderId null, met hetzelfde checkoutId.
+    const { created, live } = shop({ known: { orderId: null } });
+    expect((await processCheckout(base, {}, live)).ok).toBe(true);
+    expect((await processCheckout(base, {}, live)).ok).toBe(true);
+    expect(created.map((p) => meta(p, "_ssh_checkout_id"))).toEqual([base.checkoutId, base.checkoutId]);
+  });
+  it("bezorgt geen mand waarvan alles nog moet komen, zoals het scherm zegt", async () => {
+    const delivery = { ...base, fulfilment: { method: "delivery", street: "Kwattaweg 1" } };
+    const method = { enabled: true, costCents: 1000, totalCents: 1000, methodId: "flat_rate", instanceId: 1, title: "Bezorgen" };
+    const { created, live } = shop({ item: { stock_status: "onbackorder" } });
+    const woo = { ...live.woo, getShippingMethod: async () => method } as unknown as WooClient;
+    expect(await processCheckout(delivery, {}, { ...live, woo })).toEqual({ ok: false, code: "validation", message: PREORDER_OPHALEN });
+    expect(created).toHaveLength(0);
+    expect((await processCheckout(base, {}, live)).ok).toBe(true);
+    expect([[], [true], [true, false]].map(alleenOphalen)).toEqual([false, true, false]);
+    // In de demo uit de catalogus.
+    const later = products.map((p) => (p.id === jersey.id ? { ...p, variations: p.variations.map((v) => ({ ...v, stockStatus: "onbackorder" as const })) } : p));
+    expect(await processCheckout(delivery, {}, { ...deps, catalog: async () => later })).toMatchObject({ ok: false, message: PREORDER_OPHALEN });
   });
   it("klikgegevens en internetadres alleen met toestemming, en alleen in de juiste vorm", async () => {
     const ctx = { ip: "1.2.3.4", userAgent: "ua", fbp: "fb.1.1767225600000.123", fbc: "<script>" };
@@ -333,14 +375,18 @@ describe("robots", () => {
     expect(await code({ startToken }, T + 1000)).toBe("validation");
     expect(await code({ startToken, elapsedMs: 10 }, T + 5000)).toBe("validation");
     expect(await code({ startToken: `1.${startToken!.split(".")[1]}` }, T + 5000)).toBe("validation");
-    expect(await code({ startToken }, T + 8 * 86_400_000)).toBe("validation");
+    expect(await code({ startToken }, T + 23 * 3_600_000)).toBe("price_changed");
+    expect(await code({ startToken }, T + 25 * 3_600_000)).toBe("validation");
+    // Zonder bewijs komt het verzoek niet van onze pagina, hoe lang de afzender ook zegt te hebben gewacht.
+    expect(await code({}, T + 5000)).toBe("validation");
   });
   it("vijf nieuwe bestellingen per uur per mailadres; opnieuw proberen telt niet", async () => {
     const id = (n: number) => `3f0c6a8e-6a1b-4d7e-9a2c-0000000000${10 + n}`;
+    const { startToken } = await checkoutInfo(live(T - 5000));
     const customer = { ...base.customer, email: "robot@example.com", phone: "+597 8654321" };
-    for (let n = 0; n < 5; n++) for (let keer = 0; keer < 2; keer++) expect(await code({ checkoutId: id(n), customer }, T)).toBe("price_changed");
-    expect(await code({ checkoutId: id(5), customer }, T)).toBe("rate_limited");
-    expect(await code({ checkoutId: id(5), customer: { ...customer, email: "ander@example.com" } }, T + 3_600_001)).toBe("price_changed");
+    for (let n = 0; n < 5; n++) for (let keer = 0; keer < 2; keer++) expect(await code({ startToken, checkoutId: id(n), customer }, T)).toBe("price_changed");
+    expect(await code({ startToken, checkoutId: id(5), customer }, T)).toBe("rate_limited");
+    expect(await code({ startToken, checkoutId: id(5), customer: { ...customer, email: "ander@example.com" } }, T + 3_600_001)).toBe("price_changed");
   });
 });
 

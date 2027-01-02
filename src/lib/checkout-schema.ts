@@ -122,3 +122,7 @@ export interface CheckoutInfo {
   /** Stuur dit mee als startToken bij het bestellen. */
   startToken?: string;
 }
+
+/** Moet alles in de mand nog binnenkomen, dan is er op zaterdag niets te bezorgen. Eén regel voor het scherm en de server. */
+export const alleenOphalen = (nalevering: boolean[]) => nalevering.length > 0 && nalevering.every(Boolean);
+export const PREORDER_OPHALEN = "Een pre-order bezorgen we niet: je haalt hem op in de winkel zodra hij binnen is.";
