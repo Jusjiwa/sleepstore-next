@@ -399,7 +399,7 @@ final class SSC_Messages {
         $o = self::kassa_order($req);
         $in = SSC_Module::body($req);
         $kind = SSC_Module::text($in['kind'] ?? '', 20);
-        self::by_staff($o, $kind, SSC_Module::text($in['key'] ?? '', 36), SSC_Module::text($in['employee'] ?? '', 40), ($in['again'] ?? false) === true, SSC_Module::text($in['sure'] ?? '', 15));
+        self::by_staff($o, $kind, SSC_Module::text($in['key'] ?? '', 36), SSC_Module::staff_name($in['employee'] ?? ''), ($in['again'] ?? false) === true, SSC_Module::text($in['sure'] ?? '', 15));
         return ['sent' => true, 'label' => self::choices($o)[$kind] ?? self::KINDS[$kind][0], 'history' => self::history_view($o)];
     }
 

@@ -49,7 +49,7 @@ final class SSC_Kassa {
         $o = wc_get_order((int) $req['id']);
         if (!$o instanceof WC_Order) throw new SSC_Error('ssc_not_found', 'Deze bestelling bestaat niet.', 404);
         $in = SSC_Module::body($req);
-        $staff = SSC_Module::text($in['employee'] ?? '', 40);
+        $staff = SSC_Module::staff_name($in['employee'] ?? '');
         if ($staff === '') throw new SSC_Error('ssc_fields', 'De naam van de medewerker ontbreekt.', 400);
         if (!SSC_Proof::ours($o)) return ['site' => false]; // gewone bestelling: Core doet er vanzelf niets mee
         [$o, $reopened] = SSC_Expire::till($o->get_id(), $staff, ($in['reopen'] ?? false) === true);
@@ -81,7 +81,7 @@ final class SSC_Kassa {
         });
         self::route('POST', '/customers/(?P<id>\d+)/points/redeem', function ($req) {
             self::need('punten');
-            return SSC_Points::redeem(self::customer((int) $req['id'])->get_id(), (string) $req->get_param('key'), get_current_user_id(), (string) $req->get_param('employee'));
+            return SSC_Points::redeem(self::customer((int) $req['id'])->get_id(), (string) $req->get_param('key'), get_current_user_id(), SSC_Module::staff_name($req->get_param('employee')));
         });
         self::route('POST', '/orders/(?P<id>\d+)/hold', [self::class, 'hold']);
         self::route('GET', '/orders/(?P<id>\d+)/messages', [SSC_Messages::class, 'kassa_view']);

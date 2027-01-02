@@ -309,11 +309,13 @@ final class SSC_Proof {
     }
 
     /** De medewerker zag het geld op de bank. Dit is de enige knop hier die een bestelling op betaald zet. */
-    public static function paid(int $order_id, int $staff): string {
-        return SSC_Store::lock("proof:$order_id", function () use ($order_id, $staff) {
+    public static function paid(int $order_id, int $staff, bool $asked = false): string {
+        return SSC_Store::lock("proof:$order_id", function () use ($order_id, $staff, $asked) {
             $o = self::staff_order($order_id);
             if ($o->is_paid()) throw new SSC_Error('ssc_paid', 'Deze bestelling stond al op betaald.');
             if ($o->has_status('refunded')) throw new SSC_Error('ssc_paid', 'Deze bestelling is terugbetaald.');
+            // Zelfde slot als de kassa, dus dit ziet ook een klant die er net staat. Anders betaalt die twee keer.
+            if (!$asked && SSC_Expire::at_till($o)) throw new SSC_Error('ssc_till', 'De klant is vandaag met deze bestelling aan de kassa. Vraag of er daar is betaald. Nog niet? Klik dan opnieuw op Geld is binnen en vink dat aan.');
             $o->add_order_note('Betaling gezien op de bank.', 0, true);
             if (!$o->payment_complete()) throw new SSC_Error('ssc_paid', 'WooCommerce kon de bestelling niet op betaald zetten. Doe het in de bestelling zelf.');
             self::log('proof_paid', $o, $staff);
@@ -393,9 +395,10 @@ final class SSC_Proof {
         $list = [];
         if ($p->status === 'new') {
             $short = SSC_Stock::short($o);
+            $till = SSC_Expire::at_till($o);
             $warn = ($o->has_status('cancelled') ? ' Let op: deze bestelling was geannuleerd en wordt weer actief.' : '') . ($short ? ' Niet meer op voorraad: ' . implode(', ', $short) . '.' : '')
-                . (SSC_Expire::at_till($o) ? ' De klant was vandaag ook aan de kassa. Vraag eerst of er daar al is betaald.' : '');
-            if (!$o->is_paid()) $list[] = SSC_Module::popup_parts('Geld is binnen', "Bestelling $nr betaald?", SSC_Module::form('proof_paid', '<input type="hidden" name="order" value="' . $o->get_id() . '">', 'Ja, zet op betaald', true), 'button', 'Kijk op de bank of het hele bedrag er staat: ' . self::amount($o) . ".$warn");
+                . ($till ? ' De klant was vandaag ook aan de kassa. Vraag eerst of er daar al is betaald.' : '');
+            if (!$o->is_paid()) $list[] = SSC_Module::popup_parts('Geld is binnen', "Bestelling $nr betaald?", SSC_Module::form('proof_paid', '<input type="hidden" name="order" value="' . $o->get_id() . '">' . ($till ? '<label><input type="checkbox" name="till" value="1" required> Aan de kassa is nog niet betaald</label>' : ''), 'Ja, zet op betaald', true), 'button', 'Kijk op de bank of het hele bedrag er staat: ' . self::amount($o) . ".$warn");
             $radio = '';
             foreach (self::REASONS as $k => $label) $radio .= '<label><input type="radio" name="reason" value="' . $k . '" required> ' . esc_html($label) . '</label>';
             $list[] = SSC_Module::popup_parts('Klopt niet', 'Wat klopt er niet?', SSC_Module::form('proof_reject', $id . $radio, 'Afkeuren', true), 'link', 'De klant krijgt bericht en kan een nieuw bewijs sturen.');
@@ -511,7 +514,7 @@ final class SSC_Proof {
         add_action('woocommerce_email_before_order_table', [self::class, 'mail_button'], 5, 3);
 
         SSC_Module::section('betaalbewijs', 'Te controleren', [self::class, 'page']);
-        SSC_Module::action('proof_paid', fn($in) => self::paid(absint($in['order'] ?? 0), get_current_user_id()));
+        SSC_Module::action('proof_paid', fn($in) => self::paid(absint($in['order'] ?? 0), get_current_user_id(), ($in['till'] ?? '') === '1'));
         SSC_Module::action('proof_reject', fn($in) => self::reject(absint($in['proof'] ?? 0), SSC_Module::text($in['reason'] ?? '', 12), get_current_user_id()));
         SSC_Module::action('proof_move', fn($in) => self::move(absint($in['proof'] ?? 0), absint($in['order'] ?? 0), get_current_user_id()));
         SSC_Module::action('proof_delete', fn($in) => self::delete(absint($in['proof'] ?? 0), get_current_user_id()));
