@@ -12,7 +12,8 @@ const MandVenster = dynamic(() => import("../mand/MandVenster").then((m) => m.Ma
 export function LazyCart() {
   const mand = useCart();
   const [vorig, setVorig] = useState(mand);
-  const [nodig, setNodig] = useState(false);
+  // Ging de mand al open voordat dit onderdeel er was (trage telefoon), dan is hij meteen nodig.
+  const [nodig, setNodig] = useState(mand.open);
   const [nieuw, setNieuw] = useState<CartLine[]>([]);
   const [toegevoegd, setToegevoegd] = useState(false);
   if (mand !== vorig) {

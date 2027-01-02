@@ -342,6 +342,8 @@ test("betaalscherm: elke toestand, en rekeningnummers alleen als er betaald mag 
 });
 
 const kiezer = (page: Page) => page.getByLabel("Betaalbewijs kiezen");
+/** Een bestand kiezen kan pas als de pagina is opgestart: een klant komt er via de knop, die dan ook pas werkt. */
+const opgestart = (page: Page) => expect.poll(() => kiezer(page).evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
 const pdf = (bytes = 200) => Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(bytes, 32)]);
 
 test("betaalbewijs: jpg, png, pdf, te groot, vermomd, vervangen en verwijderen via de echte route", async ({ page }) => {
@@ -352,6 +354,7 @@ test("betaalbewijs: jpg, png, pdf, te groot, vermomd, vervangen en verwijderen v
   const blok = page.locator("#betaalbewijs");
 
   // Een pdf boven 4 MB gaat niet eens weg, een gewijzigd ander bestand weigert de server op de inhoud.
+  await opgestart(page);
   await kiezer(page).setInputFiles({ name: "groot.pdf", mimeType: "application/pdf", buffer: pdf(4 * 1024 * 1024) });
   await expect(blok.getByRole("alert")).toContainText("Dit bestand is te groot.");
   await kiezer(page).setInputFiles({ name: "foto.heic", mimeType: "image/heic", buffer: Buffer.alloc(4 * 1024 * 1024 + 1) });
@@ -397,6 +400,7 @@ test("betaalbewijs: na een verbroken verbinding stuurt Opnieuw proberen hetzelfd
   await eigenAdres(page);
   await page.goto("/bestelling/1?demo=open");
   await page.route("**/api/betaling/bewijs", (r) => r.abort());
+  await opgestart(page);
   await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
   await expect(page.locator("#betaalbewijs").getByRole("alert")).toContainText("Uploaden is niet gelukt.");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
@@ -420,6 +424,7 @@ test("vervallen: terughalen brengt het betaalscherm terug, en anders zegt het sc
 
   await page.goto("/bestelling/1?demo=vervallenlaat");
   await page.getByRole("button", { name: "Ik heb al betaald" }).click();
+  await opgestart(page);
   await kiezer(page).setInputFiles({ name: "bon.pdf", mimeType: "application/pdf", buffer: pdf() });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je betaalbewijs is binnen.");
 });
@@ -440,6 +445,7 @@ test("iemand anders betaalt: via de link, zonder iets over de klant of de produc
   await expect(page.getByText("Zet altijd het bestelnummer in de omschrijving.")).toBeVisible();
   await expect(page.getByText("11709898")).toBeVisible();
   await expect(page.getByRole("link", { name: /winkelmand|account|menu/i })).toHaveCount(0);
+  await opgestart(page);
   await kiezer(page).setInputFiles({ name: "bon.png", mimeType: "image/png", buffer: await foto(page, "image/png", 300, 300) });
   await expect(page.getByText("Ontvangen. We controleren je betaling.")).toBeVisible();
   // Soms betaalt iemand in delen: de rekening blijft staan.
