@@ -86,6 +86,7 @@ Fouten: `ssc_code` 401, `ssc_expired` 401 of 409, `ssc_phone` 400, `ssc_country`
   Voor Core 0.10.0 stond daar door een fout nooit `"kassa"`.
 - **Nieuw**: `hasInvoice` ook in de lijst, `discount` en `pointsUsed` in de details.
 - Winkelaankopen komen vanzelf bij het account als het nummer door de klant is bevestigd en de achternaam klopt (**nieuw**). De site hoeft niets te doen.
+  Ze geven standaard geen punten; dat is één vinkje op de tab Spaarpunten.
 - Opnieuw bestellen: gebruik `productId` en `variationId` uit `lines`, en haal prijs en voorraad vers op.
 
 ## Afrekenen
