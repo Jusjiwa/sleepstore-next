@@ -26,7 +26,8 @@ De site vraagt het betaalscherm dus niet meer zelf op bij WooCommerce. `getOrder
 | Betaallink | iemand anders die betaalt | `/betalen/{id}?code={payerCode}` |
 
 Deze adressen staan vast: Core zet ze in mails en WhatsApp berichten. Allebei `noindex`, `Cache-Control: no-store` en
-`Referrer-Policy: no-referrer`. `{id}` is het WooCommerce id, niet het bestelnummer dat de klant ziet (`number`).
+`Referrer-Policy: strict-origin`: alleen het domein gaat mee, nooit het pad of de sleutel. Geen `no-referrer`, want dan kan de browser bij een
+`POST` de kop `Origin` als `null` sturen en weigert de site uploaden, weghalen en terughalen. `{id}` is het WooCommerce id, niet het bestelnummer dat de klant ziet (`number`).
 
 ## Alle routes
 
