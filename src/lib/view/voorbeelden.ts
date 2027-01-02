@@ -2,11 +2,13 @@
 // product ID's van de winkel. De echte pagina's halen dit uit de catalogus en gebruiken dit bestand niet.
 import type { KoopProduct } from "@/components/product/Koopdeel";
 import type { KaartjeProduct, VerhaalDeel } from "@/components/product/onder";
+import type { Eigenschap } from "@/components/categorie/Vergelijkkaart";
 import { sizeRows } from "@/lib/size-match";
 import { KLEINE_TEGELS, sierkussenTegel, TEGELS } from "./beelden";
 import { LINKS } from "./links";
+import type { FilterProduct } from "./filter";
 import type { Variant } from "./koop";
-import type { Beeld, Foto, Kleur, VraagAntwoord } from "./types";
+import type { Beeld, CardProduct, Foto, Kleur, VraagAntwoord } from "./types";
 
 const winkel = (pad: string) => `https://sleepstore.sr/wp-content/uploads/${pad}`;
 const plat = (src: string, breedte: number, hoogte: number): Beeld => ({ src, breedte, hoogte, alt: "" });
@@ -232,3 +234,69 @@ export const KAARTJES: KaartjeProduct[] = [
   { naam: "Memory Foam Pillow", href: "/product/cryotex-cooling-pillow", beeld: TEGELS.memoryFoam, srd: 2262 },
 ];
 export const COMBINEER: KaartjeProduct = { naam: "Combineer met percale katoen dekbedset", href: LINKS.dekbedden, beeld: KLEINE_TEGELS.percaleDekbedset, srd: 5031, regel: "5.031 · $129. 2 kussenslopen inbegrepen." };
+
+const KAART: CardProduct = { slug: "jersey", naam: "Jersey hoeslaken", href: LINKS.hoeslakens, prijsUsdCents: 1300, prijsSrd: 507, beeld: plat(winkel(JERSEY_FOTO.Wit), 1000, 1080), voorraad: "op-voorraad", kleuren: JERSEY_KLEUREN, mandregel: null };
+const FILTERKLEUREN: Kleur[] = [
+  { naam: "Wit", hex: "#F7F5F0" },
+  { naam: "Grijs", hex: "#939391" },
+  { naam: "Bruin", hex: "#7A5C48" },
+  { naam: "Blauw", hex: "#4A6FA5" },
+  { naam: "Groen", hex: "#4A7A56" },
+  { naam: "Roze", hex: "#DFA3B2" },
+  { naam: "Rood", hex: "#A92A2A" },
+  { naam: "Paars", hex: "#6B4C86" },
+];
+const alle = (maten: string[], kleuren: string[]) => maten.flatMap((maat) => kleuren.map((kleur) => ({ maat, kleur })));
+const MATEN = ["80/100 × 200 cm", "90 × 220 cm", "140 × 200 cm", "160 × 200 cm", "160/180 × 200 cm", "180 × 200 cm", "180 × 220 cm", "190/200 × 200/220 cm", "200 × 200 cm", "200 × 220 cm"];
+const bolletjes = (...namen: string[]) => FILTERKLEUREN.filter((k) => namen.includes(k.naam));
+export const HOESLAKENS: { producten: FilterProduct[]; maten: string[]; kleuren: Kleur[]; soorten: string[]; label: string } = {
+  label: "Hoeslakens",
+  maten: MATEN,
+  kleuren: FILTERKLEUREN,
+  soorten: ["Jersey", "Double jersey", "Percale", "Satijn", "Waterdicht"],
+  producten: [
+    { product: KAART, soort: "Jersey", nieuw: 1, combinaties: alle([MATEN[0], MATEN[2], MATEN[4], MATEN[7]], FILTERKLEUREN.map((k) => k.naam)) },
+    { product: { ...KAART, slug: "double", naam: "Double Jersey hoeslaken", prijsSrd: 2067, beeld: plat(winkel(JERSEY_FOTO.Rood), 1000, 1080), voorraad: "bijna-uitverkocht", kleuren: bolletjes("Rood", "Groen") }, soort: "Double jersey", nieuw: 2, combinaties: alle([MATEN[4], MATEN[7]], ["Rood", "Groen"]) },
+    { product: { ...KAART, slug: "percale", naam: "Percale hoeslaken", prijsSrd: 897, beeld: TEGELS.hoeslakens, kleuren: bolletjes("Wit", "Grijs", "Blauw") }, soort: "Percale", nieuw: 4, combinaties: alle([MATEN[1], MATEN[3], MATEN[6], MATEN[9]], ["Wit", "Grijs", "Blauw"]) },
+    { product: { ...KAART, slug: "satijn", naam: "Katoen Satijn hoeslaken", prijsSrd: 1131, beeld: plat(winkel("2025/07/8720578053179-2048x1638.jpg"), 2048, 1638), voorraad: "bijna-uitverkocht", kleuren: bolletjes("Groen", "Roze", "Bruin") }, soort: "Satijn", nieuw: 3, combinaties: alle([MATEN[5], MATEN[8]], ["Groen", "Roze", "Bruin"]) },
+    { product: { ...KAART, slug: "waterdicht", naam: "Waterdicht hoeslaken", prijsSrd: 1560, beeld: plat(winkel("2025/10/waterdichte_incontinentie_hoeslaken_1280px.webp"), 1280, 1280), kleuren: bolletjes("Wit") }, soort: "Waterdicht", nieuw: 5, combinaties: alle([MATEN[1], MATEN[5], MATEN[8]], ["Wit"]) },
+  ],
+};
+const kussenkaart = (naam: string, prijsSrd: number, beeld: Beeld): CardProduct => ({ ...KAART, slug: naam, naam, prijsSrd, beeld, kleuren: [], href: LINKS.hoofdkussens });
+export const VERGELIJK: { product: CardProduct; pluspunten: string[]; eigenschappen: Eigenschap[] }[] = [
+  {
+    product: kussenkaart("OrthiFlex Pillow", 3315, TEGELS.orthiflex),
+    pluspunten: ["Drie losse lagen, zelf aan te passen", "Verkoelende hoes met CryoTex©"],
+    eigenschappen: [
+      { naam: "Stevigheid", tekst: "Heel stevig", vol: 8, licht: 1 },
+      { naam: "Hoogte", tekst: "Zelf aan te passen", vol: 2, licht: 2 },
+      { naam: "Verkoeling", tekst: "Erg koel", vol: 9 },
+      { naam: "Ventilatie", tekst: "Gemiddeld", vol: 5 },
+    ],
+  },
+  {
+    product: kussenkaart("Memory Foam Pillow", 2262, TEGELS.memoryFoam),
+    pluspunten: ["Vulling weg te halen tot het goed voelt", "Verkoelende hoes met CryoTex©"],
+    eigenschappen: [
+      { naam: "Stevigheid", tekst: "Zelf aan te passen", leeg: 2, vol: 0, licht: 6 },
+      { naam: "Hoogte", tekst: "Zelf aan te passen", leeg: 2, vol: 0, licht: 6 },
+      { naam: "Verkoeling", tekst: "Erg koel", vol: 9 },
+      { naam: "Ventilatie", tekst: "Luchtig", vol: 6 },
+    ],
+  },
+  {
+    product: { ...kussenkaart("3D Sense Pillow", 1872, TEGELS.senseKussen), voorraad: "uitverkocht" },
+    pluspunten: ["Tijk van 100% percale katoen", "Ventilatieband voor luchtcirculatie"],
+    eigenschappen: [
+      { naam: "Stevigheid", tekst: "Medium", vol: 6 },
+      { naam: "Hoogte", tekst: "Halfhoog", vol: 5 },
+      { naam: "Verkoeling", tekst: "Koel", vol: 7 },
+      { naam: "Ventilatie", tekst: "Erg luchtig", vol: 9 },
+    ],
+  },
+];
+export const HOESLAKEN_STUKKEN = [
+  { kop: "Hoeslakens kopen in Suriname", tekst: "Een goed hoeslaken merk je eigenlijk niet. Het blijft strak liggen, voelt prettig aan en laat lucht door. Omdat het hier het hele jaar warm is, hebben we vooral hoeslakens van katoen. Je kiest uit zacht gebreid jersey, glad percale en soepel satijn." },
+  { kop: "Katoenen hoeslaken of complete set?", tekst: "Met een los hoeslaken vervang je alleen wat nodig is. Handig als je al mooie slopen of een overtrek hebt. Wil je alles in dezelfde kleur en stof, dan is een complete lakenset makkelijker. Je vindt beide online en in onze winkel in Hermitage Mall in Paramaribo." },
+];
+export const HOESLAKEN_FOTO = plat(winkel("2025/01/8717703801156_1600px.webp"), 1600, 1200);

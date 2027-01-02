@@ -2,6 +2,7 @@
 // zodat lijndikte, maat en vorm overal gelijk zijn. Enige uitzondering: het WhatsApp beeldmerk (een merklogo).
 // Decoratief: aria-hidden; de knop of tekst ernaast draagt de betekenis.
 import {
+  ArrowDownUp,
   Banknote,
   CalendarCheck,
   CircleCheck,
@@ -114,6 +115,7 @@ export const BonIcon = icon(Receipt);
 export const BestandIcon = icon(FileText);
 export const GeluktIcon = icon(CircleCheck);
 export const FilterIcon = icon(SlidersHorizontal);
+export const SorteerIcon = icon(ArrowDownUp);
 export const InfoIcon = icon(Info);
 export const ClockIcon = icon(Clock);
 export const HouseIcon = icon(House);
