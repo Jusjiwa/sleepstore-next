@@ -5,7 +5,7 @@ import { kaartenVan, type WinkelKaart, type WinkelProduct } from "@/lib/catalog/
 import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
 import type { CardProduct } from "./types";
-import { zoekregel, type ZoekBron, type ZoekCategorie } from "./zoek";
+import { vind, type ZoekBron, type ZoekCategorie } from "./zoek";
 
 const CATEGORIEEN: ZoekCategorie[] = [
   { naam: "Hoofdkussens", href: LINKS.hoofdkussens, beeld: productbeeld("cryotex-orthiflex-pillow") },
@@ -19,11 +19,11 @@ const CATEGORIEEN: ZoekCategorie[] = [
   { naam: "Kussenslopen", href: LINKS.kussenslopen },
 ];
 
-/** Waarop een kaart te vinden is, naast zijn naam: regel, categorie en soort, en de kleuren als die op één kaart staan. */
-const zoektekst = (p: WinkelProduct, k: WinkelKaart) => [p.regel, categorie(p.categorie)?.naam, p.filter, ...k.kleuren.map((x) => x.naam)].filter(Boolean).join(" ");
+/** Waarop een kaart te vinden is, naast zijn naam en categorie: regel en soort, en de kleuren als die op één kaart staan. */
+const zoektekst = (p: WinkelProduct, k: WinkelKaart) => [p.regel, p.filter, ...k.kleuren.map((x) => x.naam)].filter(Boolean).join(" ");
 
 async function alles() {
-  return (await winkel()).flatMap((p) => kaartenVan(p).map((kaart) => ({ kaart, tekst: zoektekst(p, kaart) })));
+  return (await winkel()).flatMap((p) => kaartenVan(p).map((kaart) => ({ kaart, naam: kaart.naam, tekst: zoektekst(p, kaart), categorie: categorie(p.categorie)?.naam, uitverkocht: kaart.voorraad === "uitverkocht" })));
 }
 
 /** Zonder sierkussens in de winkel is er ook geen categorie om naartoe te gaan. */
@@ -35,15 +35,12 @@ export async function zoekCategorieen(): Promise<ZoekCategorie[]> {
 /** Alles wat het zoekscherm in de browser nodig heeft. */
 export async function zoekbron(): Promise<ZoekBron> {
   return {
-    producten: (await alles()).map(({ kaart: k, tekst }) => ({ naam: k.naam, tekst, href: k.href, beeld: k.beeld, srd: k.prijsSrd, uitverkocht: k.voorraad === "uitverkocht" })),
+    producten: (await alles()).map(({ kaart: k, ...rest }) => ({ ...rest, href: k.href, beeld: k.beeld, srd: k.prijsSrd })),
     categorieen: await zoekCategorieen(),
   };
 }
 
 /** De kaarten voor de pagina met zoekresultaten, te koop vooraan: zelfde regels en zelfde bron als hierboven. */
 export async function zoekKaarten(vraag: string): Promise<CardProduct[]> {
-  const past = zoekregel(vraag);
-  if (!past) return [];
-  const raak = (await alles()).filter(({ kaart, tekst }) => past(`${kaart.naam} ${tekst}`)).map(({ kaart }) => ({ ...kaart, regel: undefined }));
-  return raak.sort((a, b) => Number(a.voorraad === "uitverkocht") - Number(b.voorraad === "uitverkocht"));
+  return (vind(await alles(), vraag, (p) => p) ?? []).map(({ kaart }) => ({ ...kaart, regel: undefined }));
 }
