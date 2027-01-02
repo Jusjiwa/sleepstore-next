@@ -9,6 +9,7 @@ import type { CartLine } from "../cart";
 import { usdCentsToSrd, type Rates } from "../money";
 import { attributeOrder, optionLabel } from "./format";
 import { bestandsnaam, uploadPad } from "./fotos";
+import type { CardProduct, Maatkeuze } from "../view/types";
 import type { Product, StockStatus } from "./types";
 
 export type Voorraad = "op-voorraad" | "bijna-uitverkocht" | "uitverkocht" | "nalevering";
@@ -319,27 +320,42 @@ export function mandregel(p: WinkelProduct, kleur?: string): CartLine | null {
   return v && opVoorraad(v) ? naarMandregel(p, v) : null;
 }
 
-/** Zet een gekozen variant om in een regel voor de winkelmand. null als hij niet te bestellen is. */
-export function naarMandregel(p: WinkelProduct, v: WinkelVariant, qty = 1): CartLine | null {
-  if (v.productId === null || v.variationId === null || !teBestellen(v)) return null;
+function regelVan(p: WinkelProduct, v: WinkelVariant, qty: number): CartLine | null {
+  if (v.productId === null || v.variationId === null) return null;
   const kleur = p.kleuren.find((k) => k.naam === v.kleur);
   return { productId: v.productId, variationId: v.variationId, qty, name: p.naam, variant: keuzeTekst(v), image: (kleur?.beeld ?? p.beeld)?.src ?? null, priceCents: v.prijsUsdCents, href: variantHref(p, v) };
 }
 
+/** Zet een gekozen variant om in een regel voor de winkelmand. null als hij niet te bestellen is. */
+export const naarMandregel = (p: WinkelProduct, v: WinkelVariant, qty = 1): CartLine | null => (teBestellen(v) ? regelVan(p, v, qty) : null);
+
+/** "180 × 200, King": de maat zoals het paneel "Kies je maat" hem noemt, zonder cm en zonder wat erbij zit. */
+const maatnaam = (v: WinkelVariant) => [v.keuzes.Maat.replace(/ cm$/, ""), ...v.noot.split(", ").filter((n) => n && !/^met /i.test(n))].join(", ");
+
+/**
+ * De maten voor "Kies je maat", als de maat het enige is wat nog te kiezen valt. Uitverkochte maten staan erbij, als niet te
+ * kiezen. undefined: er valt meer (of niets) te kiezen, of er is een maat op nalevering; dat hoort de klant eerst te lezen.
+ */
+export function maatkeuzes(p: WinkelProduct, kleur?: string): Maatkeuze[] | undefined {
+  const lijst = variantenVanKleur(p, kleur);
+  if (lijst.length < 2 || new Set(lijst.map((v) => v.kleur)).size > 1) return undefined;
+  if (!lijst.some(opVoorraad) || lijst.some((v) => v.voorraad === "nalevering" || Object.keys(v.keuzes).join() !== "Maat")) return undefined;
+  return [...lijst]
+    .sort((a, b) => maatgetal(a.keuzes.Maat) - maatgetal(b.keuzes.Maat))
+    .flatMap((v) => {
+      const regel = regelVan(p, v, 1);
+      return regel ? [{ naam: maatnaam(v), regel, uitverkocht: v.voorraad === "uitverkocht" }] : [];
+    });
+}
+
 // ---- Kaarten ----
 
-/** Past op CardProduct uit src/lib/view/types.ts, met extra velden voor filteren en sorteren. */
-export interface WinkelKaart {
-  slug: string;
-  naam: string;
+/** Een kaart voor de schermen (CardProduct), met extra velden om te filteren en te sorteren. */
+export interface WinkelKaart extends CardProduct {
   regel: string;
-  href: string;
   prijsUsdCents: number;
   prijsSrd: number;
-  beeld: Foto | null;
-  voorraad: Voorraad;
   kleuren: { naam: string; hex: string; licht: boolean; uitverkocht: boolean }[];
-  mandregel: CartLine | null;
   status: WinkelProduct["status"];
   /** De familie waar de kaart bij hoort. */
   sleutel: string;
@@ -347,7 +363,7 @@ export interface WinkelKaart {
   filter: string | null;
   /** Gewone kleuren en maten die nu te bestellen zijn, voor het filter op Hoeslakens. */
   kleurgroepen: string[];
-  maten: string[];
+  filtermaten: string[];
 }
 
 export function kaart(p: WinkelProduct, kleur?: string, koers?: Rates): WinkelKaart {
@@ -366,12 +382,13 @@ export function kaart(p: WinkelProduct, kleur?: string, koers?: Rates): WinkelKa
     // Eén kleur is geen keuze, en een kleur zonder tint (sierkussen) heeft geen bolletje.
     kleuren: kleur || p.kleuren.length < 2 ? [] : p.kleuren.filter((k) => k.hex).map(({ naam, hex, licht, uitverkocht }) => ({ naam, hex, licht, uitverkocht })),
     mandregel: mandregel(p, kleur),
+    maten: maatkeuzes(p, kleur),
     status: p.status,
     sleutel: p.sleutel,
     categorie: p.categorie,
     filter: p.filter,
     kleurgroepen: [...new Set(over.map((v) => p.kleuren.find((k) => k.naam === v.kleur)?.groep).filter((g): g is string => !!g))],
-    maten: [...new Set(over.map((v) => v.keuzes.Maat).filter(Boolean))].sort((a, b) => maatgetal(a) - maatgetal(b)),
+    filtermaten: [...new Set(over.map((v) => v.keuzes.Maat).filter(Boolean))].sort((a, b) => maatgetal(a) - maatgetal(b)),
   };
 }
 

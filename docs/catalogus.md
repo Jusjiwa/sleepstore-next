@@ -92,7 +92,7 @@ Gecontroleerd op 2 januari 2027: [varianten](https://developers.google.com/searc
 
 | Nu in `src/lib/view` | Wordt |
 | --- | --- |
-| `producten.ts`: `hoofdkussens()`, `lakensets()`, `sierkussens()` | `kaartenIn(await winkel(), "hoofdkussens")` en zo verder. `WinkelKaart` past op `CardProduct`. De korte regel op de homepage en in het menu is `KUSSENKAARTEN[k.sleutel].kort` |
+| `producten.ts`: `hoofdkussens()`, `lakensets()`, `sierkussens()` | `kaartenIn(await winkel(), "hoofdkussens")` en zo verder. `WinkelKaart` is een `CardProduct`, met `maten` voor "Kies je maat" (naam, prijs, voorraad en id's per maat) als de maat het enige is wat nog te kiezen valt. Voor het filter op maat is er `filtermaten`. De korte regel op de homepage en in het menu is `KUSSENKAARTEN[k.sleutel].kort` |
 | `producten.ts`: `naarKaart`, `mandregel`, `laagstePrijs`, `teKoop` | Vervallen. Te koop: `kaart.voorraad !== "uitverkocht"` |
 | `menu.ts`: vaste product ID's | `kaartVanSlug(w, slug)` met `MENUGROEPEN` en `CATEGORIEEN` |
 | `beelden.ts`: `TEGELS` van producten | `EIGEN_BEELDEN[slug]`, of gewoon `kaart.beeld` |

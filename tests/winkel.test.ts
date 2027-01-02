@@ -143,7 +143,7 @@ describe("prijzen en voorraad", () => {
   it("toont de laagste prijs die echt te bestellen is", () => {
     const p = lakenset([1, { Maat: "160 x 200 cm" }, 89, "outofstock"], [2, { Maat: "180 x 200 cm" }, 99], [3, { Maat: "200 x 200 cm" }, 109]);
     expect(laagstePrijs(p)).toBe(9900);
-    expect(kaart(p, "Desert Brown", { srdPerUsd: 39, eurPerUsd: 0.92 })).toMatchObject({ prijsUsdCents: 9900, prijsSrd: 3861, maten: ["180 × 200 cm", "200 × 200 cm"] });
+    expect(kaart(p, "Desert Brown", { srdPerUsd: 39, eurPerUsd: 0.92 })).toMatchObject({ prijsUsdCents: 9900, prijsSrd: 3861, filtermaten: ["180 × 200 cm", "200 × 200 cm"] });
   });
 
   it("valt terug op de laagste winkelprijs als alles uitverkocht is, en zet de kaart achteraan", () => {
@@ -288,4 +288,27 @@ it("past zonder omzetten op de kaart en de vragen van de schermen", () => {
   const kaarten: CardProduct[] = kaartenIn(echt, "hoofdkussens");
   const vragen: VraagAntwoord[] = homepageVragen();
   expect([kaarten.length, vragen.length]).toEqual([4, 8]);
+});
+
+describe("kies je maat", () => {
+  const korte = (maten: CardProduct["maten"]) => maten?.map((m) => [m.naam, m.uitverkocht, m.regel.productId, m.regel.variationId, m.regel.priceCents]);
+  it("levert per maat naam, voorraad, id's en prijs, kleinste eerst", () => {
+    const [p] = uit([20559, [[3, { Maat: "200×200 cm (+ 2 kussenslopen), Super King" }, 109], [1, { Maat: "160×200 cm (+ 2 kussenslopen), Queen" }, 89, "outofstock"], [2, { Maat: "180×200 cm (+ 2 kussenslopen), King" }, 99]]]);
+    const [k] = kaartenVan(p);
+    expect(k.mandregel).toBeNull();
+    expect(korte(k.maten)).toEqual([
+      ["160 × 200, Queen", true, 20559, 1, 8900],
+      ["180 × 200, King", false, 20559, 2, 9900],
+      ["200 × 200, Super King", false, 20559, 3, 10900],
+    ]);
+    expect(k.maten![1].regel).toMatchObject({ qty: 1, name: "Bamboekatoen lakenset", variant: "Desert Brown, 180 × 200 cm" });
+  });
+  it("alleen als de maat het enige is wat te kiezen valt", () => {
+    const maten = (w: WinkelProduct[], sleutel: string) => kaartenVan(pak(w, sleutel))[0].maten;
+    expect(maten(echt, "jersey-hoeslaken")).toBeUndefined(); // ook kleuren
+    expect(maten(echt, "deluxe-percale-dekbedset")).toBeUndefined();
+    expect(kaartenIn(echt, "hoofdkussens").every((k) => !k.maten)).toBe(true); // aantal, geen maat
+    // Nalevering en uitverkocht gaan naar de productpagina.
+    for (const stand of ["onbackorder", "outofstock"] as const) expect(kaartenVan(uit([20559, [[1, { Maat: "160 x 200 cm" }, 89, stand], [2, { Maat: "180 x 200 cm" }, 99, stand]]])[0])[0].maten).toBeUndefined();
+  });
 });
