@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LINKS } from "@/lib/view/links";
-import type { ZoekBron } from "@/lib/view/zoek";
+import { zoek, type ZoekBron } from "@/lib/view/zoek";
+import { telZoekopdracht } from "@/lib/view/zoeklog";
 import { SluitKnop } from "../ui/SluitKnop";
 import { ZoekVeld } from "../ui/ZoekVeld";
 import { Zoekvoorstel } from "./Zoekvoorstel";
@@ -36,13 +37,30 @@ export function ZoekVenster({ open, onSluit, id }: { open: boolean; onSluit: () 
     if (!open && el.open) el.close();
   }, [open]);
 
+  /** Een aangeklikt voorstel, of wissen of sluiten zonder dat er iets te vinden was (Escape wist eerst het veld). Wie naar /zoeken gaat, wordt daar geteld. */
+  const tel = (geklikt: boolean) => {
+    const uitslag = bron && zoek(bron, tekst);
+    if (!uitslag) return;
+    const aantal = uitslag.producten.length;
+    if (geklikt || aantal + uitslag.categorieen.length === 0) telZoekopdracht(tekst, aantal, geklikt);
+  };
+
   return (
     <dialog
       ref={dialoog}
       aria-label="Zoeken"
       className="scherm zoek"
-      onClose={(e) => e.target === e.currentTarget && onSluit()}
-      onClick={(e) => (e.target === e.currentTarget || (e.target as Element).closest("a[href^='/']")) && onSluit()}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return;
+        tel(false);
+        onSluit();
+      }}
+      onClick={(e) => {
+        const link = (e.target as Element).closest("a[href^='/']");
+        if (!link && e.target !== e.currentTarget) return;
+        if (link?.closest("ul")) tel(true);
+        onSluit();
+      }}
     >
       <div className="flex h-full flex-col overflow-y-auto overscroll-contain kop:h-auto kop:max-h-dvh">
         <div className="sticky top-0 z-10 shrink-0 bg-paper kop:border-b kop:border-line">
@@ -50,7 +68,15 @@ export function ZoekVenster({ open, onSluit, id }: { open: boolean; onSluit: () 
             <Link href={LINKS.home} aria-label="SleepStore, naar de homepage" className="max-kop:hidden">
               <Image src="/brand/sleepstore-logo.png" width={1478} height={371} alt="" sizes="163px" className="h-10.25 w-40.75" />
             </Link>
-            <ZoekVeld id={id} veld={veld} onWaarde={setTekst} className="min-w-0 flex-1" />
+            <ZoekVeld
+              id={id}
+              veld={veld}
+              onWaarde={(nieuw) => {
+                if (!nieuw) tel(false);
+                setTekst(nieuw);
+              }}
+              className="min-w-0 flex-1"
+            />
             <SluitKnop label="Zoeken sluiten" onClick={onSluit} className="justify-self-end max-kop:-mr-2 kop:-mr-3.5" />
           </div>
         </div>
