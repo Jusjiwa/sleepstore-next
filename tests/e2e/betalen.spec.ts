@@ -422,7 +422,7 @@ test("een artikel dat nog niet op voorraad is: melding en andere knop", async ({
   await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
   await expect(letop).not.toContainText("liggen direct");
   await page.getByRole("radio", { name: /Ophalen in de winkel/ }).check({ force: true });
-  await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 3.900 overboeken");
+  await expect(bestelknop(page)).toHaveText("Pre-orderen en nu SRD 4.134 overboeken");
   await expect(page.getByText("Betalen in de winkel")).toHaveCount(0);
 });
 
