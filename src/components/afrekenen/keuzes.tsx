@@ -2,7 +2,7 @@
 // De keuzeblokken bij afrekenen: ontvangst en betaalwijze. Geen zichtbaar rondje; gekozen is een blauwe rand met een vinkje
 // (besluit eigenaar). Eronder zit een gewone radio.
 import { useId, type ReactNode } from "react";
-import { metMunt } from "@/lib/view/bedrag";
+import { bedragDelen } from "@/lib/money";
 import type { Bedragen, Munt } from "@/lib/view/munt";
 import { Muntkeuze } from "../betalen/Muntkeuze";
 import { Heading } from "../Heading";
@@ -49,7 +49,7 @@ export interface Adres {
 /** Ophalen of bezorgen; de adresvelden staan er alleen bij bezorgen. */
 export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, straatFout }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; straatFout?: string }) {
   const groep = useId();
-  const tarief = bezorgCents === null ? null : metMunt(bezorgCents);
+  const tarief = bezorgCents === null ? null : bedragDelen(bezorgCents);
   return (
     <Groep kop="Hoe wil je je bestelling ontvangen?">
       <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst="Hermitage Mall, Unit 54 (boven de DA), Paramaribo. Ma t/m za, 09:00 tot 21:00." rechts="Gratis" />

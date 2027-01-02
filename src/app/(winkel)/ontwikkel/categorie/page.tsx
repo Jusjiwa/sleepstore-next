@@ -8,7 +8,7 @@ import { LegeLijst } from "@/components/categorie/LegeLijst";
 import { Raster } from "@/components/categorie/Raster";
 import { VergelijkRaster } from "@/components/categorie/Vergelijkkaart";
 import { KnopLink } from "@/components/ui/Knop";
-import { lakensets, sierkussens } from "@/lib/view/producten";
+import { productrijen } from "@/lib/view/producten";
 import { HOESLAKEN_FOTO, HOESLAKEN_STUKKEN, HOESLAKENS, JERSEY_VRAGEN, VERGELIJK } from "@/lib/view/voorbeelden";
 import { alleenDemo, Deel, OnderdelenKop } from "../delen";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Onderdelen categorie", robots: { ind
 
 export default async function OntwikkelCategorie() {
   alleenDemo();
-  const sets = await lakensets();
+  const { lakensets, sierkussens } = await productrijen();
   return (
     <>
       <OnderdelenKop titel="Categoriepagina" />
@@ -32,10 +32,10 @@ export default async function OntwikkelCategorie() {
         <CategorieKop titel="Dekbedovertrekken" beeld={null} />
       </div>
       <Deel titel="Raster, drie lange namen">
-        <Raster producten={sets} label="Lakensets" />
+        <Raster producten={lakensets} label="Lakensets" />
       </Deel>
       <Deel titel="Raster, acht producten">
-        <Raster producten={sierkussens()} label="Sierkussens" />
+        <Raster producten={sierkussens} label="Sierkussens" />
       </Deel>
       <Deel titel="Hoofdkussens: vergelijken">
         <VergelijkRaster kaarten={VERGELIJK} label="Hoofdkussens" />

@@ -1,6 +1,6 @@
 // Eén koers, hele bedragen, en nooit afgeronde regels optellen.
 import { afterEach, describe, expect, it } from "vitest";
-import { bedragKaart, bedragMand, bedragProduct, bespaarTekst, dollars, RATES, setRates, totaal } from "@/lib/money";
+import { bedragDelen, bedragKaart, bedragMand, bedragProduct, bespaarTekst, dollars, RATES, setRates, totaal } from "@/lib/money";
 
 afterEach(() => setRates(RATES));
 
@@ -9,6 +9,7 @@ describe("weergave per plek", () => {
     expect(bedragKaart(8900)).toBe("3.471");
     expect(bedragProduct(8900)).toEqual({ srd: "3.471", usd: "$89" });
     expect(bedragMand(8900)).toBe("SRD 3.471 ($89)");
+    expect(bedragDelen(8900)).toEqual({ srd: "SRD 3.471", usd: "($89)" });
     expect([dollars(1000), dollars(123456), dollars(8949), dollars(8950)]).toEqual(["$10", "$1,235", "$89", "$90"]);
     for (const c of [1, 99, 4801, 123450]) expect(bedragMand(c)).not.toMatch(/\$\d[\d,]*\.\d/);
   });

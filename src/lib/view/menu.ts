@@ -1,10 +1,13 @@
 // Inhoud van het megamenu, het telefoonmenu en de footer. Uitverkochte producten staan er niet in.
 import "server-only";
-import { KLEINE_TEGELS, TEGELS, sierkussenTegel } from "./beelden";
+import { CATEGORIEEN, MENUGROEPEN, type Menugroep } from "@/config/categorieen";
+import type { CategorieSlug } from "@/config/structure";
+import { winkel } from "@/lib/catalog";
+import { kaartVanSlug, type WinkelProduct } from "@/lib/catalog/winkel";
+import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
-import { teKoop } from "./producten";
+import { korteRegel } from "./producten";
 import type { Beeld } from "./types";
-import { TOON_SIERKUSSENS } from "./zichtbaar";
 
 export interface MenuRij {
   naam: string;
@@ -24,76 +27,64 @@ export interface MenuPunt {
   telefoon: { naam: string; href: string }[];
 }
 
-type Bron = MenuRij | (Omit<MenuRij, "href"> & { id: number });
+/** Een product op slug, of een vaste rij naar een categorie. `naam`: korter dan in de winkel. */
+type Bron = MenuRij | { slug: string; naam?: string };
 
-const MEER = [
-  { naam: "Hoeslakens", href: LINKS.hoeslakens, beeld: TEGELS.hoeslakens },
-  { naam: "Dekbedovertrekken", href: LINKS.dekbedovertrekken, beeld: TEGELS.dekbedovertrekken },
-  { naam: "Kussenslopen", href: LINKS.kussenslopen, beeld: TEGELS.kussenslopen },
-];
+const groep = (id: Menugroep) => MENUGROEPEN.find((g) => g.id === id)!;
+
+const TEGEL_PER_CATEGORIE: Partial<Record<CategorieSlug, Beeld>> = { hoeslakens: TEGELS.hoeslakens, dekbedovertrekken: TEGELS.dekbedovertrekken, kussenslopen: TEGELS.kussenslopen };
+const MEER = CATEGORIEEN.filter((c) => c.menu === "meer-beddengoed").map(({ slug, naam, href }) => ({ naam, href, beeld: TEGEL_PER_CATEGORIE[slug] }));
 
 const PUNTEN: (Omit<MenuPunt, "rijen"> & { rijen: Bron[] })[] = [
   {
-    id: "kussens",
-    naam: "Kussens",
-    href: LINKS.hoofdkussens,
+    ...groep("kussens"),
     rijen: [
-      { id: 23161, naam: "OrthiFlex Pillow", regel: "Drie lagen die je zelf aanpast", beeld: TEGELS.orthiflex },
-      { id: 23160, naam: "Hotel Verenkussen", regel: "Zachte buitenkant, stevige kern", beeld: TEGELS.hotelVeren },
-      { id: 19021, naam: "Memory Foam Pillow", regel: "Past zich aan je houding aan", beeld: TEGELS.memoryFoam },
+      { slug: "cryotex-orthiflex-pillow" },
+      { slug: "hotel-verenkussen" },
+      { slug: "cryotex-cooling-pillow" },
       { naam: "Shop hoofdkussens", href: LINKS.hoofdkussens },
-      { id: 23162, naam: "3D Sense Pillow", regel: "Katoen met ventilatieband", beeld: TEGELS.senseKussen },
-      { naam: "Shop sierkussens", href: LINKS.sierkussens, beeld: sierkussenTegel("terracotta") },
+      { slug: "3d-sense-cotton-pillow" },
+      { naam: "Shop sierkussens", href: LINKS.sierkussens, beeld: productbeeld("sierkussen-terracotta") },
     ],
     foto: { src: "/ontwerp/menu-kussens.webp", breedte: 472, hoogte: 592, alt: "" },
-    telefoon: [
-      { naam: "Hoofdkussens", href: LINKS.hoofdkussens },
-      { naam: "Sierkussens", href: LINKS.sierkussens },
-    ],
+    telefoon: CATEGORIEEN.filter((c) => c.menu === "kussens").map(({ naam, href }) => ({ naam, href })),
   },
   {
-    id: "lakensets",
-    naam: "Lakensets",
-    href: LINKS.lakensets,
+    ...groep("lakensets"),
     rijen: [
-      { id: 20559, naam: "Desert Brown", beeld: KLEINE_TEGELS.desertBrown },
-      { id: 19057, naam: "Cloud White", beeld: KLEINE_TEGELS.cloudWhite },
-      { id: 20518, naam: "Ocean Teal", beeld: KLEINE_TEGELS.oceanTeal },
+      { slug: "signature-4-delige-beddengoedset-desert-brown", naam: "Desert Brown" },
+      { slug: "4-delige-beddengoedset-bamboe-katoen-cloud-white", naam: "Cloud White" },
+      { slug: "signature-4-delige-beddengoedset-ocean-teal", naam: "Ocean Teal" },
       { naam: "Shop lakensets", href: LINKS.lakensets },
     ],
     foto: { src: "/ontwerp/menu-lakensets.webp", breedte: 774, hoogte: 384, alt: "" },
     telefoon: [],
   },
   {
-    id: "dekbedden",
-    naam: "Dekbedden",
-    href: LINKS.dekbedden,
-    rijen: [
-      { id: 20584, naam: "Cooling Dekbed", beeld: TEGELS.coolingDekbed },
-      { id: 23163, naam: "Deluxe Katoen Percale Dekbedset", beeld: KLEINE_TEGELS.percaleDekbedset },
-      { id: 5872, naam: "Bamboe Touch Dekbed", beeld: KLEINE_TEGELS.bamboeTouch },
-      { naam: "Shop dekbedden", href: LINKS.dekbedden },
-    ],
+    ...groep("dekbedden"),
+    rijen: [{ slug: "cryotex-cooling-comforter" }, { slug: "deluxe-katoen-percale-dekbedset" }, { slug: "dekbed-bamboe-touch" }, { naam: "Shop dekbedden", href: LINKS.dekbedden }],
     foto: { src: "/ontwerp/menu-dekbedden.webp", breedte: 774, hoogte: 384, alt: "" },
     telefoon: [],
   },
-  { id: "meer-beddengoed", naam: "Meer beddengoed", href: LINKS.hoeslakens, rijen: MEER, telefoon: MEER.map(({ naam, href }) => ({ naam, href })) },
-  { id: "gift-vouchers", naam: "Gift vouchers", href: LINKS.giftVouchers, rijen: [], telefoon: [] },
+  { ...groep("meer-beddengoed"), rijen: MEER, telefoon: MEER.map(({ naam, href }) => ({ naam, href })) },
+  { ...groep("gift-vouchers"), rijen: [], telefoon: [] },
 ];
 
-export async function menuPunten(): Promise<MenuPunt[]> {
-  const producten = await teKoop();
-  const zichtbaar = (r: { href: string }) => TOON_SIERKUSSENS || r.href !== LINKS.sierkussens;
+/** Uitverkochte producten staan niet in het menu, en sierkussens alleen als de winkel ze heeft. */
+export function menuVan(w: WinkelProduct[]): MenuPunt[] {
+  const sier = w.some((p) => p.categorie === "sierkussens");
+  const zichtbaar = (r: { href: string }) => sier || r.href !== LINKS.sierkussens;
   return PUNTEN.map((punt) => ({
     ...punt,
     telefoon: punt.telefoon.filter(zichtbaar),
     rijen: punt.rijen.flatMap((r): MenuRij[] => {
-      if (!("id" in r)) return zichtbaar(r) ? [r] : [];
-      const p = producten.get(r.id);
-      return p ? [{ naam: r.naam, regel: r.regel, beeld: r.beeld, href: `/product/${p.slug}` }] : [];
+      if (!("slug" in r)) return zichtbaar(r) ? [r] : [];
+      const k = kaartVanSlug(w, r.slug);
+      return k && k.voorraad !== "uitverkocht" ? [{ naam: r.naam ?? k.naam, regel: korteRegel(k), beeld: productbeeld(r.slug, "klein"), href: k.href }] : [];
     }),
   }));
 }
+export const menuPunten = async (): Promise<MenuPunt[]> => menuVan(await winkel());
 
 export const FOOTER_KOLOMMEN: { kop: string; links: { naam: string; href: string }[] }[] = [
   {

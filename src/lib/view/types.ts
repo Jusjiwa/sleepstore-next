@@ -46,6 +46,8 @@ export interface CardProduct {
    * null: het mandje op de kaart gaat naar de productpagina, daar kies je eerst.
    */
   mandregel: CartLine | null;
+  /** "notConfigured": ontwerpgegevens, staat nog niet in WooCommerce. De kaart zegt dat erbij. */
+  status?: "te-koop" | "notConfigured";
   /** Alleen nog een maat te kiezen: dan opent het mandje "Kies je maat" in plaats van de productpagina. */
   maten?: Maatkeuze[];
 }

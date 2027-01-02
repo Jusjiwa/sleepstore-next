@@ -84,7 +84,7 @@ export function TelefoonMenu({ punten }: { punten: MenuPunt[] }) {
             <div className="mt-auto flex shrink-0 gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
               <a href={`tel:${SITE.phone.tel}`} className={pil}>
                 <PhoneIcon className="size-6" />
-                Bel {SITE.phone.display.replace("-", " ")}
+                Bel {SITE.phone.display}
               </a>
               <a href={whatsappHelpUrl()} className={pil}>
                 <BerichtIcon className="size-6" />

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { bedrag } from "@/lib/view/bedrag";
+import { srdGetal } from "@/lib/money";
 import { voorladen } from "@/lib/view/links";
 import type { Beeld, CardProduct } from "@/lib/view/types";
 import { Heading } from "../Heading";
 import { ArrowIcon } from "../Icons";
 import { NogNodig } from "../ui/Vragen";
-import { MandKnop } from "./MandKnop";
+import { Mandje, OntwerpLabel } from "./Mandje";
 import { TegelFoto } from "./TegelFoto";
 import { UitverkochtLabel } from "./Winkelkaart";
 
@@ -18,7 +18,7 @@ export function Kaartprijs({ srd }: { srd: number | null }) {
   return (
     <p className="letter-prijs tabular-nums">
       <span className="sr-only">SRD </span>
-      {bedrag(srd)}
+      {srdGetal(srd)}
     </p>
   );
 }
@@ -30,6 +30,7 @@ export function ProductblokKaart({ product, naamregels = 1 }: { product: CardPro
     <article className="relative">
       <TegelFoto beeld={product.beeld} gedimd={weg}>
         {weg && <UitverkochtLabel />}
+        {product.status === "notConfigured" && <OntwerpLabel />}
       </TegelFoto>
       <Link href={product.href} prefetch={voorladen(product.href)} className={OVER_DE_KAART}>
         <Heading as="h3" ruim={naamregels > 2} className="letter-kaart mt-4" style={{ minHeight: `calc(${naamregels} * 1lh)` }}>
@@ -39,7 +40,7 @@ export function ProductblokKaart({ product, naamregels = 1 }: { product: CardPro
       {product.regel && <p className="letter-klein text-muted">{product.regel}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <Kaartprijs srd={product.prijsSrd} />
-        <MandKnop product={product} />
+        <Mandje product={product} />
       </div>
     </article>
   );

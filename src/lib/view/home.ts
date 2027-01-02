@@ -1,5 +1,5 @@
 // Vaste inhoud van de homepage, woordelijk uit Paper (NU GELDIG, Homepage, desktop en telefoon).
-import { TEGELS } from "./beelden";
+import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
 
 export const HERO = {
@@ -30,7 +30,7 @@ export const LAKENSETS_BLOK = {
 };
 
 export const SLAAPKAMER_TEGELS = [
-  { naam: "Cooling Dekbed", href: "/product/cryotex-cooling-comforter", beeld: TEGELS.coolingDekbed },
+  { naam: "Cooling Dekbed", href: "/product/cryotex-cooling-comforter", beeld: productbeeld("cryotex-cooling-comforter") },
   { naam: "Hoeslakens", href: LINKS.hoeslakens, beeld: TEGELS.hoeslakens },
   { naam: "Dekbedovertrekken", href: LINKS.dekbedovertrekken, beeld: TEGELS.dekbedovertrekken },
   { naam: "Kussenslopen", href: LINKS.kussenslopen, beeld: TEGELS.kussenslopen },

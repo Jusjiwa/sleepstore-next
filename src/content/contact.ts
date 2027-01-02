@@ -1,8 +1,5 @@
 // Contactgegevens en de blokken met hulp en de winkel, letterlijk uit Paper (pagina's 3, 6 en 7). Iconen zijn Lucide namen.
-import { SITE } from "@/config/site";
-
-/** Zoals Paper het schrijft. SITE.phone.display heeft nog een streepje. */
-export const TELEFOON = "468 000";
+import { SITE, whatsappHelpUrl } from "@/config/site";
 
 export const CONTACT_KOP = { titel: "Contact", tekst: "Heb je een vraag? We helpen je graag verder." };
 
@@ -14,8 +11,8 @@ export interface Contactrij {
 }
 
 export const CONTACTRIJEN: Contactrij[] = [
-  { icoon: "phone", naam: "Bellen", waarde: TELEFOON, href: `tel:${SITE.phone.tel}` },
-  { icoon: "message-circle", naam: "WhatsApp", waarde: "WhatsApp ons", href: SITE.whatsapp.url },
+  { icoon: "phone", naam: "Bellen", waarde: SITE.phone.display, href: `tel:${SITE.phone.tel}` },
+  { icoon: "message-circle", naam: "WhatsApp", waarde: "WhatsApp ons", href: whatsappHelpUrl() },
   { icoon: "mail", naam: "E-mail", waarde: SITE.email, href: `mailto:${SITE.email}` },
   { icoon: "map-pin", naam: "Winkel", waarde: "Hermitage Mall, Unit 54 (boven de DA)", href: SITE.mapsUrl },
   { icoon: "clock", naam: "Openingstijden", waarde: "Maandag t/m zaterdag, 09:00 tot 21:00", href: null },

@@ -12,7 +12,7 @@ import { PARTNER } from "@/lib/view/home";
 import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
 import type { IcoonNaam } from "@/lib/view/types";
 import { COMBINEER, GIFT, JERSEY, JERSEY_SPECIFICATIES, JERSEY_VERHAAL, JERSEY_VRAGEN, KAARTJES, LAKENSET, MEMORY_FOAM, MEMORY_FOAM_FILM, SIERKUSSEN, UITVERKOCHT } from "@/lib/view/voorbeelden";
-import { HOMEPAGE_VRAGEN } from "@/lib/view/vragen";
+import { homepageVragen } from "@/content/vragen";
 import { alleenDemo, Deel, OnderdelenKop } from "../delen";
 import { Balk, Seintjes } from "./toestanden";
 
@@ -71,7 +71,7 @@ export default function OntwikkelProduct() {
       <Verhaalblok delen={JERSEY_VERHAAL} />
       <Filmblok {...PARTNER} demo />
       <Recensieblok recensies={HOMEPAGE_RECENSIES} />
-      <Vragenblok vragen={[...JERSEY_VRAGEN, ...HOMEPAGE_VRAGEN.slice(0, 2)]} />
+      <Vragenblok vragen={[...JERSEY_VRAGEN, ...homepageVragen().slice(0, 2)]} />
       <BekijkOok producten={KAARTJES} />
     </>
   );

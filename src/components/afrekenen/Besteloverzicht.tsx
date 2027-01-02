@@ -1,7 +1,7 @@
 // "Je bestelling": wit vak met alleen een lijn (besluit eigenaar), bij afrekenen en op het betaalscherm.
 import type { ReactNode } from "react";
 import { lineKey, type CartLine } from "@/lib/cart";
-import { metMunt } from "@/lib/view/bedrag";
+import { bedragDelen } from "@/lib/money";
 import { inMunt, MUNTEN, type Bedragen, type Munt } from "@/lib/view/munt";
 import { Heading } from "../Heading";
 import { Muntprijs, MandFoto } from "../mand/Winkelmand";
@@ -45,7 +45,7 @@ export function Besteloverzicht({
   /** Onder het totaal: de punten. */
   children?: ReactNode;
 }) {
-  const korting = metMunt(kortingCents);
+  const korting = bedragDelen(kortingCents);
   return (
     <section aria-label="Je bestelling" className="rounded-xl border border-line p-4 md:p-6 md:pt-5">
       <div className="flex min-h-11 items-center justify-between gap-4">
@@ -58,7 +58,7 @@ export function Besteloverzicht({
       </div>
       <ul>
         {regels.map((r) => {
-          const { srd, usd } = metMunt(r.priceCents * r.qty);
+          const { srd, usd } = bedragDelen(r.priceCents * r.qty);
           return (
             <li key={lineKey(r)} className="flex gap-4 border-b border-line py-4">
               <MandFoto src={r.image} className="size-20" />

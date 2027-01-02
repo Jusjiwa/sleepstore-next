@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { whatsappHelpUrl } from "@/config/site";
-import { bedrag } from "@/lib/view/bedrag";
+import { srdGetal } from "@/lib/money";
 import { voorladen } from "@/lib/view/links";
 import type { Beeld } from "@/lib/view/types";
 import { Heading } from "../Heading";
@@ -122,7 +122,7 @@ export function Productkaartje({ product, as = "h3" }: { product: KaartjeProduct
           product.srd !== null && (
             <span className="block text-titel-t font-medium leading-5.5">
               <span className="sr-only">SRD </span>
-              {bedrag(product.srd)}
+              {srdGetal(product.srd)}
             </span>
           )
         )}

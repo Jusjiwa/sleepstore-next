@@ -1,6 +1,6 @@
 // Genummerde artikelen van de algemene voorwaarden (Paper, "Algemene voorwaarden").
 import Link from "next/link";
-import type { Artikel } from "@/lib/view/voorwaarden";
+import type { Artikel } from "@/content/voorwaarden";
 import { Heading } from "../Heading";
 
 function Alinea({ tekst, link }: { tekst: string; link?: Artikel["link"] }) {

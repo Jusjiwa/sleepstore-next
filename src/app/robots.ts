@@ -4,5 +4,5 @@ import { ALLOW_INDEXING } from "@/lib/flags";
 
 export default function robots(): MetadataRoute.Robots {
   if (!ALLOW_INDEXING) return { rules: { userAgent: "*", disallow: "/" } };
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/account", "/afrekenen", "/bestelling", "/zoeken", "/api"] }, sitemap: `${SITE.url}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/account", "/bestelling", "/betalen", "/afrekenen", "/api", "/ontwikkel", "/zoeken"] }, sitemap: `${SITE.url}/sitemap.xml` };
 }

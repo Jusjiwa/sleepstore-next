@@ -5,7 +5,7 @@ import type { CardProduct } from "@/lib/view/types";
 import { Heading } from "../Heading";
 import { CheckIcon, CloseIcon } from "../Icons";
 import { Kleurbolletjes } from "../ui/Kleurbolletjes";
-import { MandKnop } from "./MandKnop";
+import { Mandje, OntwerpLabel } from "./Mandje";
 import { Kaartprijs, OVER_DE_KAART } from "./ProductblokKaart";
 import { TegelFoto } from "./TegelFoto";
 
@@ -47,6 +47,7 @@ export function Winkelkaart({ product, naamregels = 1, maat = "(min-width: 1400p
     <article className="relative">
       <TegelFoto beeld={product.beeld} maat={maat} gedimd={weg}>
         {weg && <UitverkochtLabel />}
+        {product.status === "notConfigured" && <OntwerpLabel />}
       </TegelFoto>
       {/* Onder 390 breed past een lange naam in een halve kolom alleen in 18/24 (bouwregel uit de ontwerpwaarden). */}
       <Link href={product.href} prefetch={voorladen(product.href)} className={OVER_DE_KAART}>
@@ -57,7 +58,7 @@ export function Winkelkaart({ product, naamregels = 1, maat = "(min-width: 1400p
       {product.regel && <p className="letter-klein text-muted">{product.regel}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <Kaartprijs srd={product.prijsSrd} />
-        <MandKnop product={product} />
+        <Mandje product={product} />
       </div>
       <div className="mt-2 grid gap-2">
         <VoorraadRegel voorraad={product.voorraad} />

@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
-import { usdCentsToSrd } from "@/lib/money";
-import { bedrag, dollar } from "@/lib/view/bedrag";
+import { bedragKaart, dollars } from "@/lib/money";
 import { Knop } from "../ui/Knop";
 
 /** Vaste balk onderin zodra de bestelknop voorbij is. Desktop: foto, naam en prijs; telefoon: foto, keuze en prijs. */
@@ -16,9 +15,9 @@ export function Bestelbalk({ naam, keuze, cents, foto, onBestel, los = false }: 
           <span className="flex items-baseline gap-2 text-titel-t leading-5.5">
             <span className="font-medium">
               <span className="sr-only">SRD </span>
-              {bedrag(usdCentsToSrd(cents))}
+              {bedragKaart(cents)}
             </span>
-            <span className="letter-klein text-muted">{dollar(cents)}</span>
+            <span className="letter-klein text-muted">{dollars(cents)}</span>
           </span>
         </p>
         <Knop onClick={onBestel} className="min-h-12 shrink-0 whitespace-nowrap px-3! max-md:w-32.5 md:w-39.5">

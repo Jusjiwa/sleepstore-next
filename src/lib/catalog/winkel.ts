@@ -1,6 +1,7 @@
 // De eigen catalogus van de site: wat de winkel toont, los van hoe WooCommerce het opslaat. Pure functies, geen netwerk.
 // WooCommerce levert id's, USD prijzen, voorraad en foto's (Product); config/structure.ts bepaalt naam, bundeling en volgorde.
 // Uitleg voor wie hem gebruikt: docs/catalogus.md.
+import "server-only";
 import { EIGEN_BEELDEN, FOTOS_PER_KLEUR, KLEUR_HEX, type EigenBeeld } from "@/config/beelden";
 import { KLEURGROEP } from "@/config/categorieen";
 import { sleutel as sleutelVan, WINKEL_FAMILIES, type CategorieSlug, type Deel, type Kleurkeuze, type Maatsoort, type WinkelFamilie } from "@/config/structure";
@@ -241,7 +242,7 @@ function bouw(f: WinkelFamilie, perId: Map<number, Product>, ontwerp: boolean): 
 
 /**
  * Alle producten die de winkel toont, in de volgorde van Paper. `ontwerp`: ook producten die nog niet in WooCommerce staan
- * (status "notConfigured"), uitsluitend voor de demo. In productie vallen die weg.
+ * (status "notConfigured"), uitsluitend voor de demo en een preview. In productie vallen die weg.
  */
 export function bouwWinkel(producten: Product[], { ontwerp = false }: { ontwerp?: boolean } = {}): WinkelProduct[] {
   const perId = new Map(producten.map((p) => [p.id, p]));

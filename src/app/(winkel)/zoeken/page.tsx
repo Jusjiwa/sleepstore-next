@@ -21,7 +21,7 @@ async function Resultaten({ searchParams }: Pick<PageProps<"/zoeken">, "searchPa
         {vraag ? `Resultaten voor “${vraag}”` : "Zoeken"}
       </Heading>
       {kaarten.length > 0 && <p className="text-tekst mt-2 text-muted">{kaarten.length === 1 ? "1 product" : `${kaarten.length} producten`}</p>}
-      <div className="mt-6 md:mt-8">{kaarten.length > 0 ? <Raster producten={kaarten} label="Zoekresultaten" /> : <Zoekvoorstel bron={{ producten: [], categorieen: zoekCategorieen() }} tekst={vraag} />}</div>
+      <div className="mt-6 md:mt-8">{kaarten.length > 0 ? <Raster producten={kaarten} label="Zoekresultaten" /> : <Zoekvoorstel bron={{ producten: [], categorieen: await zoekCategorieen() }} tekst={vraag} />}</div>
     </>
   );
 }

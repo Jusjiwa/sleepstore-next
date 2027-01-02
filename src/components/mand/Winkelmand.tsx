@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { countItems, lineKey, MAX_QTY_PER_LINE, subtotalCents, type CartLine } from "@/lib/cart";
 import { SITE } from "@/config/site";
-import { metMunt } from "@/lib/view/bedrag";
+import { bedragDelen } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
 import { punten } from "@/lib/view/koop";
 import type { CardProduct } from "@/lib/view/types";
@@ -19,7 +19,7 @@ import { VarkenRondje } from "../ui/Spaarvarken";
 
 /** "SRD 975 ($25)": het bedrag gewoon, de dollar kleiner en grijs. */
 export function Muntprijs({ cents, className = "text-titel-t", klein = "letter-klein" }: { cents: number; className?: string; klein?: string }) {
-  const { srd, usd } = metMunt(cents);
+  const { srd, usd } = bedragDelen(cents);
   return (
     <span className={`whitespace-nowrap font-medium ${className}`}>
       {srd} <span className={`${klein} text-muted`}>{usd}</span>

@@ -1,4 +1,4 @@
-// Algemene voorwaarden, letterlijk uit Paper (pagina 8, NU GELDIG). De link naar het privacybeleid staat in `link`.
+// Algemene voorwaarden, letterlijk uit Paper (pagina 8, NU GELDIG).
 import { bezorgbedrag, type Bezorgen } from "./vragen";
 
 export interface Artikel {
@@ -43,9 +43,9 @@ export const voorwaarden = (b?: Bezorgen): Artikel[] => [
   },
   { kop: "Beschadigd of verkeerd product", alineas: ["Controleer je bestelling het liefst meteen bij het ophalen of bezorgen. Is een product beschadigd of klopt er iets niet, laat het ons dan direct weten en stuur een foto via WhatsApp. Dan zoeken we samen een oplossing."] },
   {
+    // Paper tekent "privacybeleid" als link, maar die pagina bestaat nog niet. Zet er dan bij: link: { woord: "privacybeleid", href: "/privacybeleid" }
     kop: "Je gegevens",
     alineas: ["We gebruiken je gegevens om je bestelling te verwerken en onze dienstverlening te verbeteren. We gaan er vertrouwelijk mee om. In ons privacybeleid lees je hier meer over."],
-    link: { woord: "privacybeleid", href: "/privacybeleid" },
   },
   { kop: "Vragen of klachten", alineas: ["Bel 468 000, stuur ons een bericht via WhatsApp of mail naar klantenservice@sleepstore.sr. We zijn bereikbaar van maandag tot en met zaterdag, van 09:00 tot 21:00."] },
   { kop: "Wijzigingen", alineas: ["We kunnen deze voorwaarden aanpassen. De nieuwste versie staat altijd op deze pagina. Voor je bestelling gelden de voorwaarden van het moment waarop je bestelde."] },

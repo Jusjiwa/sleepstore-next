@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AccountKader } from "@/components/account/AccountKader";
 import { Bestelkaart, GeenBestellingen, type AccountBestelling } from "@/components/account/Bestellingen";
 import { CodesKaart, GeschiedenisKaart, PuntenKaart } from "@/components/account/Punten";
-import { TEGELS } from "@/lib/view/beelden";
+import { productbeeld } from "@/lib/view/beelden";
 import { alleenDemo, Deel, OnderdelenKop, Vak } from "../delen";
 import { GegevensVoorbeeld, InlogPaginaVoorbeeld, InlogVensterVoorbeeld, PuntenVoorbeeld } from "./toestanden";
 
@@ -14,15 +14,15 @@ async function niets() {
 }
 
 const KLANT = { voornaam: "Anita", achternaam: "Voorbeeld", telefoon: "+597 812 3456", bevestigd: true, email: "anita@voorbeeld.sr" };
-const OPEN: AccountBestelling = { nummer: "12346", datum: "29 december 2026", bron: "online", staat: "open", producten: [{ naam: "Cooling Dekbed", variant: "240 × 220 cm", foto: TEGELS.coolingDekbed.src }], totaalCents: 8900, punten: 89, betaalHref: "#betalen" };
+const OPEN: AccountBestelling = { nummer: "12346", datum: "29 december 2026", bron: "online", staat: "open", producten: [{ naam: "Cooling Dekbed", variant: "240 × 220 cm", foto: productbeeld("cryotex-cooling-comforter").src }], totaalCents: 8900, punten: 89, betaalHref: "#betalen" };
 const BETAALD: AccountBestelling = {
   nummer: "12345",
   datum: "15 december 2026",
   bron: "winkel",
   staat: "betaald",
   producten: [
-    { naam: "Memory Foam Pillow", variant: "50 × 70 cm", foto: TEGELS.memoryFoam.src },
-    { naam: "Bamboekatoen lakenset", variant: "Ocean Teal, 160 × 200 cm", foto: TEGELS.oceanTeal.src },
+    { naam: "Memory Foam Pillow", variant: "50 × 70 cm", foto: productbeeld("cryotex-cooling-pillow").src },
+    { naam: "Bamboekatoen lakenset", variant: "Ocean Teal, 160 × 200 cm", foto: productbeeld("signature-4-delige-beddengoedset-ocean-teal").src },
   ],
   totaalCents: 14700,
   punten: 147,

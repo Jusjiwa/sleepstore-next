@@ -4,7 +4,7 @@ import type { KoopProduct } from "@/components/product/Koopdeel";
 import type { KaartjeProduct, VerhaalDeel } from "@/components/product/onder";
 import type { Eigenschap } from "@/components/categorie/Vergelijkkaart";
 import { sizeRows } from "@/lib/size-match";
-import { KLEINE_TEGELS, sierkussenTegel, TEGELS } from "./beelden";
+import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
 import type { FilterProduct } from "./filter";
 import type { Variant } from "./koop";
@@ -21,7 +21,7 @@ export const MEMORY_FOAM: { product: KoopProduct; fotos: Foto[] } = {
     naam: "Memory Foam Pillow",
     onderwerp: "het Memory Foam Pillow",
     ditProduct: "dit kussen",
-    foto: TEGELS.memoryFoam.src,
+    foto: productbeeld("cryotex-cooling-pillow").src,
     punten: [
       { icoon: "hoogte", tekst: "Bepaal zelf de dikte" },
       { icoon: "wind", tekst: "Verkoelende CryoTex© tijk" },
@@ -43,7 +43,7 @@ export const MEMORY_FOAM: { product: KoopProduct; fotos: Foto[] } = {
     ],
   },
   fotos: [
-    { src: TEGELS.memoryFoam.src, alt: "Memory Foam Pillow" },
+    { src: productbeeld("cryotex-cooling-pillow").src, alt: "Memory Foam Pillow" },
     { src: "/products/cryotex-cooling/doorsnede.webp", alt: "Doorsnede van het Memory Foam Pillow", vrijstaand: true },
     { src: "/sfeer/cryotex-hand-op-stof.webp", alt: "Hand op de stof van het kussen" },
     { src: "/sfeer/cryotex-vulling.webp", alt: "De vulling van het kussen" },
@@ -129,7 +129,7 @@ export const JERSEY_VRAGEN: VraagAntwoord[] = [
 ];
 
 const SIERKLEUREN = ["Terracotta", "Groen", "Olijf", "Blauw", "Lichtgrijs", "Grijs Jacquard", "Blauw Jacquard", "Crème Jacquard"];
-const sierbeeld = (kleur: string) => sierkussenTegel(kleur.toLowerCase().replace("è", "e").replace(" ", "-"));
+const sierbeeld = (kleur: string) => productbeeld(`sierkussen-${kleur.toLowerCase().replace("è", "e").replace(" ", "-")}`);
 /** LET OP: staat nog niet in WooCommerce; productId 0. */
 export const SIERKUSSEN: { product: KoopProduct; fotos: Foto[] } = {
   product: {
@@ -159,7 +159,7 @@ export const LAKENSET: { product: KoopProduct; fotos: Foto[] } = {
     naam: "Bamboekatoen lakenset Desert Brown",
     onderwerp: "de bamboekatoen lakenset",
     ditProduct: "deze set",
-    foto: TEGELS.desertBrown.src,
+    foto: productbeeld("signature-4-delige-beddengoedset-desert-brown").src,
     punten: [
       { icoon: "bloem", tekst: "Zacht, licht en ademend" },
       { icoon: "pakket", tekst: "Hoeslaken, bovenlaken en 2 kussenslopen" },
@@ -179,15 +179,15 @@ export const LAKENSET: { product: KoopProduct; fotos: Foto[] } = {
       { naam: "Maat", soort: "lijst", opties: [{ naam: "160 × 200 cm" }, { naam: "180 × 200 cm" }, { naam: "200 × 200 cm" }] },
     ],
     varianten: [
-      ["Desert Brown", 20559, TEGELS.desertBrown.src] as const,
-      ["Ocean Teal", 20518, TEGELS.oceanTeal.src] as const,
-      ["Cloud White", 19057, TEGELS.cloudWhite.src] as const,
+      ["Desert Brown", 20559, productbeeld("signature-4-delige-beddengoedset-desert-brown").src] as const,
+      ["Ocean Teal", 20518, productbeeld("signature-4-delige-beddengoedset-ocean-teal").src] as const,
+      ["Cloud White", 19057, productbeeld("4-delige-beddengoedset-bamboe-katoen-cloud-white").src] as const,
     ].flatMap(([kleur, productId, foto]) =>
       ["160 × 200 cm", "180 × 200 cm", "200 × 200 cm"].map((maat, i) => ({ productId, variationId: productId * 10 + i, keuzes: { Kleur: kleur, Maat: maat }, cents: 8900 + 1000 * i, voorraad: kleur === "Cloud White" ? ("bijna-uitverkocht" as const) : ("op-voorraad" as const), foto, naam: `Bamboekatoen lakenset ${kleur}`, href: LINKS.lakensets })),
     ),
   },
   fotos: [
-    { src: TEGELS.desertBrown.src, alt: "Bamboekatoen lakenset Desert Brown" },
+    { src: productbeeld("signature-4-delige-beddengoedset-desert-brown").src, alt: "Bamboekatoen lakenset Desert Brown" },
     { src: "/products/lakensets/lakenset-desert-brown-bed.jpg", alt: "De lakenset op een bed" },
     { src: "/products/lakensets/lakenset-desert-brown-stof.jpg", alt: "De stof van dichtbij" },
   ],
@@ -216,7 +216,7 @@ export const UITVERKOCHT: { product: KoopProduct; fotos: Foto[] } = {
     naam: "Hotel Verenkussen",
     onderwerp: "het Hotel Verenkussen",
     ditProduct: "dit kussen",
-    foto: TEGELS.hotelVeren.src,
+    foto: productbeeld("hotel-verenkussen").src,
     punten: [
       { icoon: "bloem", tekst: "Tijk van 100% percale katoen" },
       { icoon: "veer", tekst: "Kern van ganzenveren" },
@@ -225,16 +225,16 @@ export const UITVERKOCHT: { product: KoopProduct; fotos: Foto[] } = {
     groepen: [],
     varianten: [{ productId: 23160, variationId: 0, keuzes: {}, cents: 4800, voorraad: "uitverkocht", href: "/product/hotel-verenkussen" }],
   },
-  fotos: [{ src: TEGELS.hotelVeren.src, alt: "Hotel Verenkussen" }],
+  fotos: [{ src: productbeeld("hotel-verenkussen").src, alt: "Hotel Verenkussen" }],
 };
 
 export const KAARTJES: KaartjeProduct[] = [
   { naam: "Kussensloop Katoen", href: LINKS.kussenslopen, beeld: TEGELS.kussenslopen, srd: 741 },
-  { naam: "Bamboekatoen lakenset Desert Brown", href: LINKS.lakensets, beeld: KLEINE_TEGELS.desertBrown, srd: 3861 },
+  { naam: "Bamboekatoen lakenset Desert Brown", href: LINKS.lakensets, beeld: productbeeld("signature-4-delige-beddengoedset-desert-brown", "klein"), srd: 3861 },
   { naam: "Dekbedovertrek Washed", href: LINKS.dekbedovertrekken, beeld: TEGELS.dekbedovertrekken, srd: 1872 },
-  { naam: "Memory Foam Pillow", href: "/product/cryotex-cooling-pillow", beeld: TEGELS.memoryFoam, srd: 2262 },
+  { naam: "Memory Foam Pillow", href: "/product/cryotex-cooling-pillow", beeld: productbeeld("cryotex-cooling-pillow"), srd: 2262 },
 ];
-export const COMBINEER: KaartjeProduct = { naam: "Combineer met percale katoen dekbedset", href: LINKS.dekbedden, beeld: KLEINE_TEGELS.percaleDekbedset, srd: 5031, regel: "5.031 · $129. 2 kussenslopen inbegrepen." };
+export const COMBINEER: KaartjeProduct = { naam: "Combineer met percale katoen dekbedset", href: LINKS.dekbedden, beeld: productbeeld("deluxe-katoen-percale-dekbedset", "klein"), srd: 5031, regel: "5.031 · $129. 2 kussenslopen inbegrepen." };
 
 const KAART: CardProduct = { slug: "jersey", naam: "Jersey hoeslaken", href: LINKS.hoeslakens, prijsUsdCents: 1300, prijsSrd: 507, beeld: plat(winkel(JERSEY_FOTO.Wit), 1000, 1080), voorraad: "op-voorraad", kleuren: JERSEY_KLEUREN, mandregel: null };
 const FILTERKLEUREN: Kleur[] = [
@@ -266,7 +266,7 @@ export const HOESLAKENS: { producten: FilterProduct[]; maten: string[]; kleuren:
 const kussenkaart = (naam: string, prijsSrd: number, beeld: Beeld): CardProduct => ({ ...KAART, slug: naam, naam, prijsSrd, beeld, kleuren: [], href: LINKS.hoofdkussens });
 export const VERGELIJK: { product: CardProduct; pluspunten: string[]; eigenschappen: Eigenschap[] }[] = [
   {
-    product: kussenkaart("OrthiFlex Pillow", 3315, TEGELS.orthiflex),
+    product: kussenkaart("OrthiFlex Pillow", 3315, productbeeld("cryotex-orthiflex-pillow")),
     pluspunten: ["Drie losse lagen, zelf aan te passen", "Verkoelende hoes met CryoTex©"],
     eigenschappen: [
       { naam: "Stevigheid", tekst: "Heel stevig", vol: 8, licht: 1 },
@@ -276,7 +276,7 @@ export const VERGELIJK: { product: CardProduct; pluspunten: string[]; eigenschap
     ],
   },
   {
-    product: kussenkaart("Memory Foam Pillow", 2262, TEGELS.memoryFoam),
+    product: kussenkaart("Memory Foam Pillow", 2262, productbeeld("cryotex-cooling-pillow")),
     pluspunten: ["Vulling weg te halen tot het goed voelt", "Verkoelende hoes met CryoTex©"],
     eigenschappen: [
       { naam: "Stevigheid", tekst: "Zelf aan te passen", leeg: 2, vol: 0, licht: 6 },
@@ -286,7 +286,7 @@ export const VERGELIJK: { product: CardProduct; pluspunten: string[]; eigenschap
     ],
   },
   {
-    product: { ...kussenkaart("3D Sense Pillow", 1872, TEGELS.senseKussen), voorraad: "uitverkocht" },
+    product: { ...kussenkaart("3D Sense Pillow", 1872, productbeeld("3d-sense-cotton-pillow")), voorraad: "uitverkocht" },
     pluspunten: ["Tijk van 100% percale katoen", "Ventilatieband voor luchtcirculatie"],
     eigenschappen: [
       { naam: "Stevigheid", tekst: "Medium", vol: 6 },
@@ -305,15 +305,15 @@ export const HOESLAKEN_FOTO = plat(winkel("2025/01/8717703801156_1600px.webp"), 
 const regel = (productId: number, variationId: number, name: string, variant: string, image: string, priceCents: number, href: string): CartLine => ({ productId, variationId, qty: 1, name, variant, image, priceCents, href });
 const LAKENSET_MATEN: Maatkeuze[] = ["160 × 200, Queen", "180 × 200, King", "200 × 200, Super King"].map((naam, i) => ({
   naam,
-  regel: regel(20518, 205180 + i, "Bamboekatoen lakenset Ocean Teal", naam, TEGELS.oceanTeal.src, i === 2 ? 10900 : 9900, LINKS.lakensets),
+  regel: regel(20518, 205180 + i, "Bamboekatoen lakenset Ocean Teal", naam, productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, i === 2 ? 10900 : 9900, LINKS.lakensets),
   uitverkocht: i === 0,
 }));
 export const MANDREGELS: CartLine[] = [
   regel(7431, 102, "Jersey hoeslaken", "Wit, 160/180 × 200 cm", winkel(JERSEY_FOTO.Wit), 2500, LINKS.hoeslakens),
   regel(7431, 100, "Jersey hoeslaken", "Wit, 80/100 × 200 cm", winkel(JERSEY_FOTO.Wit), 1300, LINKS.hoeslakens),
-  regel(20518, 205181, "Bamboekatoen lakenset", "Ocean Teal, 180 × 200 cm", TEGELS.oceanTeal.src, 9900, LINKS.lakensets),
+  regel(20518, 205181, "Bamboekatoen lakenset", "Ocean Teal, 180 × 200 cm", productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, 9900, LINKS.lakensets),
 ];
 const aanrader = (naam: string, productId: number, cents: number, beeld: Beeld): CardProduct => ({ ...KAART, slug: naam, naam, href: LINKS.hoofdkussens, prijsUsdCents: cents, prijsSrd: cents * 0.39, beeld, kleuren: [], mandregel: regel(productId, 0, naam, "", beeld.src, cents, LINKS.hoofdkussens) });
-export const AANRADERS: CardProduct[] = [aanrader("OrthiFlex Pillow", 23161, 8500, TEGELS.orthiflex), aanrader("Memory Foam Pillow", 19021, 5800, TEGELS.memoryFoam), aanrader("3D Sense Pillow", 23162, 4800, TEGELS.senseKussen)];
+export const AANRADERS: CardProduct[] = [aanrader("OrthiFlex Pillow", 23161, 8500, productbeeld("cryotex-orthiflex-pillow")), aanrader("Memory Foam Pillow", 19021, 5800, productbeeld("cryotex-cooling-pillow")), aanrader("3D Sense Pillow", 23162, 4800, productbeeld("3d-sense-cotton-pillow"))];
 /** Kaart waarvan alleen de maat nog te kiezen is: het mandje opent "Kies je maat". */
-export const KAART_MET_MATEN: CardProduct = { ...KAART, slug: "ocean-teal", naam: "Bamboekatoen lakenset Ocean Teal", regel: "Vierdelig", href: LINKS.lakensets, prijsUsdCents: 9900, prijsSrd: 3861, beeld: TEGELS.oceanTeal, kleuren: [], maten: LAKENSET_MATEN };
+export const KAART_MET_MATEN: CardProduct = { ...KAART, slug: "ocean-teal", naam: "Bamboekatoen lakenset Ocean Teal", regel: "Vierdelig", href: LINKS.lakensets, prijsUsdCents: 9900, prijsSrd: 3861, beeld: productbeeld("signature-4-delige-beddengoedset-ocean-teal"), kleuren: [], maten: LAKENSET_MATEN };

@@ -15,7 +15,7 @@ export const BetalerVoet = () => (
     <p className="inhoud letter-tekst py-4 text-center">
       Vragen? Bel{" "}
       <a href={`tel:${SITE.phone.tel}`} className="streep inline-flex min-h-11 items-center font-bold">
-        {SITE.phone.display.replace("-", " ")}
+        {SITE.phone.display}
       </a>{" "}
       of{" "}
       <a href={whatsappHelpUrl()} className="streep inline-flex min-h-11 items-center font-bold">

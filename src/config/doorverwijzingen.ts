@@ -65,6 +65,15 @@ export const DOORVERWIJZINGEN: Doorverwijzing[] = [
 ];
 
 /**
+ * Zet dit op true zodra de nieuwe productpagina ?kleur= leest (ronde 3, productpagina). Eerder niet: dan belandt een oude link
+ * naar de paarse hoeslaken op de witte. Alles eronder is klaar en getest.
+ */
+const AAN = false;
+
+/** Voor redirects() in next.config.ts. */
+export const doorverwijzingen = (aan: boolean = AAN): Doorverwijzing[] => (aan ? DOORVERWIJZINGEN : []);
+
+/**
  * Oude adressen waarvoor nog een besluit nodig is. Ze geven op de nieuwe site een 404 tot er een pagina of doorverwijzing is.
  * De blogberichten en categorieën zijn voorbeeldinhoud van het WordPress thema en mogen verdwijnen.
  */

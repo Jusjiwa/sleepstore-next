@@ -1,17 +1,17 @@
 import "server-only";
-import { familyViews, type FamilyView } from "@/lib/catalog";
-import { familyText, matches } from "@/lib/catalog/search";
-import { KLEINE_TEGELS, sierkussenTegel, TEGELS } from "./beelden";
+import { categorie } from "@/config/categorieen";
+import { winkel } from "@/lib/catalog";
+import { kaartenVan, type WinkelKaart, type WinkelProduct } from "@/lib/catalog/winkel";
+import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
-import { familieKaart, sierkussens } from "./producten";
 import type { CardProduct } from "./types";
-import { zoek, type ZoekBron, type ZoekCategorie, type ZoekProduct } from "./zoek";
+import { zoekregel, type ZoekBron, type ZoekCategorie } from "./zoek";
 
 const CATEGORIEEN: ZoekCategorie[] = [
-  { naam: "Hoofdkussens", href: LINKS.hoofdkussens, beeld: TEGELS.orthiflex },
-  { naam: "Sierkussens", href: LINKS.sierkussens, beeld: sierkussenTegel("terracotta") },
-  { naam: "Lakensets", href: LINKS.lakensets, beeld: KLEINE_TEGELS.desertBrown },
-  { naam: "Dekbedden", href: LINKS.dekbedden, beeld: TEGELS.coolingDekbed },
+  { naam: "Hoofdkussens", href: LINKS.hoofdkussens, beeld: productbeeld("cryotex-orthiflex-pillow") },
+  { naam: "Sierkussens", href: LINKS.sierkussens, beeld: productbeeld("sierkussen-terracotta") },
+  { naam: "Lakensets", href: LINKS.lakensets, beeld: productbeeld("signature-4-delige-beddengoedset-desert-brown", "klein") },
+  { naam: "Dekbedden", href: LINKS.dekbedden, beeld: productbeeld("cryotex-cooling-comforter") },
   { naam: "Meer beddengoed", href: LINKS.hoeslakens, beeld: TEGELS.hoeslakens },
   { naam: "Gift vouchers", href: LINKS.giftVouchers, beeld: TEGELS.giftVouchers },
   { naam: "Hoeslakens", href: LINKS.hoeslakens },
@@ -19,24 +19,31 @@ const CATEGORIEEN: ZoekCategorie[] = [
   { naam: "Kussenslopen", href: LINKS.kussenslopen },
 ];
 
-export const zoekCategorieen = (): ZoekCategorie[] => {
-  const sier = sierkussens().length > 0;
+/** Waarop een kaart te vinden is, naast zijn naam: regel, categorie en soort, en de kleuren als die op één kaart staan. */
+const zoektekst = (p: WinkelProduct, k: WinkelKaart) => [p.regel, categorie(p.categorie)?.naam, p.filter, ...k.kleuren.map((x) => x.naam)].filter(Boolean).join(" ");
+
+async function alles() {
+  return (await winkel()).flatMap((p) => kaartenVan(p).map((kaart) => ({ kaart, tekst: zoektekst(p, kaart) })));
+}
+
+/** Zonder sierkussens in de winkel is er ook geen categorie om naartoe te gaan. */
+export async function zoekCategorieen(): Promise<ZoekCategorie[]> {
+  const sier = (await winkel()).some((p) => p.categorie === "sierkussens");
   return CATEGORIEEN.filter((c) => sier || c.href !== LINKS.sierkussens);
-};
+}
 
-const naarZoek = (kaart: CardProduct, tekst: string): ZoekProduct => ({ naam: kaart.naam, tekst, href: kaart.href, beeld: kaart.beeld, srd: kaart.prijsSrd, uitverkocht: kaart.voorraad === "uitverkocht" });
-
+/** Alles wat het zoekscherm in de browser nodig heeft. */
 export async function zoekbron(): Promise<ZoekBron> {
-  const views: FamilyView[] = await familyViews();
   return {
-    producten: [...views.map((v) => naarZoek(familieKaart(v), familyText(v.family))), ...sierkussens().map((k) => naarZoek(k, "Sierkussens"))],
-    categorieen: zoekCategorieen(),
+    producten: (await alles()).map(({ kaart: k, tekst }) => ({ naam: k.naam, tekst, href: k.href, beeld: k.beeld, srd: k.prijsSrd, uitverkocht: k.voorraad === "uitverkocht" })),
+    categorieen: await zoekCategorieen(),
   };
 }
 
-/** De kaarten voor de pagina met zoekresultaten. */
+/** De kaarten voor de pagina met zoekresultaten, te koop vooraan: zelfde regels en zelfde bron als hierboven. */
 export async function zoekKaarten(vraag: string): Promise<CardProduct[]> {
-  const views = await familyViews((f) => matches(f, vraag));
-  const sier = zoek({ producten: sierkussens().map((k) => naarZoek(k, "Sierkussens")), categorieen: [] }, vraag)?.producten.map((p) => p.naam) ?? [];
-  return [...views.map(familieKaart), ...sierkussens().filter((k) => sier.includes(k.naam))];
+  const past = zoekregel(vraag);
+  if (!past) return [];
+  const raak = (await alles()).filter(({ kaart, tekst }) => past(`${kaart.naam} ${tekst}`)).map(({ kaart }) => ({ ...kaart, regel: undefined }));
+  return raak.sort((a, b) => Number(a.voorraad === "uitverkocht") - Number(b.voorraad === "uitverkocht"));
 }

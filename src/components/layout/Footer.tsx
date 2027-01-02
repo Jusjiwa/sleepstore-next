@@ -50,7 +50,7 @@ export function Footer() {
             <p className="letter-tekst mt-1 whitespace-nowrap text-muted">Onze klantenservice helpt je graag.</p>
             <ul className="mt-2">
               <Contact href={`tel:${SITE.phone.tel}`} teken={<PhoneIcon className="size-6" />}>
-                {SITE.phone.display.replace("-", " ")}
+                {SITE.phone.display}
               </Contact>
               <Contact href={`mailto:${SITE.email}`} teken={<MailIcon className="size-6" />}>
                 {SITE.email}

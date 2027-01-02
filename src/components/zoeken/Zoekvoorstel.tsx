@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { whatsappHelpUrl } from "@/config/site";
-import { bedrag } from "@/lib/view/bedrag";
+import { srdGetal } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
 import type { Beeld } from "@/lib/view/types";
 import { zoek, type ZoekBron, type ZoekCategorie, type ZoekProduct } from "@/lib/view/zoek";
@@ -36,7 +36,7 @@ const ProductRij = ({ product }: { product: ZoekProduct }) => (
           {product.srd !== null && (
             <span className="text-tekst font-medium">
               <span className="sr-only">SRD </span>
-              {bedrag(product.srd)}
+              {srdGetal(product.srd)}
             </span>
           )}
           {product.uitverkocht && (

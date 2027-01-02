@@ -17,7 +17,7 @@ WooCommerce bepaalt welke producten er zijn, wat ze kosten, hoeveel er is en wel
 | `src/content/` | Alle teksten: producten, categorieën, vragen, voorwaarden, contact, uitverkocht |
 | `src/lib/seo/` | Titel, omschrijving, vast adres, sitemap en gestructureerde data |
 
-`winkel.ts` en `content/` lees je op de server. Geef aan een client component alleen de velden door die hij nodig heeft; `winkel.ts` zelf hoort niet in de browser (het leest de maten van alle foto's).
+`winkel.ts` en `content/` lees je op de server. Geef aan een client component alleen de velden door die hij nodig heeft; `winkel.ts` zelf kan niet naar de browser (`server-only`; het leest de maten van alle foto's).
 
 ## Lezen
 
@@ -88,27 +88,18 @@ return metadataVan(productSeo(pagina), pagina.kleur?.beeld);
 
 Gecontroleerd op 2 januari 2027: [varianten](https://developers.google.com/search/docs/appearance/structured-data/product-variants), [product](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing), [winkel](https://developers.google.com/search/docs/appearance/structured-data/local-business), [ruilen](https://developers.google.com/search/docs/appearance/structured-data/return-policy), [bezorgen](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), [organisatie](https://developers.google.com/search/docs/appearance/structured-data/organization), [kruimelpad](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb), [naam van de site](https://developers.google.com/search/docs/appearance/site-names).
 
-## src/lib/view aansluiten
+## Aangesloten op de schermen
 
-| Nu in `src/lib/view` | Wordt |
-| --- | --- |
-| `producten.ts`: `hoofdkussens()`, `lakensets()`, `sierkussens()` | `kaartenIn(await winkel(), "hoofdkussens")` en zo verder. `WinkelKaart` is een `CardProduct`, met `maten` voor "Kies je maat" (naam, prijs, voorraad en id's per maat) als de maat het enige is wat nog te kiezen valt. Voor het filter op maat is er `filtermaten`. De korte regel op de homepage en in het menu is `KUSSENKAARTEN[k.sleutel].kort` |
-| `producten.ts`: `naarKaart`, `mandregel`, `laagstePrijs`, `teKoop` | Vervallen. Te koop: `kaart.voorraad !== "uitverkocht"` |
-| `menu.ts`: vaste product ID's | `kaartVanSlug(w, slug)` met `MENUGROEPEN` en `CATEGORIEEN` |
-| `beelden.ts`: `TEGELS` van producten | `EIGEN_BEELDEN[slug]`, of gewoon `kaart.beeld` |
-| `bedrag.ts` | `bedragKaart(cents)` |
-| `vragen.ts`: `HOMEPAGE_VRAGEN` | `homepageVragen({ kostenUsdCents, koers })`. `vragenVoor` blijft |
-| `links.ts` | Blijft |
+De schermen lezen de catalogus nu zelf; de voorlopige kopieën in `src/lib/view` zijn weg. Hoe een pagina aan gegevens komt, en wat in ronde 3 van wie is, staat in [structuur.md](structuur.md).
 
-Toon bij `status: "notConfigured"` in de demo dat het ontwerpgegevens zijn.
+`WinkelKaart` is een `CardProduct`. `maten` is gevuld voor het paneel "Kies je maat" als de maat het enige is wat nog te kiezen valt. Voor het filter op maat is er `filtermaten`. De korte regel van een kussen op de homepage en in het menu is `KUSSENKAARTEN[k.sleutel].kort` (via `korteRegel()` in `src/lib/view/producten.ts`).
 
-Verder nodig, buiten de catalogus:
+Nog te doen:
 
-- `next.config.ts`: `redirects: async () => DOORVERWIJZINGEN`. Zet dit aan samen met de nieuwe productpagina, want de oude leest `?kleur=` niet.
-- `next.config.ts`: laat `images.remotePatterns` het adres in `WOOCOMMERCE_URL` volgen.
-- `app/sitemap.ts`: `sitemapPaden(await winkel())`.
+- `AAN` in `src/config/doorverwijzingen.ts` op `true`, samen met de nieuwe productpagina: de oude leest `?kleur=` niet.
 - Core geeft met `GET /stock` elke minuut `inStock` en `low` zonder aantal. Leg dat in de browser over de voorraad heen: `inStock: false` is `uitverkocht`, `low: true` is `bijna-uitverkocht`.
 - Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voor het meten.
+- De koers en de bezorgkosten van de winkel doorgeven (`koers`, `{ kostenUsdCents, koers }`). Tot dan gelden 39 SRD en $10. Zie structuur.md, bekende punten.
 
 ## Iets toevoegen
 

@@ -1,5 +1,5 @@
 // De manieren om ons te bereiken (Paper, "Contact" en de vragenpagina). Server onderdeel.
-import type { Contactrij } from "@/lib/view/contact";
+import type { Contactrij } from "@/content/contact";
 import { BerichtIcon, ClockIcon, MailIcon, PhoneIcon, PinIcon } from "../Icons";
 
 const ICOON = { phone: PhoneIcon, "message-circle": BerichtIcon, mail: MailIcon, "map-pin": PinIcon, clock: ClockIcon };

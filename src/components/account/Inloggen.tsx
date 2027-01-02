@@ -34,7 +34,7 @@ const Hulp = () => (
   <p className="letter-klein text-muted">
     Kom je er niet uit? Bel{" "}
     <a href={`tel:${SITE.phone.tel}`} className="streep relative after:absolute after:-inset-x-1 after:-inset-y-3">
-      {SITE.phone.display.replace("-", " ")}
+      {SITE.phone.display}
     </a>{" "}
     of kom langs in de winkel.
   </p>

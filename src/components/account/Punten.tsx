@@ -1,8 +1,7 @@
 "use client";
 // De drie kaarten van de pagina Punten: saldo, codes voor in de winkel en geschiedenis.
 import { useState } from "react";
-import { usdCentsToSrd, formatSrd } from "@/lib/money";
-import { metMunt } from "@/lib/view/bedrag";
+import { bedragDelen, formatSrd, usdCentsToSrd } from "@/lib/money";
 import { FoutIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
 import { Spaarvarken } from "../ui/Spaarvarken";
@@ -87,7 +86,7 @@ export function CodesKaart({ codes }: { codes: Winkelcode[] }) {
       ) : (
         <ul className="mt-4 grid gap-4 md:mt-6 md:gap-6">
           {codes.map((c) => {
-            const { srd, usd } = metMunt(c.cents);
+            const { srd, usd } = bedragDelen(c.cents);
             const open = c.staat === "open";
             return (
               <li key={c.code} className={`rounded-xl p-4 md:px-6 md:py-5 ${open ? "bg-sand" : "border border-line text-muted"}`}>

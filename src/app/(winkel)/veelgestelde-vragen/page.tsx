@@ -1,20 +1,21 @@
 // Alle vragen (Paper, pagina "6 Contact", "Veelgestelde vragen", NU GELDIG). De footer linkt naar de ankers per groep.
+import { JsonLd } from "@/components/JsonLd";
 import { Winkelblok } from "@/components/blokken/Winkelblok";
 import { Heading } from "@/components/Heading";
 import { Contactregels } from "@/components/paginas/Contactlijst";
 import { PaginaKop } from "@/components/paginas/PaginaKop";
 import { Kruimelregel } from "@/components/ui/Kruimelregel";
 import { AlleVragen } from "@/components/ui/Vragen";
-import { CONTACTRIJEN } from "@/lib/view/contact";
-import { metadataVan, PAGINAS } from "@/lib/view/paginas";
-import { VRAGENPAGINA_KOP, vragenpagina } from "@/lib/view/vragenpagina";
+import { CONTACTRIJEN } from "@/content/contact";
+import { kruimelpad, kruimelsVoorPagina, metadataVan, PAGINAS } from "@/lib/seo";
+import { VRAGENPAGINA_KOP, vragenpagina } from "@/content/vragen";
 
 export const metadata = metadataVan(PAGINAS.vragen);
 
 export default function VeelgesteldeVragen() {
   return (
     <>
-      {/* PLEK VOOR JSON-LD uit src/lib/seo: alleen BreadcrumbList, geen vragen in die data. */}
+      <JsonLd blokken={[kruimelpad(kruimelsVoorPagina(VRAGENPAGINA_KOP.titel, PAGINAS.vragen.pad))]} />
       <div className="inhoud">
         <Kruimelregel pagina={VRAGENPAGINA_KOP.titel} />
         <div className="grid gap-10 pt-2 md:pt-10 kop:grid-cols-[420px_1fr] kop:gap-16">

@@ -60,3 +60,15 @@ test("Afrekenen blijft in beeld, ook met een volle mand", async ({ page }) => {
     await expect(venster(page).getByRole("button", { name: "Afrekenen" })).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("homepage: een lakenset gaat met de echte maten uit de catalogus in de mand", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bamboekatoen lakenset Desert Brown: kies je maat" }).click();
+  const keuze = page.getByRole("dialog", { name: /Kies je maat/ });
+  await expect(keuze.getByRole("listitem")).toHaveCount(3);
+  await keuze.getByRole("button", { name: /180 × 200, King/ }).click();
+  const regel = await page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1") ?? "[]")[0]);
+  expect(regel).toMatchObject({ productId: 20559, qty: 1, name: "Bamboekatoen lakenset", variant: "Desert Brown, 180 × 200 cm" });
+  expect(regel.variationId).toBeGreaterThan(0);
+  await expect(page.getByRole("dialog", { name: "Toegevoegd" })).toContainText("Bamboekatoen lakenset");
+});

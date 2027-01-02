@@ -2,7 +2,6 @@
 import "server-only";
 import { CATEGORIES, FAMILIES, getCategory, type Category, type Family, type Member } from "@/config/structure";
 import { getCatalog } from "./source";
-import { getEnv } from "../server/env";
 import type { Product } from "./types";
 import { bouwWinkel, type WinkelProduct } from "./winkel";
 
@@ -95,8 +94,9 @@ export { CATEGORIES };
 
 /**
  * De eigen catalogus van de site (V1). Lezen met de functies uit ./winkel: kaartenIn, productpagina, laagstePrijs en zo.
- * Producten die nog niet in WooCommerce staan zitten er alleen in de demo bij, met status "notConfigured".
+ * Producten die nog niet in WooCommerce staan (sierkussens) hebben status "notConfigured". Ze zitten erbij in de demo en op
+ * een preview, zodat de eigenaar het ontwerp ziet, en nooit op de echte winkel (VERCEL_ENV production).
  */
 export async function winkel(): Promise<WinkelProduct[]> {
-  return bouwWinkel(await getCatalog(), { ontwerp: getEnv().demoMode });
+  return bouwWinkel(await getCatalog(), { ontwerp: process.env.VERCEL_ENV !== "production" });
 }

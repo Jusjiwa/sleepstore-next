@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { doorverwijzingen } from "./src/config/doorverwijzingen";
+import { fotoAdressen } from "./src/config/fotoadressen";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -18,10 +20,7 @@ const nextConfig: NextConfig = {
     // Lokale foto's dragen ?v=<hash van de inhoud> (config/images.ts); zonder dit patroon weigert Next een adres met een query.
     localPatterns: [{ pathname: "/**" }],
     // Productfoto's komen uit de WordPress mediabibliotheek van de winkel.
-    remotePatterns: [
-      { protocol: "https", hostname: "sleepstore.sr", pathname: "/wp-content/uploads/**" },
-      { protocol: "https", hostname: "*.sleepstore.sr", pathname: "/wp-content/uploads/**" },
-    ],
+    remotePatterns: fotoAdressen(process.env.WOOCOMMERCE_URL),
     // Lange cache voor geoptimaliseerde productfoto's: ze veranderen alleen bij een nieuwe deploy.
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
@@ -30,6 +29,8 @@ const nextConfig: NextConfig = {
     // CSS inline scheelt een render-blocking request.
     inlineCss: true,
   },
+  // Nog uit: zie AAN in src/config/doorverwijzingen.ts.
+  redirects: async () => doorverwijzingen(),
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

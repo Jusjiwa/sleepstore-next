@@ -2,8 +2,7 @@
 // Rechterkolom van elke productpagina, van boven naar beneden: naam, recensieregel, prijs, drie punten, keuzes,
 // voorraadregel, bestelknop en puntenbalk. De keuze zelf staat in ProductBovenkant, want de galerij kijkt mee.
 import { useEffect, useId, useRef, useState } from "react";
-import { usdCentsToSrd } from "@/lib/money";
-import { bedrag, dollar } from "@/lib/view/bedrag";
+import { bedragKaart, dollars } from "@/lib/money";
 import { gekozen, laagste, mandregel, optieUit, punten, seintjeOver, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 import type { CartLine } from "@/lib/cart";
 import type { ProductPunt } from "@/lib/view/types";
@@ -132,9 +131,9 @@ export function Koopdeel({
       <p aria-live="polite" className="mt-4 flex items-baseline gap-2">
         <span className="letter-prijs">
           <span className="sr-only">SRD </span>
-          {bedrag(usdCentsToSrd(cents))}
+          {bedragKaart(cents)}
         </span>
-        <span className="text-tekst text-muted">{dollar(cents)}</span>
+        <span className="text-tekst text-muted">{dollars(cents)}</span>
       </p>
       <div className="mt-4">
         <ProductPunten punten={product.punten} />

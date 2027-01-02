@@ -1,8 +1,7 @@
 "use client";
 // "Kies je maat" vanaf een kaart: een tik op een maat legt het product meteen in de mand.
 import type { CartLine } from "@/lib/cart";
-import { usdCentsToSrd } from "@/lib/money";
-import { bedrag, dollar } from "@/lib/view/bedrag";
+import { bedragKaart, dollars } from "@/lib/money";
 import type { Maatkeuze } from "@/lib/view/types";
 import { Heading } from "../Heading";
 import { Paneel } from "../ui/Paneel";
@@ -37,7 +36,7 @@ export function KiesJeMaat({ open, onSluit, naam, regel, beeld, maten, onKies }:
               ) : (
                 <span className="whitespace-nowrap text-tekst">
                   <span className="sr-only">SRD </span>
-                  {bedrag(usdCentsToSrd(m.regel.priceCents))} <span className="letter-klein ml-1 text-muted">{dollar(m.regel.priceCents)}</span>
+                  {bedragKaart(m.regel.priceCents)} <span className="letter-klein ml-1 text-muted">{dollars(m.regel.priceCents)}</span>
                 </span>
               )}
             </button>

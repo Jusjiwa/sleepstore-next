@@ -1,16 +1,17 @@
 // Algemene voorwaarden (Paper, pagina "6 Contact", "Algemene voorwaarden", NU GELDIG).
+import { JsonLd } from "@/components/JsonLd";
 import { Artikelen } from "@/components/paginas/Artikelen";
 import { PaginaKop } from "@/components/paginas/PaginaKop";
 import { Kruimelregel } from "@/components/ui/Kruimelregel";
-import { metadataVan, PAGINAS } from "@/lib/view/paginas";
-import { VOORWAARDEN_BIJGEWERKT, VOORWAARDEN_KOP, voorwaarden } from "@/lib/view/voorwaarden";
+import { kruimelpad, kruimelsVoorPagina, metadataVan, PAGINAS } from "@/lib/seo";
+import { VOORWAARDEN_BIJGEWERKT, VOORWAARDEN_KOP, voorwaarden } from "@/content/voorwaarden";
 
 export const metadata = metadataVan(PAGINAS.voorwaarden);
 
 export default function AlgemeneVoorwaarden() {
   return (
     <div className="inhoud">
-      {/* PLEK VOOR JSON-LD uit src/lib/seo: BreadcrumbList. */}
+      <JsonLd blokken={[kruimelpad(kruimelsVoorPagina(VOORWAARDEN_KOP, PAGINAS.voorwaarden.pad))]} />
       <Kruimelregel pagina={VOORWAARDEN_KOP} />
       <div className="grid gap-6 pt-2 md:gap-10 md:pt-10">
         <PaginaKop titel={VOORWAARDEN_KOP} />

@@ -20,12 +20,12 @@ import { KeuzeVeld, TekstVeld } from "@/components/ui/Velden";
 import { AlleVragen, NogNodig } from "@/components/ui/Vragen";
 import { WhatsAppKnop } from "@/components/ui/WhatsAppKnop";
 import { ZoekVeld } from "@/components/ui/ZoekVeld";
+import { homepageVragen } from "@/content/vragen";
 import { TEGELS } from "@/lib/view/beelden";
 import { LAKENSETS_BLOK, PARTNER, SIERKUSSENS_BLOK, SLAAPKAMER_TEGELS } from "@/lib/view/home";
-import { hoofdkussens, lakensets, sierkussens } from "@/lib/view/producten";
+import { productrijen } from "@/lib/view/producten";
 import { HOMEPAGE_RECENSIES, RECENSIES } from "@/lib/view/recensies";
 import type { CardProduct, Kleur } from "@/lib/view/types";
-import { HOMEPAGE_VRAGEN } from "@/lib/view/vragen";
 import { alleenDemo, Deel, OnderdelenKop, Toestand } from "./delen";
 
 export const metadata: Metadata = { title: "Onderdelen", robots: { index: false, follow: false } };
@@ -45,7 +45,7 @@ const BOLLETJES: Kleur[] = [
 
 export default async function Ontwikkel() {
   alleenDemo();
-  const [kussens, sets] = await Promise.all([hoofdkussens(), lakensets()]);
+  const { hoofdkussens: kussens, sierkussens, lakensets } = await productrijen();
   const voorbeeld: CardProduct = { ...kussens[0], kleuren: BOLLETJES.slice(0, 4) };
   const lang = RECENSIES.find((r) => r.naam === "Blom-Widjaja Gina")!;
   return (
@@ -145,10 +145,10 @@ export default async function Ontwikkel() {
       <Deel titel="Vragen">
         <div className="grid gap-10 kop:grid-cols-2">
           <Toestand naam="Groot, eerste open" className="[&>div]:w-full">
-            <AlleVragen vragen={HOMEPAGE_VRAGEN.slice(0, 4)} eersteOpen />
+            <AlleVragen vragen={homepageVragen().slice(0, 4)} eersteOpen />
           </Toestand>
           <Toestand naam="Compact" className="[&>div]:w-full">
-            <AlleVragen vragen={HOMEPAGE_VRAGEN.slice(0, 4)} vorm="compact" />
+            <AlleVragen vragen={homepageVragen().slice(0, 4)} vorm="compact" />
           </Toestand>
         </div>
       </Deel>
@@ -215,8 +215,8 @@ export default async function Ontwikkel() {
         Hele blokken <ChevronRightIcon className="size-4" />
       </div>
       <Productblok titel="Zonder beeldvlak" kleur="dcb" producten={kussens} shop={{ tekst: "Shop hoofdkussens", href: "/hoofdkussens" }} />
-      <Productblok {...SIERKUSSENS_BLOK} kleur="ginger" producten={sierkussens()} naamregels={2} shop={{ tekst: "Shop sierkussens", href: "/sierkussens" }} />
-      <Productblok {...LAKENSETS_BLOK} kleur="mallard" producten={sets} naamregels={3} shop={{ tekst: "Shop lakensets", href: "/lakensets" }} />
+      <Productblok {...SIERKUSSENS_BLOK} kleur="ginger" producten={sierkussens} naamregels={2} shop={{ tekst: "Shop sierkussens", href: "/sierkussens" }} />
+      <Productblok {...LAKENSETS_BLOK} kleur="mallard" producten={lakensets} naamregels={3} shop={{ tekst: "Shop lakensets", href: "/lakensets" }} />
       <KaartenRij titel="Rij met namen" tegels={SLAAPKAMER_TEGELS} shop={{ tekst: "Shop beddengoed", href: "/hoeslakens" }} />
       <Filmblok {...PARTNER} demo />
       <Recensieblok recensies={HOMEPAGE_RECENSIES} />

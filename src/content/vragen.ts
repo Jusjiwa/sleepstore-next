@@ -65,6 +65,9 @@ export function homepageVragen(b?: Bezorgen): { vraag: string; antwoord: string 
   ];
 }
 
+/** Live alleen vragen met een antwoord. In de demo blijft een open vraag staan, duidelijk gemarkeerd. */
+export const vragenVoor = <T extends { antwoord: string | null }>(vragen: T[], demo: boolean): T[] => (demo ? vragen : vragen.filter((v) => v.antwoord));
+
 export interface Vragengroep {
   /** Anker in het adres; de footer linkt ernaar. */
   id: string;

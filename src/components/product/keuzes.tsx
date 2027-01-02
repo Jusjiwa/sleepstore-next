@@ -2,9 +2,8 @@
 // De keuzes in het koopdeel. Elk onderdeel krijgt de opties kant en klaar en meldt alleen wat er gekozen is.
 import Image from "next/image";
 import { useId, type Ref } from "react";
-import { dollar, bedrag } from "@/lib/view/bedrag";
+import { bedragKaart, dollars } from "@/lib/money";
 import { besparing, type AantalGroep, type BolletjesGroep, type FotoGroep, type LijstGroep, type VakkenGroep } from "@/lib/view/koop";
-import { usdCentsToSrd } from "@/lib/money";
 import { Streep } from "../ui/Kleurbolletjes";
 import { Keuzerij, Keuzevak } from "../ui/Keuzevak";
 import { KeuzeVeld } from "../ui/Velden";
@@ -20,7 +19,7 @@ interface Basis<G> {
 }
 
 /** "4.056 · $104" */
-const prijsregel = (cents: number | null, tussen = " · ") => (cents === null ? "" : `${bedrag(usdCentsToSrd(cents))}${tussen}${dollar(cents)}`);
+const prijsregel = (cents: number | null, tussen = " · ") => (cents === null ? "" : `${bedragKaart(cents)}${tussen}${dollars(cents)}`);
 
 const licht = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
@@ -100,7 +99,7 @@ export function Aantalkeuze({ groep, gekozen, onKies, prijs }: Omit<Basis<Aantal
                 <span className="text-knop leading-5 text-muted">{prijsregel(cents)}</span>
                 {korting && (
                   <span className="letter-klein rounded-full bg-soldout px-2 font-bold text-white">
-                    Bespaar SRD {bedrag(usdCentsToSrd(korting.cents))} ({korting.procent}%)
+                    Bespaar SRD {bedragKaart(korting.cents)} ({korting.procent}%)
                   </span>
                 )}
               </span>
@@ -122,10 +121,10 @@ export function Vakkenkeuze({ groep, gekozen, onKies, uitverkocht, prijs }: Basi
           const cents = prijs(o.naam);
           return (
             <Keuzevak key={o.naam} groep={naamgroep} waarde={o.naam} gekozen={o.naam === gekozen} onKies={onKies} className="h-18 flex-col items-center justify-center">
-              <span className="letter-knop">{o.alleenPrijs ? cents !== null && bedrag(usdCentsToSrd(cents)) : o.naam}</span>
+              <span className="letter-knop">{o.alleenPrijs ? cents !== null && bedragKaart(cents) : o.naam}</span>
               <span className="letter-klein">
-                {uitverkocht(o.naam) ? <span className="text-soldout">Uitverkocht</span> : !o.alleenPrijs && cents !== null && `${bedrag(usdCentsToSrd(cents))} `}
-                {!uitverkocht(o.naam) && cents !== null && <span className="text-muted">{dollar(cents)}</span>}
+                {uitverkocht(o.naam) ? <span className="text-soldout">Uitverkocht</span> : !o.alleenPrijs && cents !== null && `${bedragKaart(cents)} `}
+                {!uitverkocht(o.naam) && cents !== null && <span className="text-muted">{dollars(cents)}</span>}
               </span>
             </Keuzevak>
           );

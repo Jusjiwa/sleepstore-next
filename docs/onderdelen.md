@@ -21,7 +21,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 - Breedte: `inhoud` voor tekst en rijen, `vlak` voor gekleurde vlakken en grote foto's, `sectie` voor de ruimte boven een blok.
 - Elke `h1` tot `h3` via `Heading`. In een flex rij hoort daar `min-w-0 flex-1` bij.
 - Breekpunten: `md` 768, `kop` 1100 (desktop kop en kolommen), `vol` 1400 (volle breedte).
-- Bedragen gaan als hele dollarcenten naar binnen. `src/lib/view/bedrag.ts` maakt er `SRD 3.471 ($89)` van.
+- Bedragen gaan als hele dollarcenten naar binnen. `src/lib/money.ts` maakt er `SRD 3.471 ($89)` van.
 - Vaste adressen uit `src/lib/view/links.ts`. Een adres dat nog niet bestaat staat daar in `NOG_TE_BOUWEN`.
 
 ## Basis (`src/components/ui`, `src/components/Heading.tsx`)
@@ -173,11 +173,10 @@ nieuwe pagina's staan.
 | `RecensieLijst` (c) | `recensies`, `stap?` (12) |
 | `Artikelen` | `artikelen: Artikel[]`, `bijgewerkt?` |
 
-Teksten wisselen naar `src/content`: de vorm is gelijk, dus alleen de import verandert.
+De pagina's lezen hun teksten uit `src/content` en hun titel en omschrijving uit `@/lib/seo` (`metadataVan(PAGINAS.…)`):
 
-| Pagina | Nu | Straks |
-|---|---|---|
-| `/contact` | `@/lib/view/contact` | `@/content/contact` |
-| `/veelgestelde-vragen` | `@/lib/view/vragenpagina` | `@/content/vragen` |
-| `/algemene-voorwaarden` | `@/lib/view/voorwaarden` | `@/content/voorwaarden` (zet `link` bij "Je gegevens" pas als `/privacybeleid` bestaat) |
-| titel en omschrijving | `@/lib/view/paginas` | `@/lib/seo/paginas` |
+| Pagina | Tekst |
+|---|---|
+| `/contact` | `@/content/contact` |
+| `/veelgestelde-vragen` | `@/content/vragen` |
+| `/algemene-voorwaarden` | `@/content/voorwaarden` (zet `link` bij "Je gegevens" pas als `/privacybeleid` bestaat) |

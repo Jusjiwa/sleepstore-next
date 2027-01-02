@@ -21,5 +21,5 @@ export const LINKS = {
 /** Adressen zonder scherm: niet vooraf laden, anders vraagt elke bezoeker een pagina op die er niet is. */
 export const NOG_TE_BOUWEN: readonly string[] = [LINKS.sierkussens];
 
-/** false voor een adres dat nog niet bestaat; undefined laat Next zelf kiezen. */
-export const voorladen = (href: string): false | undefined => (NOG_TE_BOUWEN.includes(href.split("#")[0]) ? false : undefined);
+/** false voor een adres dat nog niet bestaat; undefined laat Next zelf kiezen. De sierkussens krijgen hun pagina in ronde 3. */
+export const voorladen = (href: string): false | undefined => (NOG_TE_BOUWEN.includes(href.split("#")[0]) || href.startsWith("/product/sierkussen-") ? false : undefined);
