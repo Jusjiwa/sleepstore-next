@@ -38,8 +38,8 @@ Werkt voor elke bestelling in WooCommerce: nieuwe site, december site, kassa en 
     }
   ],
   "history": [                           // hooguit 20, nieuwste eerst
-    { "kind": "order_paid", "label": "Betaling ontvangen", "status": "read", "statusLabel": "Gelezen", "at": "…", "by": null }
-  ]                                      // by: naam van de medewerker, null = automatisch
+    { "kind": "order_paid", "label": "Betaling ontvangen", "status": "read", "statusLabel": "Gelezen", "channel": "wa", "at": "…", "by": null }
+  ]                                      // by: naam van de medewerker, null = automatisch. channel: wa of mail
 }
 ```
 
@@ -71,16 +71,17 @@ Antwoord 200: `{ "sent": true, "label": "Hoe je betaalt", "history": [ … ] }`.
 | `kind` | Knop | Wanneer te kiezen | Wat Justin vroeg |
 |---|---|---|---|
 | `order_received` | Hoe je betaalt | Nieuwe site, nog niet betaald | Orderbevestiging, betaalinstructies |
-| `payment_reminder` | Vraag om het betaalbewijs | Nieuwe site, nog niet betaald, geen bewijs | Andere ordercommunicatie |
+| `payment_reminder` | Vraag om het betaalbewijs | Nieuwe site, geen bewijs, en hij vervalt straks vanzelf | Andere ordercommunicatie |
 | `order_paid` | Betaling ontvangen | Nieuwe site, betaald | Betaalbevestiging, orderbevestiging |
-| `order_ready` | Klaar om op te halen | Ophalen, betaald | Afhaalbevestiging, bestelling ligt klaar |
-| `order_delivery` | We bezorgen zaterdag | Bezorgen, betaald | Bezorginformatie |
+| `order_ready` | Klaar om op te halen, of We bezorgen zaterdag | Betaald; het label hangt af van ophalen of bezorgen | Afhaalbevestiging, bestelling ligt klaar, bezorginformatie |
 | `invoice` | Factuur als PDF | Betaald, niet van de kassa | Factuur |
 | `receipt` | Kassabon als PDF | Betaald, van de kassa | Kassabon |
-| `order_cancelled` | Bestelling geannuleerd | Nieuwe site, geannuleerd | Andere ordercommunicatie |
+| `order_cancelled` | Bestelling geannuleerd | Nieuwe site, vanzelf vervallen | Andere ordercommunicatie |
 | `review_ask` | Vraag om recensie | Afgerond, klant gaf toestemming | Andere ordercommunicatie |
 
 - De kassa toont wat in `choices` staat en kent deze lijst dus niet zelf. Een nieuw bericht in Core verschijnt vanzelf.
+- In `history` kunnen ook `order_soldout` en `proof_rejected` staan. Die gaan alleen automatisch.
+- Berichten over een openstaande betaling gaan per mail als WhatsApp niet lukt; dan is `channel` gelijk aan `mail`.
 - Betaalinstructies zijn een link naar het betaalscherm, nooit een rekeningnummer: dat verbiedt Meta in een WhatsApp bericht.
 - De kassabon is de PDF die de factuurplugin van die kassabestelling maakt. Een aparte PDF van de papieren bon bestaat niet.
 - Een bericht waar een vaste tekst voor nodig is, kan pas echt weg als Meta die tekst heeft goedgekeurd (`sjablonen.md`).

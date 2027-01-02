@@ -8,6 +8,7 @@
  *   GET  /wc-sleepstore/v1/customers/12/points         saldo
  *   POST /wc-sleepstore/v1/customers/12/points/redeem  {key, employee} geeft een code van 5 dollar
  *   POST /wc-sleepstore/v1/stock-alert                 klant in de winkel wil bericht als iets binnen is
+ *   GET, POST /wc-sleepstore/v1/orders/12/messages     WhatsApp over een bestelling, zie docs/contracts/kassa-berichten.md
  *
  * Bestellingen van de kassa gaan via de plugin SleepStore POS Companion (repo sleepstore-pos). Die code is besloten en staat dus
  * niet in deze openbare repo. Leg je hem bij het installeren als companion.php naast dit bestand, dan neemt deze module de losse
@@ -57,6 +58,8 @@ final class SSC_Kassa {
             self::need('punten');
             return SSC_Points::redeem(self::customer((int) $req['id'])->get_id(), (string) $req->get_param('key'), get_current_user_id());
         });
+        self::route('GET', '/orders/(?P<id>\d+)/messages', [SSC_Messages::class, 'kassa_view']);
+        self::route('POST', '/orders/(?P<id>\d+)/messages', [SSC_Messages::class, 'kassa_send']);
         self::route('POST', '/stock-alert', function ($req) {
             self::need('voorraadmelding');
             return SSC_Alerts::add(array_diff_key(SSC_Module::body($req), ['ip' => 1]), 'kassa');
