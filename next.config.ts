@@ -29,8 +29,10 @@ const nextConfig: NextConfig = {
     // CSS inline scheelt een render-blocking request.
     inlineCss: true,
   },
-  // Nog uit: zie AAN in src/config/doorverwijzingen.ts.
-  redirects: async () => doorverwijzingen(),
+  // De oude winkel schreef elk adres met een streep aan het eind. Next haalt die er normaal als eerste af en dat kost een
+  // extra stap; nu komt een oud adres meteen goed uit en is de streep de laatste regel.
+  skipTrailingSlashRedirect: true,
+  redirects: async () => [...doorverwijzingen(), { source: "/:pad+/", destination: "/:pad+", permanent: true }],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

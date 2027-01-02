@@ -82,7 +82,7 @@ export interface FilmInGalerij {
 }
 
 /** Iconen die een product mag kiezen; de tekening staat in components/product/ProductPunten.tsx. */
-export type IcoonNaam = "houding" | "lagen" | "wind" | "hoogte" | "wolk" | "bloem" | "veer" | "sneeuw" | "hart" | "pakket" | "maat" | "rekt" | "kroon" | "cadeau" | "biljet" | "datum";
+export type IcoonNaam = "houding" | "lagen" | "wind" | "hoogte" | "wolk" | "bloem" | "veer" | "sneeuw" | "hart" | "pakket" | "maat" | "rekt" | "kroon" | "cadeau" | "biljet" | "datum" | "druppels" | "glans" | "tijd";
 
 export interface ProductPunt {
   icoon: IcoonNaam;

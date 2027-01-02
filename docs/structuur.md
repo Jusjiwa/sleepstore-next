@@ -76,7 +76,6 @@ Controleer vóór het weggooien met `grep` dat niemand het bestand nog gebruikt.
 - `src/components/StoreReviews.tsx` en `src/components/SelectField.tsx`. `src/components/Support.tsx` blijft (`components/product/onder.tsx` gebruikt de foto); alleen `SPEECH_BUBBLE` vervalt.
 - `src/config/guides.ts`, `src/lib/catalog/card.ts`, en in `src/lib/catalog/index.ts` de oude functies `familyViews`, `familyView`, `productPage` en `allProductSlugs`.
 - In `src/config/extras.ts` de velden `preorder`, `Preorder` en `EXPECTED`. De oude productpagina toont er een balk "Al 78% van de voorraad gereserveerd" mee; die mag niet mee naar de nieuwe.
-- In `src/lib/view/links.ts`: `NOG_TE_BOUWEN` en de regel voor `/product/sierkussen-` zodra die pagina's er zijn.
 - In `src/config/doorverwijzingen.ts`: `AAN` op `true` zodra de productpagina `?kleur=` leest (`variantUitAdres`). Zie ook bekende punten, 5.
 
 **B**

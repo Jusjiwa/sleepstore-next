@@ -1,20 +1,25 @@
 // De rekenregels van het koopdeel: welke variant hoort bij een keuze, welke prijs hoort erbij en wat is uitverkocht.
 // Zuiver en zonder scherm, getest in tests/koop.test.ts. Bedragen zijn hele dollarcenten.
+// De gegevens komen van de server (koopproduct.ts); hier wordt niets opgehaald of bedacht.
 import type { CartLine } from "@/lib/cart";
 import type { SizeRow } from "@/lib/size-match";
 import type { Beeld, CardProduct, Kleur } from "./types";
 
 export interface Variant {
-  productId: number;
+  /** null: ontwerpgegevens, bestaat niet in WooCommerce. */
+  productId: number | null;
   /** 0 bij een product zonder varianten. */
   variationId: number;
   /** Per keuzegroep de waarde: { Kleur: "Wit", Maat: "160/180 × 200 cm" }. Leeg bij een product zonder keuze. */
   keuzes: Record<string, string>;
   cents: number;
   voorraad: CardProduct["voorraad"];
-  /** Eigen foto van deze variant: wordt de eerste foto in de galerij. */
+  /** Foto van deze kleur, voor de vaste bestelbalk. */
   foto?: string;
+  /** Adres waarop precies deze keuze klaarstaat. */
   href: string;
+  /** De regel voor de winkelmand, kant en klaar uit de catalogus (naarMandregel). null: niet te bestellen. */
+  regel: CartLine | null;
   /** Eigen naam als elke kleur zo heet: "Sierkussen Groen". Anders geldt de naam van het product. */
   naam?: string;
 }
@@ -22,6 +27,8 @@ export interface Variant {
 interface Groep {
   /** Sleutel in Variant.keuzes, en het label boven de keuze: "Kleur", "Maat", "Aantal". */
   naam: string;
+  /** Per optie het woord in het adres: { "160/180 × 200 cm": "160-180x200" }. Zonder dit staat de keuze niet in het adres. */
+  adres?: Record<string, string>;
 }
 /** Ronde bolletjes: effen kleuren van klein textiel (hoeslaken, kussensloop). */
 export interface BolletjesGroep extends Groep {
@@ -32,6 +39,7 @@ export interface BolletjesGroep extends Groep {
 export interface FotoGroep extends Groep {
   soort: "fotos";
   naamOnder?: boolean;
+  kolommen?: 2 | 3;
   opties: { naam: string; beeld: Beeld | null }[];
 }
 /** Keuzelijst. Alleen bij maten. */
@@ -46,7 +54,7 @@ export interface LijstGroep extends Groep {
 /** Vakken onder elkaar met foto, prijs en het kortingsvakje (alleen kussens). */
 export interface AantalGroep extends Groep {
   soort: "aantal";
-  opties: { naam: string; stuks: number; beeld: Beeld | null }[];
+  opties: { naam: string; /** Zoals de klant het leest, als de winkel het anders noemt: "1 kussen". */ toon?: string; beeld: Beeld | null; /** Alleen als de winkel korting geeft. */ korting?: { cents: number; procent: number } }[];
 }
 /** Vakken naast elkaar met een prijs: de vulling van een sierkussen, of de waarde van een gift voucher (alleen prijs). */
 export interface VakkenGroep extends Groep {
@@ -83,22 +91,61 @@ export function optieUit(varianten: Variant[], keuze: Keuze, groep: string, waar
   return !varianten.some((v) => past(v, { ...keuze, [groep]: waarde }) && !weg(v));
 }
 
-/** Waarmee de pagina opent: overal de eerste optie die te koop is, behalve waar de klant eerst zelf moet kiezen. */
+/** Bestaat deze optie bij de rest van de keuze? Niet elke maat is er in elke kleur. */
+export const bestaat = (varianten: Variant[], keuze: Keuze, groep: string, waarde: string): boolean => varianten.some((v) => past(v, { ...keuze, [groep]: waarde }));
+
+/**
+ * Waarmee de pagina opent: overal de eerste optie die te koop is, behalve waar de klant eerst zelf moet kiezen. Een
+ * voorkeur (uit het adres) gaat voor, ook als die uitverkocht is, zolang hij bestaat.
+ */
 export function begin(groepen: KeuzeGroep[], varianten: Variant[], voorkeur: Keuze = {}): Keuze {
   const keuze: Keuze = {};
   for (const g of groepen) {
-    if (voorkeur[g.naam] && g.opties.some((o) => o.naam === voorkeur[g.naam])) keuze[g.naam] = voorkeur[g.naam];
-    else if (g.soort === "lijst" && g.eerstKiezen) continue;
-    else keuze[g.naam] = (g.opties.find((o) => !optieUit(varianten, keuze, g.naam, o.naam)) ?? g.opties[0]).naam;
+    const opties = g.opties.map((o) => o.naam).filter((naam) => bestaat(varianten, keuze, g.naam, naam));
+    if (opties.includes(voorkeur[g.naam])) keuze[g.naam] = voorkeur[g.naam];
+    else if (g.soort === "lijst" && g.eerstKiezen && opties.length > 1) continue;
+    else keuze[g.naam] = opties.find((naam) => !optieUit(varianten, keuze, g.naam, naam)) ?? opties[0] ?? g.opties[0].naam;
   }
   return keuze;
 }
 
-/** Wat je bespaart door er meer tegelijk te nemen: het verschil met losse stuks. null als het niets scheelt. */
-export function besparing(eenCents: number, stuks: number, samenCents: number): { cents: number; procent: number } | null {
-  const los = eenCents * stuks;
-  const cents = los - samenCents;
-  return stuks > 1 && cents > 0 ? { cents, procent: Math.round((cents / los) * 100) } : null;
+/** Kiest een optie. Wat daarna niet meer samen bestaat (deze maat is er niet in die kleur) begint opnieuw. */
+export function kies(groepen: KeuzeGroep[], varianten: Variant[], keuze: Keuze, groep: string, waarde: string): Keuze {
+  const nieuw = { ...keuze, [groep]: waarde };
+  if (varianten.some((v) => past(v, nieuw))) return nieuw;
+  // De aangetikte optie blijft altijd staan; die gaat dus voorop.
+  const eerst = [...groepen].sort((a, b) => Number(b.naam === groep) - Number(a.naam === groep));
+  return begin(eerst, varianten, nieuw);
+}
+
+const pad = (href: string) => href.split("?")[0];
+const woord = (g: KeuzeGroep) => g.naam.toLowerCase();
+
+/** Leest de keuze uit het adres. Staat elke kleur op een eigen pagina, dan zegt het pad welke kleur het is. */
+export function leesAdres(groepen: KeuzeGroep[], varianten: Variant[], adres: { pathname: string; search: string }): Keuze {
+  const vraag = new URLSearchParams(adres.search);
+  const opPagina = varianten.filter((v) => pad(v.href) === adres.pathname);
+  return Object.fromEntries(
+    groepen.flatMap((g) => {
+      const hier = new Set(opPagina.map((v) => v.keuzes[g.naam]));
+      const gevraagd = vraag.get(woord(g));
+      const naam = (gevraagd && Object.entries(g.adres ?? {}).find(([, w]) => w === gevraagd)?.[0]) || (hier.size === 1 && !g.adres ? [...hier][0] : undefined);
+      return naam ? [[g.naam, naam]] : [];
+    }),
+  );
+}
+
+/** Het adres bij een keuze, om te delen of te bewaren. Andere delen van het adres (utm) blijven staan. */
+export function maakAdres(groepen: KeuzeGroep[], varianten: Variant[], keuze: Keuze, huidig: { pathname: string; search: string }): string {
+  const vraag = new URLSearchParams(huidig.search);
+  for (const g of groepen) {
+    const w = g.adres?.[keuze[g.naam]];
+    if (w) vraag.set(woord(g), w);
+    else vraag.delete(woord(g));
+  }
+  const v = varianten.find((x) => past(x, keuze));
+  const tekst = vraag.toString();
+  return (v ? pad(v.href) : huidig.pathname) + (tekst && `?${tekst}`);
 }
 
 /** Een punt per hele dollar. */
@@ -110,12 +157,18 @@ export const punten = (cents: number): number => Math.floor(cents / 100);
  */
 export function seintjeOver(varianten: Variant[], keuze: Keuze, product = "dit product"): string {
   if (varianten.every(weg)) return product;
-  if (keuze.Kleur && varianten.filter((v) => v.keuzes.Kleur === keuze.Kleur).every(weg)) return "deze kleur";
+  if (kleurWeg(varianten, keuze)) return "deze kleur";
   return keuze.Maat ? "deze maat" : product;
 }
+const kleurWeg = (varianten: Variant[], keuze: Keuze) => !!keuze.Kleur && varianten.filter((v) => v.keuzes.Kleur === keuze.Kleur).every(weg);
 
-/** De regel voor de winkelmand. Een keuze die al in de naam staat ("Sierkussen Groen") komt niet nog een keer. De server bouwt de mand bij het afrekenen opnieuw op; deze prijs is voor de weergave. */
-export function mandregel(v: Variant, groepen: KeuzeGroep[], naam: string, foto: string | null): CartLine {
-  const name = v.naam ?? naam;
-  return { productId: v.productId, variationId: v.variationId, qty: 1, name, variant: groepen.map((g) => v.keuzes[g.naam]).filter((w) => w && !name.endsWith(w)).join(", "), image: v.foto ?? foto, priceCents: v.cents, href: v.href };
+/**
+ * Waarvoor we iemand aanmelden. Is het hele WooCommerce product op (vaak: deze kleur), dan voor elke maat ervan
+ * (variationId 0); anders voor precies de gekozen variant.
+ */
+export function seintjeVoor(varianten: Variant[], keuze: Keuze): { productId: number; variationId: number } | null {
+  const v = gekozen(varianten, keuze) ?? varianten.find((x) => past(x, keuze));
+  if (!v?.productId) return null;
+  const allesOp = varianten.filter((x) => x.productId === v.productId).every(weg);
+  return { productId: v.productId, variationId: allesOp ? 0 : v.variationId };
 }

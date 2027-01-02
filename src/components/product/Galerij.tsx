@@ -32,6 +32,7 @@ export function Galerij({
   film,
   voorop,
   alles = false,
+  vierkant = false,
 }: {
   fotos: Foto[];
   /** Productnaam, voor de alt tekst van een foto zonder eigen beschrijving. */
@@ -41,6 +42,8 @@ export function Galerij({
   voorop?: string | null;
   /** Op desktop alle foto's onder elkaar in paren (hoeslaken), in plaats van drie vakken en een knop "+ 2 foto's". */
   alles?: boolean;
+  /** Grote foto op desktop vierkant: het product staat hoog op de foto en mag niet worden afgesneden. */
+  vierkant?: boolean;
 }) {
   const lijst = voorop && fotos[0]?.src !== voorop ? [fotos.find((f) => f.src === voorop) ?? { src: voorop, alt: "" }, ...fotos.filter((f) => f.src !== voorop)] : fotos;
   const spoor = useRef<HTMLDivElement>(null);
@@ -50,14 +53,19 @@ export function Galerij({
   const [zoom, setZoom] = useState<number | null>(null);
 
   // Een andere kleur: terug naar de eerste foto. Niet bij het laden, want dan kan iemand al aan het vegen zijn.
-  const vorige = useRef(voorop);
+  const eersteFoto = lijst[0]?.src;
+  const vorige = useRef(eersteFoto);
   useEffect(() => {
-    if (vorige.current === voorop) return;
-    vorige.current = voorop;
+    if (vorige.current === eersteFoto) return;
+    vorige.current = eersteFoto;
     spoor.current?.scrollTo({ left: 0 });
-  }, [voorop]);
+  }, [eersteFoto]);
   // Wie veegt voordat de pagina klaar is, heeft ook meteen de goede stip.
-  useEffect(() => void spoor.current?.dispatchEvent(new Event("scroll")), []);
+  // In het volgende beeldje: dan is de maat al uitgerekend en kost het geen extra rekenwerk bij het opstarten.
+  useEffect(() => {
+    const beeld = requestAnimationFrame(() => spoor.current?.dispatchEvent(new Event("scroll")));
+    return () => cancelAnimationFrame(beeld);
+  }, []);
   useEffect(() => {
     if (zoom === null) return;
     if (!venster.current?.open) venster.current?.showModal();
@@ -73,11 +81,11 @@ export function Galerij({
     );
   }
   const alt = (i: number) => lijst[i].alt || `${titel}, foto ${i + 1}`;
-  // Vakken op volgorde: foto, foto, film, foto... Op desktop blijven er zonder "alles" drie over.
+  // Vakken op volgorde: foto, foto, film, foto... Naast elkaar (desktop) en op een tablet blijven er drie over; met "alles" staan ze op desktop alle onder elkaar.
   const vakken: (number | "film")[] = lijst.map((_, i) => i);
   if (film) vakken.splice(Math.min(2, vakken.length), 0, "film");
   const meer = vakken.length > 1;
-  const inBeeld = alles ? vakken.length : 3;
+  const inBeeld = 3;
   const verborgen = vakken.slice(inBeeld).length;
   const laatste = vakken.slice(0, inBeeld).findLast((v) => v !== "film");
   const blader = (stap: number) => groot.current?.scrollBy({ left: stap * groot.current.clientWidth, behavior: "smooth" });
@@ -100,8 +108,8 @@ export function Galerij({
           return (
             <div
               key={f?.src ?? "film"}
-              className={`relative aspect-square shrink-0 snap-start overflow-hidden rounded-xl md:w-auto ${f?.vrijstaand ? "border border-line bg-paper" : "bg-sand"} ${meer ? "w-[calc(100%-0.75rem)]" : "w-full"} ${eerste ? "md:col-span-2 md:aspect-(--verhouding)" : "md:aspect-[373/465]"} ${i >= inBeeld ? "md:hidden" : ""}`}
-              style={eerste ? ({ "--verhouding": alles && f?.breedte && f.hoogte ? `${f.breedte} / ${f.hoogte}` : "758 / 505" } as React.CSSProperties) : undefined}
+              className={`relative aspect-square shrink-0 snap-start overflow-hidden rounded-xl after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:border after:border-ink/10 md:w-auto ${f?.vrijstaand ? "bg-paper" : "bg-sand"} ${meer ? "w-[calc(100%-0.75rem)]" : "w-full"} ${eerste ? "md:col-span-2 md:aspect-(--verhouding)" : alles ? "md:aspect-5/4" : "md:aspect-[373/465]"} ${i < inBeeld ? "" : alles ? "md:max-kop:hidden" : "md:hidden"}`}
+              style={eerste ? ({ "--verhouding": vierkant ? "1" : alles && f?.breedte && f.hoogte ? (f.breedte / f.hoogte < 0.9 ? "1" : `${f.breedte} / ${f.hoogte}`) : "758 / 505" } as React.CSSProperties) : undefined}
             >
               {v === "film" ? (
                 <Film film={film!} />
@@ -118,7 +126,7 @@ export function Galerij({
                 </button>
               )}
               {verborgen > 0 && v === laatste && (
-                <span aria-hidden="true" className="letter-knop pointer-events-none absolute bottom-4 right-4 rounded-full border border-line bg-paper px-4 py-1.5 max-md:hidden">
+                <span aria-hidden="true" className={`letter-knop pointer-events-none absolute bottom-4 right-4 rounded-full border border-line bg-paper px-4 py-1.5 max-md:hidden ${alles ? "kop:hidden" : ""}`}>
                   + {verborgen} {verborgen === 1 ? "foto" : "foto's"}
                 </span>
               )}

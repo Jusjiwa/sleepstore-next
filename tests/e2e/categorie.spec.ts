@@ -43,3 +43,46 @@ test("telefoon: knop per soort, filterblad en sorteerblad", async ({ page }) => 
   await page.getByRole("dialog", { name: "Sorteer op" }).getByRole("button", { name: "Prijs hoog naar laag" }).click();
   await expect(page.locator(kaarten).first()).toContainText("Waterdicht");
 });
+
+const CATEGORIEEN = ["hoofdkussens", "sierkussens", "lakensets", "dekbedden", "hoeslakens", "dekbedovertrekken", "kussenslopen", "oplegmatrassen", "bad-en-beauty", "gift-vouchers"];
+for (const pad of CATEGORIEEN) {
+  test(`/${pad}: één kop, producten, niets buiten beeld op 360`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect((await page.goto(`/${pad}`))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.locator("main a[href^='/product/']").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("/hoeslakens: soort uit het adres, filter en terug", async ({ page }) => {
+  await page.goto("/hoeslakens?soort=satijn");
+  const rij = page.getByRole("list", { name: "Hoeslakens" }).getByRole("article");
+  await expect(rij).toHaveCount(1);
+  await expect(rij.first()).toContainText("Satijn");
+  await page.locator("main").getByRole("button", { name: "Wis" }).first().click();
+  await expect(page).toHaveURL(/\/hoeslakens$/);
+  await expect(rij).toHaveCount(5);
+});
+
+test("/hoeslakens: kaart met maten opent Kies je maat", async ({ page }) => {
+  await page.goto("/hoeslakens");
+  const paneel = page.getByRole("dialog", { name: /Kies je maat/ });
+  // Tot React wakker is staat er een vast raster; een tik daarop telt nog niet.
+  await expect(async () => {
+    await page.getByRole("article").filter({ hasText: "Waterdicht hoeslaken" }).getByRole("button").click({ timeout: 1000 });
+    await expect(paneel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(paneel).toBeHidden();
+});
+
+test("/hoofdkussens: vergelijken met streepjes en knop naar elk kussen", async ({ page }) => {
+  await page.goto("/hoofdkussens");
+  await expect(page.getByRole("link", { name: /^Bekijk kussen/ })).toHaveCount(4);
+});
+
+test("een categorie die niet bestaat is een 404 met een eigen titel", async ({ page }) => {
+  await page.goto("/bestaat-niet");
+  await expect(page).toHaveTitle(/Deze pagina bestaat niet/);
+});

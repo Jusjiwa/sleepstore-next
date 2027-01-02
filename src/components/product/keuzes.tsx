@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useId, type Ref } from "react";
 import { bedragKaart, dollars } from "@/lib/money";
-import { besparing, type AantalGroep, type BolletjesGroep, type FotoGroep, type LijstGroep, type VakkenGroep } from "@/lib/view/koop";
+import type { AantalGroep, BolletjesGroep, FotoGroep, LijstGroep, VakkenGroep } from "@/lib/view/koop";
 import { Streep } from "../ui/Kleurbolletjes";
 import { Keuzerij, Keuzevak } from "../ui/Keuzevak";
 import { KeuzeVeld } from "../ui/Velden";
@@ -59,13 +59,13 @@ export function Fotokeuze({ groep, gekozen, onKies, uitverkocht }: Omit<Basis<Fo
   const naamgroep = useId(); // twee koopdelen op een pagina mogen elkaars keuze niet wissen
   const naam = groep.naamOnder;
   return (
-    <Keuzerij naam={groep.naam} className={`grid gap-2 ${naam ? "grid-cols-3" : "grid-cols-4"}`}>
+    <Keuzerij naam={groep.naam} className={`grid gap-2 ${naam ? (groep.kolommen === 2 ? "grid-cols-2" : "grid-cols-3") : "grid-cols-4"}`}>
       {groep.opties.map((o) => {
         const weg = uitverkocht(o.naam);
         return (
           <Keuzevak key={o.naam} groep={naamgroep} waarde={o.naam} gekozen={o.naam === gekozen} onKies={onKies} naam={`${o.naam}${weg ? ", uitverkocht" : ""}`} className={`flex-col items-center ${naam ? "min-h-28 gap-2 px-1 py-3" : "h-20 justify-center md:h-24"}`}>
             {o.beeld ? (
-              <Image src={o.beeld.src} width={o.beeld.breedte} height={o.beeld.hoogte} alt="" sizes="96px" className={`${naam ? "h-13 w-auto object-contain mix-blend-multiply" : "size-18 rounded-lg object-cover md:size-22"} ${weg ? "opacity-65" : ""}`} />
+              <Image src={o.beeld.src} width={o.beeld.breedte} height={o.beeld.hoogte} alt="" sizes="96px" className={`${groep.kolommen === 2 ? "-mt-1 h-17 w-26 object-cover mix-blend-multiply" : naam ? "h-13 w-auto object-contain mix-blend-multiply" : "size-18 rounded-lg object-cover md:size-22"} ${weg ? "opacity-65" : ""}`} />
             ) : (
               <span className={naam ? "h-13" : ""} />
             )}
@@ -81,25 +81,22 @@ export function Fotokeuze({ groep, gekozen, onKies, uitverkocht }: Omit<Basis<Fo
 /** Een, twee of vier kussens. Alleen hier staat wat je bespaart. */
 export function Aantalkeuze({ groep, gekozen, onKies, prijs }: Omit<Basis<AantalGroep>, "uitverkocht">) {
   const naamgroep = useId(); // twee koopdelen op een pagina mogen elkaars keuze niet wissen
-  const een = groep.opties.find((o) => o.stuks === 1);
-  const eenCents = een ? prijs(een.naam) : null;
   return (
     <Keuzerij naam={groep.naam} className="grid gap-2">
       {groep.opties.map((o) => {
         const cents = prijs(o.naam);
-        const korting = cents !== null && eenCents !== null ? besparing(eenCents, o.stuks, cents) : null;
         return (
           <Keuzevak key={o.naam} groep={naamgroep} waarde={o.naam} gekozen={o.naam === gekozen} onKies={onKies} className="min-h-18 items-center gap-3 px-3 py-1.5">
             <span className="grid h-15 w-24 shrink-0 place-items-center">
               {o.beeld && <Image src={o.beeld.src} width={o.beeld.breedte} height={o.beeld.hoogte} alt="" sizes="96px" className="h-15 w-24 object-cover mix-blend-multiply" />}
             </span>
             <span className="grid gap-1">
-              <span className="text-knop font-bold leading-5">{o.naam}</span>
+              <span className="text-knop font-bold leading-5">{o.toon ?? o.naam}</span>
               <span className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
                 <span className="text-knop leading-5 text-muted">{prijsregel(cents)}</span>
-                {korting && (
+                {o.korting && (
                   <span className="letter-klein rounded-full bg-soldout px-2 font-bold text-white">
-                    Bespaar SRD {bedragKaart(korting.cents)} ({korting.procent}%)
+                    Bespaar SRD {bedragKaart(o.korting.cents)} ({o.korting.procent}%)
                   </span>
                 )}
               </span>

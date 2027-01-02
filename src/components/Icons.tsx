@@ -9,6 +9,7 @@ import {
   Cloud,
   Crown,
   Download,
+  Droplets,
   Expand,
   FileText,
   Heart,
@@ -19,6 +20,7 @@ import {
   Share2,
   SlidersHorizontal,
   Snowflake,
+  Sparkles,
   Upload,
   ArrowRight,
   Landmark,
@@ -106,6 +108,8 @@ export const PakketIcon = icon(PackageCheck);
 export const MaatIcon = icon(RulerDimensionLine);
 export const BiljetIcon = icon(Banknote);
 export const DatumIcon = icon(CalendarCheck);
+export const DruppelsIcon = icon(Droplets);
+export const GlansIcon = icon(Sparkles);
 // Sparen, betalen en account
 export const SpaarvarkenIcon = icon(PiggyBank);
 export const DeelIcon = icon(Share2);

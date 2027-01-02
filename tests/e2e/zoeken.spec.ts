@@ -56,3 +56,26 @@ test("zonder JavaScript werkt zoeken ook", async ({ browser }) => {
   await page.goto("/zoeken?q=jersey");
   await expect(page.getByText("Resultaten voor “jersey”")).toBeAttached();
 });
+
+test("telt een afgeronde zoekopdracht één keer, en niet tijdens het typen", async ({ page }) => {
+  const geteld: unknown[] = [];
+  await page.exposeFunction("tel", (tekst: string) => geteld.push(JSON.parse(tekst)));
+  await page.addInitScript(() => {
+    navigator.sendBeacon = (pad, inhoud) => {
+      if (pad === "/api/search-log") void (inhoud as Blob).text().then((window as unknown as { tel: (t: string) => void }).tel);
+      return true;
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Zoeken", exact: true }).click();
+  const scherm = page.getByRole("dialog", { name: "Zoeken" });
+  await expect(scherm.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.type("matrasje");
+  await expect(scherm.getByText("We vonden niets")).toBeVisible();
+  expect(geteld).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => geteld).toEqual([{ term: "matrasje", results: 0, clicked: false }]);
+  await page.goto("/zoeken?q=ocean%20teal");
+  await expect.poll(() => geteld.at(-1)).toEqual({ term: "ocean teal", results: 1, clicked: false });
+  expect(geteld).toHaveLength(2);
+});

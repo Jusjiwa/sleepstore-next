@@ -18,11 +18,11 @@ export interface Eigenschap {
   licht?: number;
 }
 
-export function Vergelijkkaart({ product, pluspunten, eigenschappen }: { product: CardProduct; pluspunten: string[]; eigenschappen: Eigenschap[] }) {
+export function Vergelijkkaart({ product, pluspunten, eigenschappen, eerst }: { product: CardProduct; eerst?: boolean; pluspunten: string[]; eigenschappen: Eigenschap[] }) {
   const weg = product.voorraad === "uitverkocht";
   return (
     <article className="relative grid content-start">
-      <TegelFoto beeld={product.beeld} maat="(min-width: 1400px) 398px, (min-width: 1100px) 33vw, (min-width: 768px) 50vw, 100vw" gedimd={weg}>
+      <TegelFoto beeld={product.beeld} maat="(min-width: 1400px) 398px, (min-width: 1100px) 33vw, (min-width: 768px) 50vw, 100vw" gedimd={weg} eerst={eerst}>
         {weg && <UitverkochtLabel />}
       </TegelFoto>
       <Heading as="h3" className="letter-kaart mt-4">
@@ -58,7 +58,7 @@ export function Vergelijkkaart({ product, pluspunten, eigenschappen }: { product
         <VoorraadRegel voorraad={product.voorraad} />
       </div>
       {/* Het hele kaartje is de link; de gele pil is hoe hij eruitziet. */}
-      <Link href={product.href} prefetch={voorladen(product.href)} aria-label={`Bekijk ${product.naam}`} className={`knop mt-4 bg-action muis:bg-action-hover ${OVER_DE_KAART}`}>
+      <Link href={product.href} prefetch={voorladen(product.href)} aria-label={`Bekijk kussen: ${product.naam}`} className={`knop mt-4 bg-action muis:bg-action-hover ${OVER_DE_KAART}`}>
         Bekijk kussen
       </Link>
     </article>
@@ -67,12 +67,16 @@ export function Vergelijkkaart({ product, pluspunten, eigenschappen }: { product
 
 export function VergelijkRaster({ kaarten, label }: { kaarten: React.ComponentProps<typeof Vergelijkkaart>[]; label: string }) {
   return (
-    <ul aria-label={label} className="grid gap-10 md:grid-cols-2 md:gap-x-6 md:gap-y-20 kop:grid-cols-3">
-      {kaarten.map((k) => (
-        <li key={k.product.slug}>
-          <Vergelijkkaart {...k} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* Zonder tussenkop slaat de pagina een niveau over: van de paginatitel naar de naam op een kaart. */}
+      <Heading className="sr-only">Producten</Heading>
+      <ul aria-label={label} className="grid gap-10 md:grid-cols-2 md:gap-x-6 md:gap-y-20 kop:grid-cols-3">
+        {kaarten.map((k, i) => (
+          <li key={k.product.slug}>
+            <Vergelijkkaart {...k} eerst={i === 0} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

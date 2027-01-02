@@ -18,7 +18,7 @@ const gebundeld = WINKEL_FAMILIES.filter((f) => f.kleurpagina !== "eigen").flatM
   f.members.slice(1).map((lid) => ({ slug: lid.slug, naar: `/product/${f.members[0].slug}?kleur=${sleutel(lid.color)}` })),
 );
 
-/** Oude productcategorieën (/c/…). */
+/** Oude productcategorieën (/c/…). Een soort hoeslaken heeft geen eigen pagina: dat is de pagina met het filter erop. */
 const CATEGORIE: Record<string, string> = {
   beddengoedsets: "/lakensets",
   dekbed: "/dekbedden",
@@ -26,10 +26,10 @@ const CATEGORIE: Record<string, string> = {
   "verkoelende-dekbedden": "/dekbedden",
   dekbedovertrekken: "/dekbedovertrekken",
   hoeslakens: "/hoeslakens",
-  "jersey-hoeslakens": "/hoeslakens/jersey",
-  "percale-katoen-hoeslakens": "/hoeslakens/percale",
-  "satijnen-hoeslakens": "/hoeslakens/satijn",
-  "waterdichte-hoeslakens": "/hoeslakens/waterdicht",
+  "jersey-hoeslakens": "/hoeslakens?soort=jersey",
+  "percale-katoen-hoeslakens": "/hoeslakens?soort=percale",
+  "satijnen-hoeslakens": "/hoeslakens?soort=satijn",
+  "waterdichte-hoeslakens": "/hoeslakens?soort=waterdicht",
   hoofdkussens: "/hoofdkussens",
   kussenslopen: "/kussenslopen",
   oplegmatrassen: "/oplegmatrassen",
@@ -49,6 +49,8 @@ export const DOORVERWIJZINGEN: Doorverwijzing[] = [
   ...LABELS.map((label) => tijdelijk(`/c/${label}`, "/")),
   // De bovenliggende categorie staat soms in het adres: /c/hoeslakens/jersey-hoeslakens.
   ...Object.entries(CATEGORIE).map(([oud, nieuw]) => vast(`/c/:boven/${oud}`, nieuw)),
+  // Adressen uit de vorige opzet van deze site.
+  ...["jersey", "percale", "satijn", "waterdicht"].map((soort) => vast(`/hoeslakens/${soort}`, `/hoeslakens?soort=${soort}`)),
   // Pagina's
   vast("/w", "/"),
   vast("/contact-oud", "/contact"),
@@ -64,11 +66,8 @@ export const DOORVERWIJZINGEN: Doorverwijzing[] = [
   vast("/producttag/satijn", "/"),
 ];
 
-/**
- * Zet dit op true zodra de nieuwe productpagina ?kleur= leest (ronde 3, productpagina). Eerder niet: dan belandt een oude link
- * naar de paarse hoeslaken op de witte. Alles eronder is klaar en getest.
- */
-const AAN = false;
+/** Aan sinds de productpagina ?kleur= leest: een oude link naar de paarse hoeslaken komt op de paarse uit. */
+const AAN = true;
 
 /** Voor redirects() in next.config.ts. */
 export const doorverwijzingen = (aan: boolean = AAN): Doorverwijzing[] => (aan ? DOORVERWIJZINGEN : []);

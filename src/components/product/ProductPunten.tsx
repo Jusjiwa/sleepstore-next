@@ -1,5 +1,5 @@
 import type { IcoonNaam, ProductPunt } from "@/lib/view/types";
-import { AdjustIcon, AirIcon, BiljetIcon, CottonIcon, DatumIcon, FeatherIcon, GiftIcon, HartIcon, KroonIcon, LayersIcon, MaatIcon, PakketIcon, RektIcon, SneeuwIcon, SupportIcon, WolkIcon } from "../Icons";
+import { AdjustIcon, AirIcon, BiljetIcon, CottonIcon, ClockIcon, DatumIcon, DruppelsIcon, FeatherIcon, GiftIcon, GlansIcon, HartIcon, KroonIcon, LayersIcon, MaatIcon, PakketIcon, RektIcon, SneeuwIcon, SupportIcon, WolkIcon } from "../Icons";
 
 const ICONEN = {
   houding: SupportIcon,
@@ -18,6 +18,9 @@ const ICONEN = {
   cadeau: GiftIcon,
   biljet: BiljetIcon,
   datum: DatumIcon,
+  druppels: DruppelsIcon,
+  glans: GlansIcon,
+  tijd: ClockIcon,
 } satisfies Record<IcoonNaam, typeof GiftIcon>;
 
 /** De drie punten onder de prijs, elk met een eigen icoon en nooit een vinkje. */
