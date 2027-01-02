@@ -1,8 +1,8 @@
 import { Heading } from "../Heading";
 import { Film } from "./Film";
 
-/** Blauw partnerblok met film. Titel, tekst en film zijn te wisselen. */
-export function Filmblok({ titel, tekst, film, demo }: { /** Regels met \n gelden alleen op volle breedte. */ titel: string; tekst: string; film: { adres: string | null; poster: string; duur: string }; demo: boolean }) {
+/** Blauw partnerblok met film. Titel, tekst en film zijn te wisselen; tekst en duur mogen ontbreken. */
+export function Filmblok({ titel, tekst, film, demo }: { /** Regels met \n gelden alleen op volle breedte. */ titel: string; tekst?: string; film: { adres: string | null; poster: string; duur?: string }; demo: boolean }) {
   const naam = titel.replaceAll("\n", " ");
   return (
     <section aria-labelledby="filmblok" className="sectie">
@@ -15,7 +15,7 @@ export function Filmblok({ titel, tekst, film, demo }: { /** Regels met \n gelde
             <Heading ruim id="filmblok" className="letter-sectie text-white max-[359px]:text-kaart-t! vol:text-blok vol:whitespace-pre-line">
               {titel}
             </Heading>
-            <p className="letter-tekst max-w-130 text-dcb-text">{tekst}</p>
+            {tekst && <p className="letter-tekst max-w-130 text-dcb-text">{tekst}</p>}
           </div>
         </div>
       </div>

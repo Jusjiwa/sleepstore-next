@@ -36,6 +36,8 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
   const [adres, zetAdres] = useOptimistic(params.toString());
   const { keuze, sortering } = leesAdres(new URLSearchParams(adres), { maat: maten, kleur: kleuren.map((k) => k.naam), soort: soorten });
   const lijst = pasToe(producten, keuze, sortering);
+  // De soort is op desktop niet aan te vinken (Paper), maar een link kan hem wel meegeven: dan staan de knoppen er ook.
+  const soortAan = keuze.soort.length > 0;
   const gekozen = keuze.maat.length + keuze.kleur.length;
   const aantal = `${lijst.length} ${lijst.length === 1 ? "product" : "producten"}`;
 
@@ -75,7 +77,7 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
       <aside aria-label="Filters" className="rounded-xl border border-line px-6 py-4 max-kop:hidden">
         <div className="flex min-h-11 items-center justify-between pb-1">
           <Heading className="letter-titel">Filter op</Heading>
-          {gekozen > 0 && (
+          {(gekozen > 0 || soortAan) && (
             <button type="button" onClick={wis} className="streep min-h-11 px-1">
               Wis
             </button>
@@ -86,7 +88,7 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
 
       <div>
         {soorten.length > 0 && (
-          <div role="group" aria-label="Soort" className="scrollbar-none relative -mx-(--marge) mb-4 flex gap-2 overflow-x-auto px-(--marge) py-0.5 kop:hidden">
+          <div role="group" aria-label="Soort" className={`scrollbar-none relative -mx-(--marge) mb-4 flex gap-2 overflow-x-auto px-(--marge) py-0.5 ${soortAan ? "" : "kop:hidden"}`}>
             {soorten.map((s) => {
               const aan = keuze.soort.includes(s);
               return (
@@ -122,7 +124,7 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
           </label>
         </div>
         {lijst.length > 0 ? (
-          <Raster producten={lijst.map((p) => p.product)} label={label} smal />
+          <Raster producten={lijst.map((p) => p.product)} label={label} smal voorrang />
         ) : (
           <LegeLijst titel="Geen producten gevonden">
             <Knop soort="tweede" onClick={wis}>

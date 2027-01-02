@@ -7,7 +7,7 @@ import { NogNodig } from "../ui/Vragen";
  * Poster met afspeelknop. De film zelf wordt pas opgehaald na een tik: er staat daarvoor geen <video> in de pagina.
  * adres null: er is nog geen film ingesteld. In de demo zegt het blok dat na een tik; live is er dan geen knop.
  */
-export function Film({ adres, poster, duur, titel, demo }: { adres: string | null; poster: string; duur: string; titel: string; demo: boolean }) {
+export function Film({ adres, poster, duur, titel, demo }: { adres: string | null; poster: string; duur?: string; titel: string; demo: boolean }) {
   const [getikt, setGetikt] = useState(false);
   if (getikt && adres) {
     // De knop verdwijnt: de focus gaat naar de film, zodat het toetsenbord daar verder kan.
@@ -27,10 +27,12 @@ export function Film({ adres, poster, duur, titel, demo }: { adres: string | nul
               </svg>
             </span>
           </button>
-          <span className="letter-klein pointer-events-none absolute bottom-4 right-4 rounded-full bg-paper px-3 py-1 font-bold text-ink md:bottom-6 md:right-6">
-            <span className="sr-only">Duur </span>
-            {duur}
-          </span>
+          {duur && (
+            <span className="letter-klein pointer-events-none absolute bottom-4 right-4 rounded-full bg-paper px-3 py-1 font-bold text-ink md:bottom-6 md:right-6">
+              <span className="sr-only">Duur </span>
+              {duur}
+            </span>
+          )}
         </>
       )}
     </>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { begin, besparing, gekozen, laagste, mandregel, optieUit, punten, seintjeOver, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import { begin, gekozen, kies, laagste, leesAdres, maakAdres, optieUit, punten, seintjeOver, seintjeVoor, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 
-const v = (kleur: string, maat: string, cents: number, voorraad: Variant["voorraad"] = "op-voorraad", id = cents): Variant => ({ productId: 1, variationId: id, keuzes: { Kleur: kleur, Maat: maat }, cents, voorraad, href: "/product/x" });
+const v = (kleur: string, maat: string, cents: number, voorraad: Variant["voorraad"] = "op-voorraad", id = cents): Variant => ({ productId: 1, variationId: id, keuzes: { Kleur: kleur, Maat: maat }, cents, voorraad, href: "/product/x", regel: null });
 const VARIANTEN = [v("Wit", "80", 1300), v("Wit", "180", 2500), v("Wit", "200", 2700, "uitverkocht"), v("Paars", "80", 1100, "uitverkocht", 5), v("Paars", "180", 2500, "uitverkocht", 6)];
 const KLEUR: KeuzeGroep = { soort: "bolletjes", naam: "Kleur", opties: [{ naam: "Paars", hex: "#000" }, { naam: "Wit", hex: "#fff" }] };
 const MAAT: KeuzeGroep = { soort: "lijst", naam: "Maat", eerstKiezen: true, opties: [{ naam: "80" }, { naam: "180" }, { naam: "200" }] };
@@ -13,7 +13,7 @@ describe("keuze en variant", () => {
     expect(gekozen(VARIANTEN, { Kleur: "Groen", Maat: "180" })).toBeNull();
   });
   it("een product zonder keuze is meteen gekozen", () => {
-    const een: Variant = { productId: 9, variationId: 0, keuzes: {}, cents: 3471, voorraad: "op-voorraad", href: "/x" };
+    const een: Variant = { productId: 9, variationId: 0, keuzes: {}, cents: 3471, voorraad: "op-voorraad", href: "/x", regel: null };
     expect(gekozen([een], {})).toBe(een);
   });
   it("één variant met een maat is pas gekozen als de maat gekozen is", () => {
@@ -43,19 +43,6 @@ describe("prijs", () => {
   it("geeft een punt per hele dollar", () => expect([punten(1300), punten(9999), punten(50)]).toEqual([13, 99, 0]));
 });
 
-describe("staffelkorting uit Paper", () => {
-  it.each([
-    [5800, 2, 10400, 1200, 10],
-    [4800, 2, 8600, 1000, 10],
-    [4800, 4, 16300, 2900, 15],
-  ])("%i per stuk, %i voor %i", (een, stuks, samen, cents, procent) => expect(besparing(een, stuks, samen)).toEqual({ cents, procent }));
-  it("toont niets zonder korting", () => {
-    expect(besparing(8500, 2, 17000)).toBeNull();
-    expect(besparing(8500, 1, 8500)).toBeNull();
-    expect(besparing(8500, 2, 18000)).toBeNull();
-  });
-});
-
 describe("uitverkocht", () => {
   it("kijkt per optie naar de rest van de keuze", () => {
     expect(optieUit(VARIANTEN, {}, "Kleur", "Paars")).toBe(true);
@@ -69,15 +56,24 @@ describe("uitverkocht", () => {
   });
 });
 
-it("maakt een regel voor de winkelmand met de keuzes in volgorde", () => {
-  expect(mandregel(VARIANTEN[1], [KLEUR, MAAT], "Jersey hoeslaken", "/foto.jpg")).toEqual({ productId: 1, variationId: 2500, qty: 1, name: "Jersey hoeslaken", variant: "Wit, 180", image: "/foto.jpg", priceCents: 2500, href: "/product/x" });
+describe("de keuze in het adres", () => {
+  const groepen: KeuzeGroep[] = [{ ...KLEUR, adres: { Paars: "paars", Wit: "wit" } }, { ...MAAT, adres: { "80": "80", "180": "180", "200": "200" } } as KeuzeGroep];
+  it("is terug te lezen en laat de rest van het adres staan", () => {
+    const adres = maakAdres(groepen, VARIANTEN, { Kleur: "Wit", Maat: "180" }, { pathname: "/product/x", search: "?utm_source=fb&kleur=paars" });
+    expect(adres).toBe("/product/x?utm_source=fb&kleur=wit&maat=180");
+    expect(leesAdres(groepen, VARIANTEN, { pathname: "/product/x", search: adres.split("?")[1] })).toEqual({ Kleur: "Wit", Maat: "180" });
+  });
+  it("negeert woorden die niet bestaan", () => expect(leesAdres(groepen, VARIANTEN, { pathname: "/product/x", search: "?kleur=zwart&maat=999" })).toEqual({}));
 });
 
-it("zet een kleur die al in de naam staat niet nog een keer in de mandregel", () => {
-  const v = { productId: 1, variationId: 2, keuzes: { Kleur: "Groen", Vulling: "Donszacht" }, cents: 4200, voorraad: "op-voorraad" as const, href: "/", naam: "Sierkussen Groen" };
-  const groepen = [
-    { naam: "Kleur", soort: "fotos" as const, opties: [] },
-    { naam: "Vulling", soort: "vakken" as const, opties: [] },
-  ];
-  expect(mandregel(v, groepen, "Sierkussen", null)).toMatchObject({ name: "Sierkussen Groen", variant: "Donszacht" });
+describe("een andere optie kiezen", () => {
+  const alleen = [v("Wit", "80", 1300), v("Paars", "180", 2500)];
+  it("laat de maat staan als die er in de nieuwe kleur is", () => expect(kies([KLEUR, MAAT], VARIANTEN, { Kleur: "Wit", Maat: "180" }, "Kleur", "Paars")).toEqual({ Kleur: "Paars", Maat: "180" }));
+  it("kiest de enige maat die er in die kleur is", () => expect(kies([KLEUR, MAAT], alleen, { Kleur: "Wit", Maat: "80" }, "Kleur", "Paars")).toEqual({ Kleur: "Paars", Maat: "180" }));
+});
+
+it("meldt aan voor het hele product als alles ervan op is, en anders voor precies deze maat", () => {
+  const apart = [{ ...v("Wit", "200", 2700, "uitverkocht"), productId: 1 }, { ...v("Wit", "80", 1300), productId: 1 }, { ...v("Paars", "80", 1100, "uitverkocht", 5), productId: 2 }];
+  expect(seintjeVoor(apart, { Kleur: "Wit", Maat: "200" })).toEqual({ productId: 1, variationId: 2700 });
+  expect(seintjeVoor(apart, { Kleur: "Paars" })).toEqual({ productId: 2, variationId: 0 });
 });

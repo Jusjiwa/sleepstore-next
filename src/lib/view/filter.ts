@@ -1,6 +1,7 @@
 // Filteren en sorteren op een categoriepagina. Zuiver, getest in tests/filter.test.ts. De keuze staat in het adres, dus
 // een link delen of teruggaan geeft dezelfde lijst. Alleen Hoeslakens heeft filters aan (besluit Justin); een andere
 // categorie zet ze aan door FilterRaster te gebruiken in plaats van Raster.
+import type { FILTERKLEUREN } from "@/config/categorieen";
 import type { CardProduct } from "./types";
 
 export interface FilterProduct {
@@ -12,6 +13,9 @@ export interface FilterProduct {
   /** Hoger is nieuwer, bijvoorbeeld het product ID. */
   nieuw?: number;
 }
+
+/** Bolletje per gewone kleur in het filter (Paper). Sleutels: FILTERKLEUREN in config/categorieen.ts. */
+export const FILTERHEX: Record<(typeof FILTERKLEUREN)[number], string> = { Wit: "#F7F5F0", Grijs: "#939391", Bruin: "#7A5C48", Blauw: "#4A6FA5", Groen: "#4A7A56", Roze: "#DFA3B2", Rood: "#A92A2A", Paars: "#6B4C86" };
 
 export const GROEPEN = ["maat", "kleur", "soort"] as const;
 export type FilterGroep = (typeof GROEPEN)[number];

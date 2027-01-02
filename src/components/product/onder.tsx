@@ -1,14 +1,16 @@
 // Alles onder het koopdeel dat niets hoeft te onthouden: hulpblok, uitklappers, verhaalblok, productkaartjes.
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { whatsappHelpUrl } from "@/config/site";
 import { srdGetal } from "@/lib/money";
-import { voorladen } from "@/lib/view/links";
-import type { Beeld } from "@/lib/view/types";
+import { LINKS, voorladen } from "@/lib/view/links";
+import type { Beeld, Recensie } from "@/lib/view/types";
+import { RecensieScore } from "../blokken/RecensieScore";
 import { Heading } from "../Heading";
 import { ArrowBadge, ChevronIcon } from "../Icons";
 import { SupportPhoto } from "../Support";
+import { TekstLink } from "../ui/Knop";
 import { NogNodig } from "../ui/Vragen";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
 
@@ -70,8 +72,8 @@ export function Specificaties({ regels }: { regels: { naam: string; waarde: stri
 export interface VerhaalDeel {
   kop: string;
   tekst: string;
-  /** null: gemarkeerd leeg vak. */
-  beeld: Beeld | null;
+  /** null: gemarkeerd leeg vak. positie: uitsnede (CSS object-position). passend: los product, helemaal in beeld. */
+  beeld: (Beeld & { positie?: string; passend?: boolean }) | null;
 }
 
 /** Cloud Dancer blok met tekst en foto om en om; op de telefoon staat de tekst altijd boven zijn foto. */
@@ -82,11 +84,19 @@ export function Verhaalblok({ delen, label = "Over dit product" }: { delen: Verh
         {delen.map(({ kop, tekst, beeld }, i) => (
           <div key={kop} className="mx-auto grid w-full max-w-220 items-center gap-6 md:grid-cols-2 md:gap-14">
             <div className={`grid gap-2 md:gap-4 ${i % 2 ? "md:order-2" : ""}`}>
-              <Heading className="letter-sectie">{kop}</Heading>
+              <Heading className="letter-sectie">
+                {/* Twee korte zinnen: elke zin blijft bij elkaar op een regel. */}
+                {kop.split(/(?<=\.) /).map((zin, j) => (
+                  <Fragment key={zin}>
+                    {j > 0 && " "}
+                    <span className="inline-block">{zin}</span>
+                  </Fragment>
+                ))}
+              </Heading>
               <p className="letter-tekst text-muted">{tekst}</p>
             </div>
             <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-paper">
-              {beeld ? <Image src={beeld.src} alt={beeld.alt} fill sizes="(min-width: 960px) 412px, (min-width: 768px) 45vw, 90vw" className="object-cover" /> : <NogNodig className="absolute inset-4">Foto nog nodig</NogNodig>}
+              {beeld ? <Image src={beeld.src} alt={beeld.alt} fill sizes="(min-width: 960px) 412px, (min-width: 768px) 45vw, 90vw" className={beeld.passend ? "object-contain p-4" : "object-cover"} style={{ objectPosition: beeld.positie }} /> : <NogNodig className="absolute inset-4">Foto nog nodig</NogNodig>}
             </div>
           </div>
         ))}
@@ -132,13 +142,13 @@ export function Productkaartje({ product, as = "h3" }: { product: KaartjeProduct
   );
 }
 
-/** "Andere klanten bekijken ook": twee naast elkaar, op de telefoon een rij om te vegen. */
+/** "Andere klanten bekijken ook": drie of twee naast elkaar, op de telefoon een rij om te vegen. */
 export function BekijkOok({ producten, titel = "Andere klanten bekijken ook" }: { producten: KaartjeProduct[]; titel?: string }) {
   if (producten.length === 0) return null;
   return (
     <section aria-label={titel} className="inhoud sectie overflow-x-clip">
       <Heading className="letter-sectie">{titel}</Heading>
-      <ul className="scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
+      <ul className={`scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 ${producten.length === 3 ? "kop:grid-cols-3" : ""}`}>
         {producten.map((p) => (
           <li key={p.href} className="w-80.5 max-w-[88%] shrink-0 snap-start md:w-auto md:max-w-none">
             <Productkaartje product={p} />
@@ -148,3 +158,35 @@ export function BekijkOok({ producten, titel = "Andere klanten bekijken ook" }: 
     </section>
   );
 }
+
+/** Een paar recensies in de uitklapper, met een link naar de rest. */
+export function RecensieLijst({ recensies }: { recensies: Recensie[] }) {
+  return (
+    <div className="grid gap-4">
+      <RecensieScore />
+      {recensies.map((r) => (
+        <figure key={r.naam}>
+          <blockquote className="whitespace-pre-line">{r.tekst}</blockquote>
+          <figcaption className="letter-klein mt-1">
+            <b className="font-bold text-ink">{r.naam}</b>, {r.bron}
+          </figcaption>
+        </figure>
+      ))}
+      <TekstLink href={LINKS.recensies} prefetch={voorladen(LINKS.recensies)} className="relative justify-self-start after:absolute after:-inset-y-2.5 after:inset-x-0">
+        Alle recensies
+      </TekstLink>
+    </div>
+  );
+}
+
+/** Het keurmerk onder "kijkje in het kussen", alleen bij een product dat het certificaat heeft. */
+export const Keurmerk = () => (
+  <p className="mt-6 flex items-center gap-4 text-knop text-muted">
+    <Image src="/brand/oeko-tex-standard-100.svg" alt="" width={430} height={600} unoptimized className="h-14 w-10 shrink-0 object-contain" />
+    <span>
+      <b className="font-bold text-ink">OEKO-TEX® STANDARD 100</b>
+      <br />
+      Gecertificeerd en getest op schadelijke stoffen.
+    </span>
+  </p>
+);

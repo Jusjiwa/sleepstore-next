@@ -41,11 +41,11 @@ export function VoorraadRegel({ voorraad }: { voorraad: CardProduct["voorraad"] 
   );
 }
 
-export function Winkelkaart({ product, naamregels = 1, maat = "(min-width: 1400px) 292px, (min-width: 768px) 33vw, 50vw" }: { product: CardProduct; naamregels?: number; maat?: string }) {
+export function Winkelkaart({ product, naamregels = 1, maat = "(min-width: 1400px) 292px, (min-width: 768px) 33vw, 50vw", eerst }: { product: CardProduct; naamregels?: number; maat?: string; /** Direct in beeld: niet uitstellen. */ eerst?: boolean }) {
   const weg = product.voorraad === "uitverkocht";
   return (
     <article className="relative">
-      <TegelFoto beeld={product.beeld} maat={maat} gedimd={weg}>
+      <TegelFoto beeld={product.beeld} maat={maat} gedimd={weg} eerst={eerst}>
         {weg && <UitverkochtLabel />}
         {product.status === "notConfigured" && <OntwerpLabel />}
       </TegelFoto>
