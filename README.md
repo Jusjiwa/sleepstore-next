@@ -51,7 +51,7 @@ npm run test:meten # meetscripts alleen in de winkel; laat een bouw buiten de de
 npm run snapshot   # momentopname van de producten verversen
 ```
 
-Zonder WooCommerce sleutels draait alles in demo: echte producten en prijzen uit de momentopname, geen echte orders.
+Zonder WooCommerce sleutels draait alles in demo: echte producten en prijzen uit de momentopname (de hoofdkussens met de afgesproken prijzen uit `src/config/demoprijzen.ts`), geen echte orders.
 
 ## Live zetten (volgorde)
 

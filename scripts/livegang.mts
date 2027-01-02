@@ -21,9 +21,9 @@ for (const bestand of [".env.local", ".env"]) if (existsSync(bestand)) process.l
 const { HERO } = await import("../src/lib/view/home.ts");
 const { PRIVACY_BIJGEWERKT } = await import("../src/content/privacybeleid.ts");
 const { VOORWAARDEN_BIJGEWERKT } = await import("../src/content/voorwaarden.ts");
+/** Dezelfde prijzen als de demo laat zien. */
+const { KUSSENPRIJZEN } = await import("../src/config/demoprijzen.ts");
 
-/** Ontwerpoverdracht, deel 4 punt 4. */
-const KUSSENPRIJZEN = { "cryotex-orthiflex-pillow": 85, "cryotex-cooling-pillow": 58, "3d-sense-cotton-pillow": 48, "hotel-verenkussen": 48 };
 /** Het beleid van de oude winkel. De nieuwe site doet meer met gegevens (meten, WhatsApp, spaarpunten), dus er hoort een nieuwere versie. */
 const OUD_BELEID = "26 juli 2024";
 /** Zonder deze waarden is er geen echte bestelling en geen account; zie .env.example. */
@@ -32,14 +32,18 @@ const NODIG = ["WOOCOMMERCE_URL", "WOOCOMMERCE_CONSUMER_KEY", "WOOCOMMERCE_CONSU
 const winkel = (process.env.WOOCOMMERCE_URL || "https://sleepstore.sr").replace(/\/$/, "");
 interface Product {
   name: string;
-  prices: { price: string; currency_minor_unit: number };
+  prices: { price: string; regular_price: string; currency_minor_unit: number };
+  variations: { id: number; attributes: { value: string }[] }[];
   is_in_stock: boolean;
   is_on_backorder: boolean;
 }
-async function product(slug: string): Promise<Product> {
-  const r = await fetch(`${winkel}/wp-json/wc/store/v1/products?slug=${slug}`, { signal: AbortSignal.timeout(30_000) });
+async function lees<T>(pad: string): Promise<T> {
+  const r = await fetch(`${winkel}/wp-json/wc/store/v1/products${pad}`, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`de winkel antwoordt met ${r.status}`);
-  const [p] = (await r.json()) as Product[];
+  return (await r.json()) as T;
+}
+async function product(slug: string): Promise<Product> {
+  const [p] = await lees<Product[]>(`?slug=${slug}`);
   if (!p) throw new Error(`${slug} staat niet in de winkel`);
   return p;
 }
@@ -59,14 +63,24 @@ const controles: Controle[] = [
       return p.is_in_stock && !p.is_on_backorder ? null : `bovenaan staat "${HERO.tekst.split(".")[0]}.", maar ${p.name} is ${p.is_on_backorder ? "nog niet op voorraad" : "uitverkocht"}`;
     },
   ],
-  ...Object.entries(KUSSENPRIJZEN).map(([slug, prijs]): Controle => [
-    `Prijs van ${slug} is $${prijs}`,
+  ...KUSSENPRIJZEN.flatMap(({ slug, varianten }) =>
+    varianten.map(({ id, aantal, usd }): Controle => [
+      `${slug}, ${aantal} ${aantal === 1 ? "kussen" : "kussens"} (variant ${id}) kost $${usd}, zonder actieprijs`,
+      async () => {
+        const { price, regular_price, currency_minor_unit } = (await lees<Product>(`/${id}`)).prices;
+        const [nu, gewoon] = [price, regular_price].map((b) => Number(b) / 10 ** currency_minor_unit);
+        if (nu === usd && gewoon === usd) return null;
+        return `in de winkel is de gewone prijs $${gewoon}${nu === gewoon ? "" : ` en de actieprijs $${nu}`}`;
+      },
+    ]),
+  ),
+  [
+    "Memory Foam is niet per 4 te koop",
     async () => {
-      const { price, currency_minor_unit } = (await product(slug)).prices;
-      const nu = Number(price) / 10 ** currency_minor_unit;
-      return nu === prijs ? null : `in de winkel kost hij $${nu}`;
+      const vier = (await product("cryotex-cooling-pillow")).variations.filter((v) => v.attributes.some((a) => /^4\D/.test(a.value)));
+      return vier.length ? `in de winkel staat nog een variant met 4 kussens (${vier.map((v) => v.id).join(", ")}); de site toont hem niet` : null;
     },
-  ]),
+  ],
   ["Het privacybeleid hoort bij de nieuwe site", () => (datum(PRIVACY_BIJGEWERKT) > datum(OUD_BELEID) ? null : `de tekst is nog die van ${PRIVACY_BIJGEWERKT} (src/content/privacybeleid.ts)`)],
   ["De algemene voorwaarden hebben een datum", () => (VOORWAARDEN_BIJGEWERKT ? null : "vul VOORWAARDEN_BIJGEWERKT in (src/content/voorwaarden.ts)")],
   ["De demo staat uit", () => (process.env.DEMO_MODE === "false" ? null : "zet DEMO_MODE op false")],

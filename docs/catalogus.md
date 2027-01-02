@@ -9,6 +9,7 @@ WooCommerce bepaalt welke producten er zijn, wat ze kosten, hoeveel er is en wel
 | `src/config/structure.ts` | Producten, volledige namen, kleuren, bundeling, slugs. `SIERKUSSENS` staat apart omdat die nog niet in WooCommerce staan |
 | `src/config/categorieen.ts` | Categorieën, groepen van het megamenu, kleuren voor het filter op Hoeslakens |
 | `src/config/beelden.ts` | Eigen foto's per product, en welke winkelfoto bij welke kleur hoort |
+| `src/config/demoprijzen.ts` | De afgesproken prijzen van de hoofdkussens. Alleen voor de demo en voor `npm run test:livegang` |
 | `src/config/doorverwijzingen.ts` | Oude adressen van sleepstore.sr, en adressen waarvoor nog een besluit nodig is |
 | `src/lib/catalog/winkel.ts` | Het model en alle leesfuncties |
 | `src/lib/catalog/aanbevelingen.ts` | "Past hier goed bij" in de winkelmand |
@@ -55,7 +56,7 @@ const w = await winkel(); // in de demo ook ontwerpgegevens, in productie nooit
 | --- | --- | --- |
 | `bedragKaart(cents)` | Kaart en slider | `3.471` |
 | `bedragMand(cents)` | Winkelmand, afrekenen, lopende tekst | `SRD 3.471 ($89)` |
-| `bespaarTekst(cents, procent)` | Aantalvakje | `Bespaar SRD 468 (10%)` |
+| `kortingTekst(cents)` | De pil in het aantalvakje en in de winkelmand | `SRD 468 korting` |
 | `allCurrencies(cents)` | Totaal | tel eerst de dollars op, reken dan één keer om |
 
 De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). Client componenten hebben een eigen kopie van `money.ts`, op de server en in de browser. Daarvoor staat `<Koers>` uit `src/lib/catalog/Koers.tsx` om alles heen in `Kader.tsx`.
@@ -64,7 +65,7 @@ De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de 
 
 | Uit `src/content` | Inhoud |
 | --- | --- |
-| `PRODUCTTEKSTEN[p.sleutel]` | Drie punten met Lucide icoon, specificaties, geschikt voor, onderhoud, verhaal, kenmerken, film, cijfers, vergelijking, `bekijkOok`. `bron: "eigen"` is nog niet door de eigenaar gezien |
+| `PRODUCTTEKSTEN[p.sleutel]` | Drie punten met Lucide icoon (Memory Foam vier), `populair` (op welk aantal het label staat), specificaties, geschikt voor, onderhoud, verhaal, kenmerken, film, cijfers, vergelijking, `bekijkOok`. `bron: "eigen"` is nog niet door de eigenaar gezien |
 | `blokfoto(blok.beeld, p, kleur)` | De foto bij een verhaalblok. `null`: toon het blok zonder foto |
 | `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP` | De vergelijking op Hoofdkussens en de keuzehulp op Lakensets |
 | `CATEGORIETEKSTEN[slug]` | Kop, regel, vragen en tekstblok. `null` bij categorieën buiten het ontwerp |
@@ -100,7 +101,7 @@ Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voo
 
 - **Product:** zet het ID en de slug uit WooCommerce bij de juiste familie in `structure.ts`, draai `npm run snapshot` en daarna `node scripts/foto-maten.mts`. De tests vertellen wat er nog mist.
 - **Sierkussens:** maak ze eerst aan in WooCommerce met de keuze Vulling (Holle vezel, Donszacht). Vul daarna per kleur het ID en de slug in bij `SIERKUSSENS`. Prijs en voorraad komen dan uit de winkel.
-- **Korting per aantal bij kussens:** zet de prijs van de bundel in WooCommerce. De site rekent alleen uit hoeveel het scheelt.
+- **Korting per aantal bij kussens:** zet de prijs van de bundel in WooCommerce. De site rekent alleen uit hoeveel het scheelt. De demo draait op de momentopname van de winkel en legt daar voor de hoofdkussens `src/config/demoprijzen.ts` overheen; buiten de demo geldt altijd de prijs van de winkel. Verandert een prijs, pas hem dan op beide plekken aan. `npm run test:livegang` zegt waar de winkel nog afwijkt.
 - **Nieuwe foto in WooCommerce:** de echte site toont hem pas als hij in `src/data/foto-maten.json` staat, want er kan het merk van de leverancier op staan. Een preview toont hem wel, en het logboek meldt hem. Draai `npm run snapshot` en `node scripts/foto-maten.mts`, bekijk de foto's die het noemt en commit.
 - **Foto niet tonen:** zet de bestandsnaam in `OVERSLAAN` in `fotos.ts`.
 

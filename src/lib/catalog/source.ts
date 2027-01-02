@@ -1,8 +1,10 @@
 // Bron van de productgegevens. Met WooCommerce sleutels: live uit de REST API v3 (server side, gecachet en ververst
 // op signaal van de webhook). Zonder sleutels (demo, lokaal, tests): de momentopname in src/data/catalog-snapshot.json.
+// In de demo krijgen de hoofdkussens de afgesproken prijzen uit config/demoprijzen.ts.
 // Bezoekers raken WordPress nooit: pagina's worden statisch gemaakt en bewaard.
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { metDemoprijzen } from "@/config/demoprijzen";
 import { ALL_PRODUCT_IDS } from "@/config/structure";
 import snapshot from "@/data/catalog-snapshot.json";
 import fotoMaten from "@/data/foto-maten.json";
@@ -58,6 +60,12 @@ function controleer(live: Product[], winkel: string): Product[] {
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
   cacheTag(CATALOG_TAG);
+  const producten = await uitWinkel();
+  return getEnv().demoMode ? metDemoprijzen(producten) : producten;
+}
+
+/** Zet ook hoe lang getCatalog() het antwoord bewaart. */
+async function uitWinkel(): Promise<Product[]> {
   // Foto's volgen het ingestelde adres van de winkel, ook bij de momentopname: verhuist WordPress, dan verhuizen ze mee.
   const winkel = getEnv().woo.url;
   const momentopname = () => metWinkelfotos(snapshot.products as Product[], winkel);
