@@ -4,6 +4,7 @@
 
 /** Zonder deze routes werkt inloggen, Mijn account, bestellen of betalen niet. */
 export const CORE_ROUTES = [
+  "GET /health",
   "POST /auth/login",
   "POST /auth/reset",
   "POST /auth/reset/confirm",
@@ -32,8 +33,8 @@ export const CORE_ROUTES = [
 
 /**
  * Zonder deze routes neemt de site geen bestellingen aan: geen koers, of een betaalscherm dat niets kan tonen. Ze horen bij de
- * modules Koersen en Betaalbewijs, die een medewerker in WordPress uit kan zetten. De module die de voorraad pas na betaling
- * afboekt heeft geen route en is zo niet te controleren.
+ * modules Koersen en Betaalbewijs, die een medewerker in WordPress uit kan zetten. Alleen voor scripts/core-check.mts, dat zonder
+ * sleutel kijkt; de site zelf vraagt GET /health, zie winkelmodules.ts.
  */
 export const NODIG_VOOR_BESTELLEN = ["POST /checkout/resolve", "GET /rates", "POST /payment/view", "POST /payment/proof"] as const;
 

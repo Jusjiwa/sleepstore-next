@@ -21,7 +21,8 @@ export interface Me {
   mailMarketing: boolean;
   address: { street: string; district: string };
 }
-export interface OrderListItem {
+/** Zo staat een bestelling in de lijst en los, precies gelijk sinds Core 0.12.0. */
+export interface Order {
   id: number;
   number: string;
   status: string;
@@ -34,38 +35,32 @@ export interface OrderListItem {
   items: number;
   /** false: toon de knop Factuur niet. */
   hasInvoice: boolean;
-  // Hieronder: nieuw in versie 2 van het contract. Een oudere Core stuurt ze alleen bij één bestelling of helemaal niet.
+  // Hieronder: een oudere Core stuurt het niet, of alleen bij één bestelling. De pagina blijft dan gewoon staan.
   /** Voor het betaalscherm, zie payPageHref. */
   orderKey?: string;
   shippingTotal?: string;
-  /** Korting in dollars, zoals "10". */
+  /** Korting in dollars, zoals "10". Met punten: pointsUsed is dan hoger dan 0. */
   discount?: string;
+  pointsUsed?: number;
+  fulfilment?: "pickup" | "delivery";
+  lines?: { name: string; qty: number; total: string; productId: number; variationId: number }[];
+  /** Eigen betaalbewijzen; bekijken via /api/account/bewijs/{proof.id}. Ontbreekt als betaalbewijs uit staat. */
+  proofs?: PaymentProof[];
   /** Bedragen tegen de koers van de bestelling. null: geen koers vastgelegd (winkel en oude site), reken dan niets om. */
   amounts?: { srd: number; eur: number } | null;
   /** Vervallen bestelling die terug te halen is, tot en met `until` (2027-01-16). null: niet van toepassing. */
   restore?: { can: boolean; until: string } | null;
 }
-export interface OrderDetail extends OrderListItem {
-  orderKey: string;
-  shippingTotal: string;
-  fulfilment: "pickup" | "delivery";
-  lines: { name: string; qty: number; total: string; productId: number; variationId: number }[];
-  /** Korting in dollars, zoals "10". Met punten: pointsUsed is dan hoger dan 0. */
-  discount: string;
-  pointsUsed: number;
-  /** Eigen betaalbewijzen; bekijken via /api/account/bewijs/{proof.id}. Ontbreekt als betaalbewijs uit staat. */
-  proofs?: PaymentProof[];
-}
 
 /** Adres voor "Nu betalen", of null als er niets te betalen is op de site. Gebruik een gewone <a>, geen <Link>. */
-export const payHref = (o: Pick<OrderListItem, "id" | "status" | "source">) =>
+export const payHref = (o: Pick<Order, "id" | "status" | "source">) =>
   o.source === SITE.orderSource && (o.status === "pending" || o.status === "on-hold") ? `/api/account/betalen/${o.id}` : null;
 
 /**
  * Adres van het betaalscherm als de ordersleutel in de lijst zit, voor een vervallen bestelling die terug te halen is (restore.can).
  * Null zonder sleutel. Zet het adres nooit in een logboek: de sleutel geeft toegang.
  */
-export const payPageHref = (o: Pick<OrderListItem, "id" | "source" | "orderKey">) =>
+export const payPageHref = (o: Pick<Order, "id" | "source" | "orderKey">) =>
   o.source === SITE.orderSource && o.orderKey ? `/bestelling/${o.id}?key=${encodeURIComponent(o.orderKey)}` : null;
 
 export const accountsAvailable = () => coreConfigured();
@@ -84,14 +79,15 @@ async function asCustomer<T>(path: CorePath<"GET">): Promise<T | null> {
 }
 
 export const getMe = () => asCustomer<Me>("/me");
-export const getOrders = async () => (await asCustomer<OrderListItem[]>("/me/orders")) ?? [];
-export const getOrder = (id: number) => asCustomer<OrderDetail>(`/me/orders/${id}`);
+/** De laatste 50, met alles erbij. Vraag nooit per bestelling nog iets op. */
+export const getOrders = async () => (await asCustomer<Order[]>("/me/orders")) ?? [];
+export const getOrder = (id: number) => asCustomer<Order>(`/me/orders/${id}`);
 export const getInvoice = (id: number) => asCustomer<{ filename: string; pdf: string }>(`/me/orders/${id}/invoice`);
 
 /** Het betaalscherm van een eigen, nog niet betaalde bestelling. Null als die er niet is. */
 export async function payPath(id: number): Promise<string | null> {
   const o = await getOrder(id);
-  return o && payHref(o) ? `/bestelling/${o.id}?key=${encodeURIComponent(o.orderKey)}` : null;
+  return o && payHref(o) ? payPageHref(o) : null;
 }
 
 /** Alleen de twee soorten die Core bewaart: een ander type geven we nooit door aan de browser. */

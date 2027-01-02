@@ -61,6 +61,8 @@ export interface Nepwinkel {
   /** Sleutels waarmee is ingewisseld, en of het antwoord daarop verloren moet gaan. */
   inwisselingen: string[];
   verliesAntwoord: boolean;
+  /** Elk ondertekend verzoek van de site, zoals "GET /me/orders". */
+  verzoeken: string[];
   stop: () => void;
 }
 
@@ -68,7 +70,7 @@ export async function startNepwinkel(poort: number): Promise<Nepwinkel> {
   const map = mkdtempSync(join(tmpdir(), "nepwinkel-"));
   const [key, cert] = [join(map, "key.pem"), join(map, "cert.pem")];
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], { stdio: "ignore" });
-  const staat = { klanten: beginstand(), plat: false, inwisselingen: [] as string[], verliesAntwoord: false };
+  const staat = { klanten: beginstand(), plat: false, inwisselingen: [] as string[], verliesAntwoord: false, verzoeken: [] as string[] };
 
   const saldo = (k: Klant) => ({ ...k.punten, nextAt: 0, expiresAt: 0, cost: 100, value: 5, usable: Math.max(0, Math.floor(k.punten.available / 100) * 100) });
   const ik = (k: Klant) => ({ id: k.id, firstName: k.voornaam, lastName: k.achternaam, email: k.email, phone: k.nummer, verifiedPhone: k.bevestigd ? k.nummer : null, emailVerified: !!k.email, waMarketing: false, mailMarketing: false, address: { street: "", district: "" } });
@@ -78,8 +80,10 @@ export async function startNepwinkel(poort: number): Promise<Nepwinkel> {
 
   const antwoord = (methode: string, url: URL, b: Record<string, unknown>): readonly [number, unknown] => {
     const pad = url.pathname.replace("/wp-json/sleepstore/v1", "");
+    staat.verzoeken.push(`${methode} ${pad}`);
     if (staat.plat) return [500, { code: "internal_server_error" }];
     if (pad === "/rates") return [200, { srd: 39, eur: 0.92 }];
+    if (pad === "/health") return [200, { version: "0.12.0", live: false, modules: ["koersen", "betaalbewijs", "onbetaald", "punten"] }];
     if (pad === "/auth/methods") return [200, { wa: true, countries: ["597", "31"] }];
     const code = (w: unknown) => (w === "111111" ? fout(401, "ssc_code", "Deze code klopt niet.") : w === "222222" ? fout(429, "ssc_limit", "Te veel pogingen.") : w === "333333" ? fout(401, "ssc_expired", "Deze code is verlopen. Vraag een nieuwe aan.") : null);
     if (pad === "/auth/start") return String(b.target).endsWith("99") ? fout(429, "ssc_limit", "Te veel codes gevraagd.") : [200, start(`klant-${String(b.target).slice(-2)}`)];
@@ -105,7 +109,7 @@ export async function startNepwinkel(poort: number): Promise<Nepwinkel> {
         Object.assign(k, { voornaam: b.firstName ?? k.voornaam, achternaam: b.lastName ?? k.achternaam });
         return [200, ik(k)];
       case "GET /me/orders":
-        return [200, k.bestellingen.map((o) => ({ ...o, lines: undefined, proofs: undefined, pointsUsed: undefined, fulfilment: undefined }))];
+        return [200, k.bestellingen];
       case "GET /me/points":
         return [200, { ...saldo(k), coupons: k.codes, history: k.historie }];
       case "POST /me/points/redeem": {
@@ -114,7 +118,7 @@ export async function startNepwinkel(poort: number): Promise<Nepwinkel> {
         if (nieuw) {
           if (k.punten.available < 100) return fout(409, "ssc_points", "Je hebt nog niet genoeg punten om in te wisselen.");
           k.punten = { ...k.punten, total: k.punten.total - 100, available: k.punten.available - 100 };
-          k.codes = [{ code: "SS-7K3M-Q9PD", amount: 5, used: false, expires: nu() + 365 * DAG, status: "open" }, ...k.codes];
+          k.codes = [{ code: "SS-7K3M-Q9PD", amount: 5, used: false, usedAt: 0, expires: nu() + 365 * DAG, status: "open" }, ...k.codes];
           k.historie = [{ type: "redeemed", points: -100, order: "", date: nu(), availableAt: 0 }, ...k.historie];
         }
         if (staat.verliesAntwoord) {

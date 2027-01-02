@@ -7,7 +7,8 @@ import { getEnv } from "./env";
 import { counted, rateLimit } from "./rate-limit";
 
 const HOUR = 60 * 60_000;
-const PER_IP = 10;
+// Ruim: mobiele klanten delen vaak een adres, en een goede link telt nooit mee.
+const PER_IP = 30;
 const PER_ORDER = 30;
 
 /** Dezelfde regel als clientIp in request.ts; een pagina heeft geen Request. */
@@ -17,7 +18,7 @@ async function visitor(): Promise<string> {
 }
 
 /**
- * Alleen foute links tellen. Dicht na 10 per uur vanaf één adres. Kreeg een bestelling er samen 30, dan is hij ook dicht voor wie zelf
+ * Alleen foute links tellen. Dicht na PER_IP per uur vanaf één adres. Kreeg een bestelling er samen PER_ORDER, dan is hij ook dicht voor wie zelf
  * al een foute link had; wie meteen de goede link opent komt er altijd in, anders kon iemand het betaalscherm van een ander sluiten.
  */
 export async function metLinkrem<T>(order: number, doe: () => Promise<T>): Promise<T> {

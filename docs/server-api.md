@@ -64,7 +64,7 @@ Termijn voor de klant: `PAYMENT_TERM_DAYS` (3). Geen aftelklok, geen 7 dagen noe
 `getPayerPage(id, searchParams)` geeft hetzelfde, met een `PayerPaymentView`: alleen `state`, `number`, `amounts`, `transfer`, `proofs`, `canUpload` en `whatsappUrl`. Nooit een naam, adres of product,
 en geen weg naar het betaalscherm van de klant.
 
-Foute links op beide pagina's en op de routes hieronder remt de server zelf af (`src/lib/server/linkrem.ts`): 10 per uur per internetadres, en is een bestelling 30 keer geraden, dan ook
+Foute links op beide pagina's en op de routes hieronder remt de server zelf af (`src/lib/server/linkrem.ts`): 30 per uur per internetadres, en is een bestelling 30 keer geraden, dan ook
 voor wie zelf al eens fout zat. Een pagina hoeft daar niets voor te doen. Een route geeft dan `429 rate_limited`.
 
 ## Routes voor het betaalbewijs
@@ -91,11 +91,11 @@ Codes: `validation` 400, `ssc_not_found` 404, `ssc_proof_gone` 404, `ssc_proof_c
 
 | Veld | Betekenis |
 |---|---|
-| `demo`, `open` | Demo, en of er besteld kan worden. `open` is ook `false` als de winkel geen koers geeft, of als de module Koersen of Betaalbewijs daar uit staat |
+| `demo`, `open` | Demo, en of er besteld kan worden. `open` is ook `false` als de winkel geen koers geeft, of als een van de modules `koersen`, `betaalbewijs` of `onbetaald` daar uit staat. Dat leest de site uit `GET /health` (`src/lib/server/winkelmodules.ts`). SleepStore Core ouder dan 0.12.0 noemt geen modules: dan blijft bestellen dicht |
 | `deliveryCents` | `null`: bezorgen niet aanbieden |
 | `rates` | `null`: alleen dollars tonen (en `open` is `false`) |
 | `points` | `null`: keuze voor punten weglaten. Anders `{ usable, cost, value }` |
-| `startToken` | Ongewijzigd meesturen bij het bestellen. Zo meet de server zelf hoe lang het formulier open stond |
+| `startToken` | Ongewijzigd meesturen bij het bestellen. Zo meet de server zelf hoe lang het formulier open stond. Een dag geldig. De echte winkel weigert een bestelling zonder |
 
 Punten: `const n = maxPoints(points, goodsCents)`. Bij 0 de keuze weglaten, anders aan of uit. Korting: `pointsDiscountCents(points, n)`. Ze staan in `src/lib/checkout-schema.ts`.
 
@@ -106,16 +106,16 @@ Goed: `{ ok: true, mode, order, redirect }`. Ga naar `redirect`, ook in de demo.
 
 | `code` | Status | Wat het scherm doet |
 |---|---|---|
-| `validation` | 400, 403 | Velden uit `fields` markeren |
+| `validation` | 400, 403 | Velden uit `fields` markeren, anders `message` tonen. Ook bezorgen van een mand waarvan alles nog moet komen (`alleenOphalen`) |
 | `price_changed` | 409 | `newTotalCents` tonen en `prices` (prijs per stuk van nu, per regel) in de mand zetten. Klant bevestigt zelf opnieuw |
 | `points_changed` | 409 | Keuze op `usePoints` zetten (0: weghalen), `newTotalCents` en `prices` als hierboven, klant bevestigt zelf opnieuw |
 | `out_of_stock` | 409 | `fields.lines` is de regel (`productId:variationId`) |
-| `already_placed` | 409 | Link naar `redirect`. Wil de klant nog iets, dan een nieuw `checkoutId` |
+| `already_placed` | 409 | Knop naar `redirect` (met `location.assign`, nooit als `href`: er staat een sleutel in). Wil de klant nog iets, dan een nieuw `checkoutId` |
 | `rate_limited` | 429 | `message` tonen. 15 verzoeken per 10 minuten per adres; per uur 5 nieuwe bestellingen per mailadres of nummer en 15 per adres. Zelfde `checkoutId` telt één keer |
 | `unavailable`, `not_live` | 503 | `message` tonen. Bij `unavailable` zelfde `checkoutId` houden |
 
-Goed betekent: WooCommerce heeft de bestelling op `on-hold` staan. Blijft hij op `pending`, dan krijgt de klant `unavailable` met "Betaal nog niets"; dezelfde poging (zelfde `checkoutId`) maakt hem daarna af,
-zonder tweede bestelling. Het antwoord kan bij drukte ruim een halve minuut duren: laat de knop zo lang bezig en zet er geen eigen tijdslimiet op.
+Goed betekent: WooCommerce heeft de bestelling op `on-hold` staan. Blijft hij op `pending`, dan krijgt de klant `unavailable` met "Er is niets besteld" en nooit een adres; dezelfde poging (zelfde `checkoutId`) maakt hem daarna af,
+zonder tweede bestelling. Komt die poging niet, dan annuleert SleepStore Core hem na een tot twee uur (`unfinished`) en maakt hetzelfde `checkoutId` daarna een nieuwe bestelling. Het antwoord kan bij drukte ruim een halve minuut duren: laat de knop zo lang bezig en zet er geen eigen tijdslimiet op.
 
 ## Winkelmand en aanbevelingen
 
@@ -133,7 +133,7 @@ Uit `src/lib/server/account.ts`:
 | Functie | Geeft |
 |---|---|
 | `getMe()` | `Me` of `null` (niet ingelogd) |
-| `getOrders()`, `getOrder(id)` | Bestellingen met `hasInvoice`, `orderKey`, `shippingTotal`, `discount`, `amounts` (`null`: niets omrekenen) en `restore`; details ook met `pointsUsed`, `proofs`, `lines` met product id |
+| `getOrders()`, `getOrder(id)` | Bestellingen met alles erbij: `lines`, `pointsUsed`, `fulfilment`, `proofs`, `amounts` (`null`: niets omrekenen), `restore`. De lijst (hooguit 50) is één verzoek; haal daarna niets per bestelling op |
 | `payHref(order)` | Adres voor "Nu betalen", of `null`. Gewone `<a>`, geen `<Link>` |
 | `payPageHref(order)` | Het betaalscherm zelf, ook voor een vervallen bestelling met `restore.can`. `null` zonder ordersleutel |
 | `getMyPoints()` | `PointsOverview` of `null` (niet ingelogd of sparen uit). Staat het saldo onder nul, dan is `total` 0 en zegt `deficit` hoeveel |
@@ -152,10 +152,21 @@ Uit `src/lib/server/account.ts`:
 |---|---|
 | `POST /api/stock-alert` | `{ productId, variationId?, phone, consent: true }`. Alleen een mobiel nummer. Codes: `validation`, `ssc_in_stock` 409, `ssc_product` 404, `ssc_limit` 429 |
 | `POST /api/search-log` | `{ term, results, clicked? }` met `sendBeacon`, altijd 204 |
-| `GET /api/voorraad?ids=7431,4433` | `{ ok, products: [{ id, inStock, low, variations? }] }`, een minuut bewaard, geen klantgegevens. Maak het adres met `voorraadHref(ids)` en lees het met `voorraadNu(variant, products)` uit `src/lib/catalog/voorraad.ts` (ook voor de browser). Bij `400` en `503`: laat staan wat er stond |
+| `GET /api/voorraad?ids=7431,4433` | `{ ok, products: [{ id, inStock, low, variations? }] }`, een minuut bewaard, geen klantgegevens. Maak het adres met `voorraadHref(ids)` (gesorteerd; een andere volgorde stuurt door, iets extra's in het adres geeft `400`) en lees het met `voorraadNu(variant, products)` uit `src/lib/catalog/voorraad.ts` (ook voor de browser). Bij `400` en `503`: laat staan wat er stond |
 | `getShopRates()`, `getReviews()`, `getStock()` uit `src/lib/server/modules.ts` | `null`: blok weglaten. In de demo zonder sleutels zijn er geen recensies en geen voorraad. Mag op een vooraf gebouwde pagina: zwijgt de winkel tijdens de bouw, dan probeert de pagina het na een minuut zelf opnieuw |
 | `koersVoorWeergave()` uit `src/lib/server/winkelbedragen.ts` | De koers voor prijzen op een pagina. `winkel()` roept hem al aan. Zwijgt de winkel, dan de laatste goede. Nooit om een bestelling mee te rekenen |
-| `await bezorgen()` uit hetzelfde bestand | `{ kostenUsdCents?, koers }` voor `vasteVragen`, `vragenpagina`, `voorwaarden` en `winkelgegevens`. Demo en preview: $10 |
+| `await bezorgen()` uit hetzelfde bestand | `{ kostenUsdCents?, koers }` voor `vasteVragen`, `vragenpagina`, `voorwaarden` en `winkelgegevens`. Demo: $10 |
+
+## Koers en bezorgkosten: demo of winkel
+
+Eén regel, `vasteBedragen()` in `src/config/omgeving.ts`: `DEMO_MODE` bepaalt het, niet de plek waar de site draait.
+
+| `DEMO_MODE` | Koers voor de weergave | Bezorgkosten in teksten |
+|---|---|---|
+| niet `false` (ook op een preview) | De ingebouwde 39 en 0,92 (`RATES` in `src/lib/money.ts`) | `DEMO_SHIPPING_USD_CENTS` |
+| `false`, ook op een preview tegen de testwinkel | Die van de gekoppelde winkel; tot het eerste antwoord de ingebouwde | Het tarief van de winkel, of geen bedrag |
+
+Een bestelling rekent nooit met de ingebouwde koers: zonder koers van de winkel is bestellen dicht.
 
 ## Als de winkel niet antwoordt
 

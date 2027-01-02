@@ -2,14 +2,14 @@ import Link from "next/link";
 import { Bestelkaart, GeenBestellingen } from "@/components/account/Bestellingen";
 import { bestelling } from "@/components/account/omzetten";
 import { winkel } from "@/lib/catalog";
-import { getMyPoints, getOrder, getOrders, payHref, payPageHref } from "@/lib/server/account";
+import { getMyPoints, getOrders, payHref, payPageHref } from "@/lib/server/account";
 import { getShopRates } from "@/lib/server/modules";
 import { LINKS } from "@/lib/view/links";
 import { Accountpagina, accountMetadata } from "../delen";
 
 export const metadata = accountMetadata("Je bestellingen");
 
-/** Core zet de producten alleen bij één bestelling, niet in de lijst. Daarom halen we er steeds vijf op. */
+/** De lijst komt in één verzoek binnen; het scherm toont er steeds vijf meer. */
 const PER_KEER = 5;
 const MEEST = 50; // zoveel geeft Core er hooguit
 
@@ -19,11 +19,11 @@ async function lijst(vraag: PageProps<"/account/bestellingen">["searchParams"]) 
   if (alle.length === 0) return <GeenBestellingen href={LINKS.home} />;
   const nu = Math.floor(Date.now() / 1000);
   const deel = alle.slice(0, aantal);
-  const [punten, koers, producten, details] = await Promise.all([getMyPoints(), getShopRates(), winkel(), Promise.all(deel.map((o) => getOrder(o.id).catch(() => null)))]);
+  const [punten, koers, producten] = await Promise.all([getMyPoints(), getShopRates(), winkel()]);
   return (
     <>
-      {deel.map((o, i) => (
-        <Bestelkaart key={o.id} bestelling={bestelling(o, details[i], { punten, koers, winkel: producten, betaalHref: payHref(o), terughaalHref: payPageHref(o), nu })} />
+      {deel.map((o) => (
+        <Bestelkaart key={o.id} bestelling={bestelling(o, { punten, koers, winkel: producten, betaalHref: payHref(o), terughaalHref: payPageHref(o), nu })} />
       ))}
       {alle.length > aantal && (
         <Link href={`${LINKS.account}/bestellingen?aantal=${aantal + PER_KEER}`} scroll={false} prefetch={false} className="knop justify-self-start bg-paper text-ink inset-ring inset-ring-ink muis:bg-sand active:bg-sand max-md:w-full">

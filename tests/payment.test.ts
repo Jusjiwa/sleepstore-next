@@ -118,12 +118,16 @@ describe("betaalscherm van de klant", () => {
     expect((await ok({ points: "veel", account: "ja", currency: "GBP" })).view).toMatchObject({ spent: null, chosenCurrency: null });
   });
   it("remt foute links af per adres, en laat een goede link bij een vaak geraden bestelling gewoon door", async () => {
-    for (let i = 0; i < 10; i++) expect(await page(GONE, 404)).toEqual({ status: "not_found" });
-    fetchMock.mockClear();
     const { getPaymentPage } = await import("@/lib/server/payment");
+    // Elke keer een andere bestelling: dit is de grens per adres.
+    for (let i = 0; i < 30; i++) {
+      answer(404, GONE);
+      expect(await getPaymentPage(String(9000 + i), { key: KEY }), String(i)).toEqual({ status: "not_found" });
+    }
+    fetchMock.mockClear();
     expect(await getPaymentPage("4711", { key: KEY })).toEqual({ status: "unavailable" });
     expect(fetchMock).not.toHaveBeenCalled();
-    for (let n = 0; n < 20; n++) { visitor.n++; await page(GONE, 404); }
+    for (let n = 0; n < 30; n++) { visitor.n++; await page(GONE, 404); }
     visitor.n++;
     expect((await page(view)).status).toBe("ok");
     await page(GONE, 404);
@@ -378,7 +382,10 @@ describe("demo", () => {
     expect(await account.getMe()).toMatchObject({ firstName: "Demo" });
     const orders = await account.getOrders();
     expect(orders.map(account.payHref).filter(Boolean)).toEqual(["/api/account/betalen/5"]);
-    expect(await account.getOrder(4)).toMatchObject({ pointsUsed: 100 });
+    // De lijst is compleet: er is geen los verzoek per bestelling nodig, en één bestelling ziet er precies zo uit.
+    for (const o of orders) expect(await account.getOrder(o.id)).toEqual({ ...o, date: expect.any(String) });
+    expect(orders.find((o) => o.id === 4)).toMatchObject({ pointsUsed: 100, fulfilment: "pickup", proofs: [], lines: [{ qty: 1 }, { total: "91.00" }] });
+    expect((await account.getMyPoints())!.coupons.map((c) => [c.used, !!c.usedAt])).toEqual([[false, false], [true, true], [false, false]]);
     expect(orders.find((o) => o.restore?.can)).toMatchObject({ id: 6, amounts: { srd: 4719, eur: 111 } });
     expect(orders.map(account.payPageHref)[0]).toBe(`/bestelling/5?key=${demoKey("open")}`);
     const pdf = Buffer.from((await account.getInvoice(2))!.pdf, "base64").toString("latin1");

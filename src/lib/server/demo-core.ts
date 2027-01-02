@@ -103,21 +103,22 @@ const omgerekend = (total: string) => {
   return { srd, eur };
 };
 const points = () => ({ total: 420, available: 320, pending: 100, nextAt: now() + 9 * DAY, expiresAt: now() + 300 * DAY, cost: 100, value: 5, usable: 400 });
-const coupon = (code: string, status: string) => ({ code, amount: 5, used: status === "used", expires: now() + (status === "expired" ? -30 : 250) * DAY, status });
+const coupon = (code: string, status: string) => ({ code, amount: 5, used: status === "used", usedAt: status === "used" ? now() - 3 * DAY : 0, expires: now() + (status === "expired" ? -30 : 250) * DAY, status });
 const DEMO_KEYS: Record<string, string> = { "on-hold": demoKey("open"), cancelled: demoKey("vervallen") };
-const order = (id: number, status: string, days: number, total: string, extra: object = {}) => ({
+const order = (id: number, status: string, days: number, total: string, extra: object = {}, lines = LINES) => ({
   orderKey: DEMO_KEYS[status] ?? demoKey("betaald"), shippingTotal: "0", discount: "0", restore: null, amounts: omgerekend(total),
-  id, number: `DEMO ${id}`, status, date: iso(now() - days * DAY), total, currency: "USD", paid: status === "completed" || status === "processing", source: "sleepstore_next", items: 2,
+  id, number: `DEMO ${id}`, status, date: iso(now() - days * DAY), total, currency: "USD", paid: status === "completed" || status === "processing", source: "sleepstore_next", items: lines.length,
+  fulfilment: "pickup", lines, pointsUsed: 0, proofs: [],
   hasInvoice: status === "completed", ...extra,
 });
 const orders = () => [
   order(5, "on-hold", 0, "121.00"),
-  order(4, "processing", 3, "116.00", { discount: "5" }),
+  order(4, "processing", 3, "116.00", { discount: "5", pointsUsed: 100 }, LINES.map((l, i) => (i ? { ...l, total: "91.00" } : l))),
   order(6, "cancelled", 8, "121.00", { restore: { can: true, until: ymd(now() + 6 * DAY) } }),
   // De winkel en de oude site leggen geen koers vast.
-  order(3, "completed", 40, "96.00", { source: "kassa", items: 1, amounts: null }),
+  order(3, "completed", 40, "96.00", { source: "kassa", amounts: null }, LINES.slice(1)),
   order(2, "completed", 90, "121.00"),
-  order(1, "cancelled", 120, "25.00", { items: 1 }),
+  order(1, "cancelled", 120, "25.00", {}, LINES.slice(0, 1)),
 ];
 const person = {
   id: 1, firstName: "Demo", lastName: "Klant", email: "demo@example.com", phone: "+597 000 0000", verifiedPhone: "+597 000 0000", emailVerified: true,
@@ -132,9 +133,7 @@ export function demoCore(method: string, path: string, { body }: Call = {}): unk
   if (method === "GET" && order) {
     const o = orders().find((x) => x.id === Number(order[1]));
     if (!o) throw new CoreError("ssc_not_found", "Deze bestelling bestaat niet.", 404);
-    const used = o.total === "116.00" ? 100 : 0;
-    const lines = o.items === 1 ? LINES.filter((l) => l.total === o.total) : LINES.map((l, i) => (used && i ? { ...l, total: "91.00" } : l));
-    return { ...o, fulfilment: "pickup", lines, pointsUsed: used, proofs: [] };
+    return o;
   }
   const invoice = /^\/me\/orders\/(\d+)\/invoice$/.exec(path);
   if (method === "GET" && invoice) {
@@ -143,6 +142,8 @@ export function demoCore(method: string, path: string, { body }: Call = {}): unk
     return { filename: `voorbeeldfactuur-${o.id}.pdf`, pdf: examplePdf(o.number) };
   }
   switch (`${method} ${path}`) {
+    case "GET /health":
+      return { version: "demo", live: false, modules: ["koersen", "betaalbewijs", "onbetaald", "punten", "recensies", "voorraadlabels"] };
     case "GET /rates":
       return { srd: RATES.srdPerUsd, eur: RATES.eurPerUsd };
     case "POST /payment/view":

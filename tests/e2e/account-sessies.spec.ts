@@ -142,12 +142,17 @@ test("bestellingen in elke toestand", async ({ page }) => {
   await expect(kaart(8013).getByText("$50")).toBeVisible();
   await expect(kaart(8013).getByText("SRD")).toHaveCount(0);
   await expect(kaart(8012)).toHaveCount(0);
+  w.verzoeken.length = 0;
   await page.getByRole("link", { name: "Toon meer" }).click();
   await expect(kaart(8012).getByText("Deze bestelling is vervallen.")).toBeVisible();
   await expect(kaart(8011).getByText("In de winkel")).toBeVisible();
   await expect(kaart(8011).getByText("SRD 1.888")).toBeVisible();
   await expect(kaart(8011).getByText("147 punten erbij")).toBeVisible();
   await expect(page.getByRole("link", { name: "Toon meer" })).toHaveCount(0);
+  // Eén verzoek voor de hele lijst, ook op Punten: nooit een los verzoek per bestelling.
+  await page.goto("/account");
+  await expect(page.getByText("Je betaling is nog niet binnen.").first()).toBeVisible();
+  expect(w.verzoeken.filter((v) => v.includes("/me/orders"))).toEqual(["GET /me/orders", "GET /me/orders"]);
 });
 
 test("lege toestanden en een saldo onder nul", async ({ browser, baseURL }) => {

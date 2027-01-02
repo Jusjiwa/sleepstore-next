@@ -2,7 +2,7 @@ import { AccountKaart } from "@/components/account/AccountKader";
 import { bedragTekst, datum, mutatie, puntenstand, puntenStraks, puntenTekst, staatVan, winkelcode } from "@/components/account/omzetten";
 import { PuntenDeel } from "@/components/account/PuntenDeel";
 import type { PuntenMutatie } from "@/components/account/Punten";
-import { getMyPoints, getOrder, getOrders } from "@/lib/server/account";
+import { getMyPoints, getOrders } from "@/lib/server/account";
 import { getShopRates } from "@/lib/server/modules";
 import { Accountpagina, accountMetadata, haalKlant } from "./delen";
 
@@ -10,9 +10,8 @@ export const metadata = accountMetadata("Mijn account");
 
 /** Bestellingen waarvan de betaling nog niet binnen is: hun punten staan nog niet in het saldo, maar zijn wel onderweg. */
 async function onbetaald() {
-  const open = (await getOrders()).filter((o) => ["open", "bewijs"].includes(staatVan(o))).slice(0, 5);
-  const details = await Promise.all(open.map((o) => getOrder(o.id).catch(() => null)));
-  return open.map((o, i) => ({ nummer: o.number, datum: o.date, punten: puntenStraks(o, details[i]) })).filter((o) => o.punten > 0);
+  const open = (await getOrders()).filter((o) => ["open", "bewijs"].includes(staatVan(o)));
+  return open.map((o) => ({ nummer: o.number, datum: o.date, punten: puntenStraks(o) })).filter((o) => o.punten > 0);
 }
 
 async function inhoud() {

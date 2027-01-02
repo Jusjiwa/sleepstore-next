@@ -4,7 +4,7 @@ import { SITE } from "@/config/site";
 import { spaarpunten } from "@/lib/checkout-schema";
 import { keuzeTekst, type WinkelProduct } from "@/lib/catalog/winkel";
 import { dollars, formatSrd, parseUsdToCents, srdGetal, usdCentsToSrd, type Rates } from "@/lib/money";
-import type { Me, OrderDetail, OrderListItem } from "@/lib/server/account";
+import type { Me, Order } from "@/lib/server/account";
 import type { PointsBalance, PointsCoupon, PointsOverview } from "@/lib/server/modules";
 import type { AccountBestelling } from "./Bestellingen";
 import type { Klant } from "./Gegevens";
@@ -19,19 +19,17 @@ export const puntenTekst = (n: number) => `${srdGetal(n)} ${n === 1 ? "punt" : "
 /** "SRD 195". Zonder koers van de winkel alleen dollars: nooit een geraden bedrag. */
 export const bedragTekst = (cents: number, koers: Rates | null) => (koers ? formatSrd(usdCentsToSrd(cents, koers)) : dollars(cents));
 
-type Betaalbewijzen = Pick<OrderDetail, "proofs">;
-
-export function staatVan(o: Pick<OrderListItem, "status" | "paid">, { proofs = [] }: Betaalbewijzen = {}): AccountBestelling["staat"] {
+export function staatVan(o: Pick<Order, "status" | "paid" | "proofs">): AccountBestelling["staat"] {
   if (o.status === "refunded") return "terugbetaald";
   if (o.status === "cancelled" || o.status === "failed") return "vervallen";
   if (o.paid) return "betaald";
-  return proofs.some((p) => p.status !== "rejected") ? "bewijs" : "open";
+  return o.proofs?.some((p) => p.status !== "rejected") ? "bewijs" : "open";
 }
 
 /** Nog niet betaalde bestelling op de site: één punt per hele dollar aan producten, net als op het betaalscherm. */
-export function puntenStraks(o: Pick<OrderListItem, "source">, detail: Pick<OrderDetail, "lines"> | null): number {
-  if (o.source !== SITE.orderSource || !detail) return 0;
-  return spaarpunten(detail.lines.reduce((som, l) => som + (parseUsdToCents(l.total) ?? 0), 0));
+export function puntenStraks(o: Pick<Order, "source" | "lines">): number {
+  if (o.source !== SITE.orderSource || !o.lines) return 0;
+  return spaarpunten(o.lines.reduce((som, l) => som + (parseUsdToCents(l.total) ?? 0), 0));
 }
 
 /** Wat er voor een betaalde bestelling geboekt is, met correcties. */
@@ -41,7 +39,7 @@ function geboekt(nummer: string, historie: PointsOverview["history"], nu: number
 }
 
 /** Naam, keuze en foto zoals de winkel ze nu heeft. Een keuze die er niet meer is houdt de naam van de bestelling. */
-function product(l: OrderDetail["lines"][number], winkel: WinkelProduct[]): AccountBestelling["producten"][number] {
+function product(l: NonNullable<Order["lines"]>[number], winkel: WinkelProduct[]): AccountBestelling["producten"][number] {
   const alle = winkel.flatMap((p) => p.varianten.filter((v) => v.productId === l.productId).map((v) => ({ p, v })));
   const zelfde = alle.find(({ v }) => v.variationId === l.variationId);
   const { p, v } = zelfde ?? alle[0] ?? {};
@@ -49,12 +47,12 @@ function product(l: OrderDetail["lines"][number], winkel: WinkelProduct[]): Acco
   return zelfde ? { naam: zelfde.p.naam, variant: keuzeTekst(zelfde.v) || undefined, aantal: l.qty, foto } : { naam: l.name, aantal: l.qty, foto };
 }
 
-export function bestelling(o: OrderListItem, detail: OrderDetail | null, { punten, winkel, koers, betaalHref, terughaalHref = null, nu }: { punten: PointsOverview | null; winkel: WinkelProduct[]; koers: Rates | null; betaalHref: string | null; /** Betaalscherm van een vervallen bestelling; telt alleen als de winkel zegt dat terughalen nog kan. */ terughaalHref?: string | null; /** Seconden. */ nu: number }): AccountBestelling {
-  const staat = staatVan(o, detail ?? {});
+export function bestelling(o: Order, { punten, winkel, koers, betaalHref, terughaalHref = null, nu }: { punten: PointsOverview | null; winkel: WinkelProduct[]; koers: Rates | null; betaalHref: string | null; /** Betaalscherm van een vervallen bestelling; telt alleen als de winkel zegt dat terughalen nog kan. */ terughaalHref?: string | null; /** Seconden. */ nu: number }): AccountBestelling {
+  const staat = staatVan(o);
   const wacht = staat === "open" || staat === "bewijs";
-  const bij = !punten ? null : wacht ? { punten: puntenStraks(o, detail), onderweg: true } : staat === "betaald" ? geboekt(o.number, punten.history, nu) : null;
-  const eigen = detail?.proofs?.filter((p) => p.mine && p.status !== "rejected").at(-1);
-  const korting = detail?.pointsUsed ? parseUsdToCents(detail.discount) : null;
+  const bij = !punten ? null : wacht ? { punten: puntenStraks(o), onderweg: true } : staat === "betaald" ? geboekt(o.number, punten.history, nu) : null;
+  const eigen = o.proofs?.filter((p) => p.mine && p.status !== "rejected").at(-1);
+  const korting = o.pointsUsed ? parseUsdToCents(o.discount) : null;
   const totaalCents = o.currency === "USD" ? parseUsdToCents(o.total) : null;
   // De korting in de koers van deze bestelling. Is die niet vastgelegd, dan alleen dollars. Een oudere winkel zegt er niets over.
   const kortingTekst = (cents: number) => (o.amounts === undefined ? bedragTekst(cents, koers) : o.amounts && totaalCents ? formatSrd(Math.round((cents * o.amounts.srd) / totaalCents)) : dollars(cents));
@@ -63,13 +61,13 @@ export function bestelling(o: OrderListItem, detail: OrderDetail | null, { punte
     datum: o.date ? datum(o.date) : "",
     bron: o.source === "kassa" ? "winkel" : "online",
     staat,
-    producten: detail?.lines.map((l) => product(l, winkel)) ?? [],
+    producten: o.lines?.map((l) => product(l, winkel)) ?? [],
     totaalCents,
     // Zonder veld (een oudere winkel) de koers van nu, met null geen SRD bedrag: dan weten we het bedrag van toen niet.
     srd: o.amounts === undefined ? undefined : (o.amounts?.srd ?? null),
     punten: bij?.punten ?? 0,
     onderweg: bij?.onderweg,
-    gebruikt: detail?.pointsUsed ? `${puntenTekst(detail.pointsUsed)} gebruikt${korting ? `, ${kortingTekst(korting)} korting` : ""}` : undefined,
+    gebruikt: o.pointsUsed ? `${puntenTekst(o.pointsUsed)} gebruikt${korting ? `, ${kortingTekst(korting)} korting` : ""}` : undefined,
     betaalHref: (staat === "open" && betaalHref) || undefined,
     terughaalHref: (staat === "vervallen" && o.restore?.can && terughaalHref) || undefined,
     bewijsHref: staat === "bewijs" && eigen ? `/api/account/bewijs/${eigen.id}` : undefined,

@@ -111,6 +111,8 @@ export interface PointsCoupon {
   code: string;
   amount: number;
   used: boolean;
+  /** Seconden; 0 als hij niet is gebruikt. Vanaf Core 0.12.0. */
+  usedAt?: number;
   expires: number;
   status: "open" | "used" | "expired";
 }
