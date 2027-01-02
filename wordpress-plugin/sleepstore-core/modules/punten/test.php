@@ -237,6 +237,26 @@ T::ok('met bestelnummer', $d['history'][0]['order'] !== '');
 $mid = (int) wc_get_orders(['customer_id' => $m2, 'status' => 'on-hold', 'limit' => 1, 'return' => 'ids'])[0];
 $d = T::site('GET', "/me/orders/$mid", ['customer' => $m2, 'v' => $s['sessionVersion']])->get_data();
 T::same('in de bestelling', [200, 10.0], [$d['pointsUsed'], (float) $d['discount']]);
+T::same('ook in de lijst', [200, 1], (fn($x) => [$x['pointsUsed'], count($x['lines'])])(array_column(T::site('GET', '/me/orders', ['customer' => $m2, 'v' => $s['sessionVersion']])->get_data(), null, 'id')[$mid]));
+
+// De site viel uit tussen aanmaken en bevestigen: na een uur komen de punten terug
+$m3 = T::customer(); $order($m3, [[$pillow, 5]], 20, 'completed');
+wp_set_current_user($admin);
+$hid = (function () use ($m3, $pillow) { $r = new WP_REST_Request('POST', '/wc/v3/orders'); $r->set_body_params(['customer_id' => $m3, 'status' => 'pending', 'payment_method' => 'bacs', 'line_items' => [['product_id' => $pillow->get_id(), 'quantity' => 2]], 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssc_points_use', 'value' => '200']]]); return rest_do_request($r)->get_data()['id']; })();
+$was = $sum($m3); $wpdb->query("UPDATE {$wpdb->prefix}wc_orders SET date_updated_gmt='" . gmdate('Y-m-d H:i:s', time() - 3700) . "' WHERE id=$hid"); wp_cache_flush();
+SSC_Unpaid::sweep(); SSC_Points::flush();
+T::same('niet afgemaakt: punten terug', [40, 240], [$was, $sum($m3)]);
+
+// Verlaten concept van de kassa: WooCommerce wist het na een dag
+$c3 = SSC_Points::redeem($m3, 'verlaten-concept-0001')['code'];
+$draft = (function () use ($c3, $pillow) { $r = new WP_REST_Request('POST', '/wc/v3/orders'); $r->set_body_params(['status' => 'checkout-draft', 'created_via' => 'sleepstore-pos', 'line_items' => [['product_id' => $pillow->get_id(), 'quantity' => 1]], 'coupon_lines' => [['code' => $c3]]]); return rest_do_request($r)->get_data()['id']; })();
+$cv = fn() => array_column(SSC_Points::overview($m3)['coupons'], null, 'code')[$c3];
+T::ok('concept houdt de code vast, met tijd', $cv()['used'] && $cv()['usedAt'] > time() - 60);
+$wpdb->query("UPDATE {$wpdb->prefix}wc_orders SET date_updated_gmt='" . gmdate('Y-m-d H:i:s', time() - 90000) . "' WHERE id=$draft"); wp_cache_flush();
+do_action('woocommerce_cleanup_draft_orders');
+T::same('concept gewist: code weer vrij', [false, false, 0, 'open'], [(bool) wc_get_order($draft), $cv()['used'], $cv()['usedAt'], $cv()['status']]);
+$paid = $order(0, [[$pillow, 1]], 0, 'completed', 0, $c3); $paid->delete(true);
+T::same('betaalde bestelling gewist: code blijft gebruikt', true, $cv()['used']);
 wp_set_current_user($me);
 
 // Vervallen

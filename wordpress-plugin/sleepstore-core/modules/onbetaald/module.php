@@ -6,6 +6,9 @@
  * Twee klanten kunnen dus hetzelfde laatste stuk bestellen en allebei betalen. Betaald blijft betaald: we houden de status niet tegen,
  * maar waarschuwen de winkel meteen (notitie, mail en bovenaan het SleepStore scherm). Terugboeken bij annuleren doet WooCommerce
  * zelf, en alleen als er was afgeboekt.
+ *
+ * De site maakt een bestelling aan als 'pending' en zet hem na controle op 'in de wacht'. Valt daartussen iets uit en komt de klant niet
+ * terug, dan blijft hij half af staan en houdt hij spaarpunten vast. Na een uur annuleren we die, zonder bericht: de klant zag hem nooit.
  */
 
 if (!defined('ABSPATH')) exit;
@@ -13,6 +16,9 @@ require_once __DIR__ . '/../hulp.php';
 
 final class SSC_Unpaid {
     const META = '_ssc_short'; // [[product dat de voorraad beheert, naam, tekort], ...]
+
+    const PLACED = '_ssc_placed';     // is ooit echt geplaatst, dus nooit meer 'niet afgemaakt'
+    const UNFINISHED = 'unfinished';  // in _ssh_cancel_reason
 
     private static array $short = [];
     private static array $locked = [];
@@ -92,7 +98,40 @@ final class SSC_Unpaid {
         return $out;
     }
 
+    /** Geplaatst: in de wacht of betaald. De kassa zet hem bij het afrekenen soms terug op pending; dat is geen afgebroken bestelling. */
+    public static function placed($id, string $from, string $to, $o): void {
+        if (!in_array($to, ['on-hold', 'processing', 'completed'], true) || !$o instanceof WC_Order || !$o->get_meta('_ssh_source')) return;
+        $undone = $o->get_meta('_ssh_cancel_reason') === self::UNFINISHED;
+        if ($o->get_meta(self::PLACED) && !$undone) return;
+        $o->update_meta_data(self::PLACED, '1');
+        if ($undone) $o->delete_meta_data('_ssh_cancel_reason');
+        $o->save_meta_data();
+    }
+
+    /** Annuleert wat de site een uur geleden begon en nooit afmaakte. Geeft het aantal. */
+    public static function sweep(): int {
+        $n = 0;
+        foreach (wc_get_orders(['type' => 'shop_order', 'status' => 'pending', 'meta_key' => '_ssh_source', 'meta_value' => 'sleepstore_next', 'date_modified' => '<' . (time() - HOUR_IN_SECONDS), 'limit' => 50, 'orderby' => 'ID', 'order' => 'ASC', 'return' => 'ids']) as $id) {
+            try {
+                // Zelfde slot als een bewijs uploaden en vasthouden aan de kassa.
+                $n += (int) SSC_Store::lock("proof:$id", function () use ($id) {
+                    $o = SSC_Store::fresh_order($id);
+                    if (!self::mine($o) || !$o->has_status('pending') || $o->get_meta(self::PLACED) || $o->get_date_paid() || SSC_Expire::at_till($o) || (SSC_Store::enabled('betaalbewijs') && SSC_Proof::live($id))) return false;
+                    $o->update_meta_data('_ssh_cancel_reason', self::UNFINISHED);
+                    return (bool) $o->update_status('cancelled', 'Niet afgemaakt op de site. De klant zag geen bevestiging en kreeg geen bericht.');
+                });
+            } catch (SSC_Error $e) { /* druk: over een uur weer */ }
+        }
+        return $n;
+    }
+
     public static function boot(): void {
+        add_action('init', function () {
+            if (!wp_next_scheduled('ssc_unfinished')) wp_schedule_event(time() + 10 * MINUTE_IN_SECONDS, 'hourly', 'ssc_unfinished');
+        });
+        add_action('ssc_unfinished', [self::class, 'sweep']);
+        add_action('woocommerce_order_status_changed', [self::class, 'placed'], 10, 4);
+        foreach (['cancelled_order', 'customer_cancelled_order'] as $mail) add_filter("woocommerce_email_enabled_$mail", fn($on, $o) => $on && !($o instanceof WC_Order && $o->get_meta('_ssh_cancel_reason') === self::UNFINISHED), 10, 2);
         add_filter('woocommerce_payment_complete_reduce_order_stock', [self::class, 'may_reduce'], 20, 2);
         foreach (['woocommerce_payment_complete', 'woocommerce_order_status_completed', 'woocommerce_order_status_processing'] as $h) add_action($h, [self::class, 'unlock'], 11);
         // Een regel wijzigen in een onbetaalde bestelling zou anders alsnog afboeken.
@@ -103,4 +142,5 @@ final class SSC_Unpaid {
     }
 }
 
+register_deactivation_hook(dirname(__DIR__, 2) . '/sleepstore-core.php', fn() => wp_clear_scheduled_hook('ssc_unfinished'));
 SSC_Module::register('onbetaald', 'Voorraad pas afboeken na betaling', [SSC_Unpaid::class, 'boot']);

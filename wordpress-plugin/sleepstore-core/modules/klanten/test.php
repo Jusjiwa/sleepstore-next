@@ -223,6 +223,7 @@ delete_option('ssc_live');
 T::same('nog niet aangezet', [false, [false, 0], true], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);
 T::throws('zonder vinkje niet', 'ssc_field', fn() => $mark->invoke(null, false));
 $mark->invoke(null, true);
+T::same('health noemt versie en onderdelen', [true, true], (fn($h) => [$h['live'], in_array('onbetaald', $h['modules'], true)])(T::site('GET', '/health')->get_data()));
 T::same('echte winkel', [true, [true, 1], false], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);
 $host = 'kopie.example.test';
 T::same('kloon met dezelfde database', [false, [false, 0], true], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);

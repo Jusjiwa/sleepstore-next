@@ -302,6 +302,24 @@ final class SSC_Points {
         return (int) $wpdb->get_var($wpdb->prepare("SELECT meta_value FROM $wpdb->postmeta WHERE post_id=%d AND meta_key='usage_count'", $c->get_id())) < max(1, $c->get_usage_limit());
     }
 
+    /** Wanneer een code is gebruikt, voor het scherm van de klant. */
+    public static function mark_used($c): void {
+        if (!$c->get_meta('_ssc_points')) return;
+        update_post_meta($c->get_id(), '_ssc_used_at', time());
+    }
+
+    /**
+     * Een verlaten concept van de kassa gooit WooCommerce na een dag zelf weg, zonder de code vrij te geven. De klant was hem dan
+     * voorgoed kwijt. Een betaalde bestelling die wordt gewist geeft niets vrij.
+     */
+    public static function free($id, $o): void {
+        if (!$o instanceof WC_Order || $o->is_paid() || $o->has_status('refunded') || !$o->get_data_store()->get_recorded_coupon_usage_counts($id)) return;
+        foreach ($o->get_coupon_codes() as $code) {
+            $c = new WC_Coupon($code);
+            if ($c->get_id() && $c->get_meta('_ssc_points') && $c->get_usage_count() > 0) $c->decrease_usage_count($o->get_user_id() ?: $o->get_billing_email());
+        }
+    }
+
     public static function unclaim(): void {
         global $wpdb;
         foreach (array_keys(self::$slots) as $slot) $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $slot));
@@ -432,7 +450,7 @@ final class SSC_Points {
         }
         $exp = $c->get_date_expires();
         $used = $c->get_usage_count() > 0;
-        return ['code' => strtoupper($r->coupon), 'amount' => (float) $c->get_amount(), 'used' => $used, 'expires' => $exp ? $exp->getTimestamp() : 0, 'status' => $used ? 'used' : ($exp && $exp->getTimestamp() < time() ? 'expired' : 'open')];
+        return ['code' => strtoupper($r->coupon), 'amount' => (float) $c->get_amount(), 'used' => $used, 'usedAt' => $used ? (int) $c->get_meta('_ssc_used_at') : 0, 'expires' => $exp ? $exp->getTimestamp() : 0, 'status' => $used ? 'used' : ($exp && $exp->getTimestamp() < time() ? 'expired' : 'open')];
     }
 
     /** Wisselt 100 punten in. Dezelfde $key geeft altijd dezelfde code terug, dus dubbel klikken of opnieuw proberen kan geen kwaad. */
@@ -558,6 +576,8 @@ final class SSC_Points {
         }, 10, 3);
         add_filter('woocommerce_get_shop_coupon_data', [self::class, 'virtual_coupon'], 10, 2);
         add_filter('woocommerce_coupon_is_valid', [self::class, 'shop_only'], 10, 3);
+        add_action('woocommerce_increase_coupon_usage_count', [self::class, 'mark_used']);
+        add_action('woocommerce_before_delete_order', [self::class, 'free'], 10, 2);
         add_action('shutdown', [self::class, 'unclaim'], 6);
         add_filter('woocommerce_rest_shop_coupon_object_query', [self::class, 'hide_codes'], 10, 2);
         // Wat de kassa over een bestelling ziet, zie modules/kassa.
