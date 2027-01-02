@@ -16,7 +16,7 @@ async function Betalen({ params, searchParams }: Pick<PageProps<"/betalen/[id]">
 
 export default function Betaalpagina({ params, searchParams }: PageProps<"/betalen/[id]">) {
   return (
-    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-[60dvh] pt-6 text-muted md:pt-10">Even geduld</p>}>
+    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-dvh pt-6 text-muted md:pt-10">Even geduld</p>}>
       <Betalen params={params} searchParams={searchParams} />
     </Suspense>
   );

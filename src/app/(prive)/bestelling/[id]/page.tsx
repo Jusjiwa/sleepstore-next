@@ -21,7 +21,7 @@ async function Bestelling({ params, searchParams }: Pick<PageProps<"/bestelling/
 
 export default function Bestelpagina({ params, searchParams }: PageProps<"/bestelling/[id]">) {
   return (
-    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-[70dvh] pt-6 text-muted md:pt-10">Even geduld</p>}>
+    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-dvh pt-6 text-muted md:pt-10">Even geduld</p>}>
       <Bestelling params={params} searchParams={searchParams} />
     </Suspense>
   );

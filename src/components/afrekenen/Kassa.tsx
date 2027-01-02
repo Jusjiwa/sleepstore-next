@@ -63,9 +63,9 @@ function bewaardeInvoer(): Partial<Invoer> | null {
   }
 }
 
-const Lijf = ({ children }: { children: React.ReactNode }) => <div className="inhoud min-h-[70dvh] pt-6 md:pt-10">{children}</div>;
+const Lijf = ({ laden = false, children }: { /** Een heel scherm hoog: dan verspringt de footer niet als het formulier komt. */ laden?: boolean; children: React.ReactNode }) => <div className={`inhoud pt-6 md:pt-10 ${laden ? "min-h-dvh" : "min-h-[70dvh]"}`}>{children}</div>;
 export const KassaLaden = () => (
-  <Lijf>
+  <Lijf laden>
     <Heading as="h1" className="letter-sectie">
       Afrekenen
     </Heading>
