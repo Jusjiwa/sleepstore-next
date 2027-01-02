@@ -212,3 +212,46 @@ delete_option('ssc_points_shop');
 $html = ''; $spy = function ($x, $a) use (&$html) { $html = $a['message']; return true; }; add_filter('pre_wp_mail', $spy, 1, 2);
 SleepStore_Core::mail('a@example.test', 'x', "Hallo <b>Jan</b>\n\nhttps://voorbeeld.test/pad?a=1&b=2\n\nGroet"); remove_filter('pre_wp_mail', $spy, 1);
 T::ok('link in de mail', (bool) preg_match('~<a href="https://voorbeeld\.test/pad\?a=1&(amp|#038);b=2"[^>]*>~', $html) && str_contains($html, '&lt;b&gt;Jan'));
+
+// Een kloon van de winkel: zelfde database en wp-config, ander adres. Dan gaat er niets naar klanten.
+$place = new ReflectionMethod('SleepStore_Core', 'place'); $mark = new ReflectionMethod('SleepStore_Core', 'mark_live');
+$host = 'winkel.example.test'; $at = function () use (&$host) { return "https://$host"; }; add_filter('home_url', $at);
+$sent = []; $spy = function ($x, $a) use (&$sent) { $sent[] = $a['to']; return true; }; add_filter('pre_wp_mail', $spy, 1, 2);
+$mail = function (string $to) use (&$sent) { $n = count($sent); return [SleepStore_Core::mail($to, 'x', 'y'), count($sent) - $n]; };
+$notice = fn() => (bool) array_filter(SSC_Admin::attention(), fn($r) => str_contains($r[0], 'testkopie'));
+delete_option('ssc_live');
+T::same('nog niet aangezet', [false, [false, 0], true], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);
+T::throws('zonder vinkje niet', 'ssc_field', fn() => $mark->invoke(null, false));
+$mark->invoke(null, true);
+T::same('echte winkel', [true, [true, 1], false], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);
+$host = 'kopie.example.test';
+T::same('kloon met dezelfde database', [false, [false, 0], true], [SleepStore_Core::is_live(), $mail('klant@example.test'), $notice()]);
+define('SLEEPSTORE_TEST_MAIL', 'Proef@example.test, tweede@example.test');
+T::same('proefadres mag', [true, 1], $mail('proef@example.test'));
+T::same('proefadres samen met een klant niet', [false, 0], $mail('proef@example.test,klant@example.test'));
+remove_filter('home_url', $at); remove_filter('pre_wp_mail', $spy, 1); delete_option('ssc_live');
+
+// Mijn account: de lijst heeft genoeg voor een betaalknop, bedragen en terughalen
+$k = T::customer(); $wp = get_userdata($k);
+wp_set_current_user(get_users(['role' => 'administrator', 'number' => 1])[0]->ID);
+$place_order = function (array $meta, string $mail) use ($k) {
+    $r = new WP_REST_Request('POST', '/wc/v3/orders');
+    $r->set_body_params(['status' => 'pending', 'customer_id' => $k, 'payment_method' => 'bacs', 'billing' => ['email' => $mail], 'line_items' => [['product_id' => T::product('50')->get_id(), 'quantity' => 2]], 'shipping_lines' => [['method_id' => 'flat_rate', 'method_title' => 'Bezorgen', 'total' => '10']],
+        'meta_data' => array_map(fn($a, $b) => ['key' => $a, 'value' => $b], array_keys($meta), $meta)]);
+    return rest_do_request($r)->get_data()['id'];
+};
+$base = ['_ssh_source' => 'sleepstore_next', '_ssh_rate_srd' => '39', '_ssh_rate_eur' => '0.89'];
+$id = $place_order($base + ['_ssc_offers' => 'yes'], 'iemand@anders.test');
+T::same('aanbiedingen op een ander adres: niet bij het account', 0, (int) SSC_Store::customer($k)->mail_ok);
+$place_order($base + ['_ssc_offers' => 'ja'], $wp->user_email);
+T::same('andere waarde telt niet', 0, (int) SSC_Store::customer($k)->mail_ok);
+$place_order($base + ['_ssc_offers' => 'yes'], strtoupper($wp->user_email));
+T::ok('aanbiedingen aangevinkt', SSC_Store::customer($k)->mail_ok > 0);
+$place_order($base, $wp->user_email);
+T::ok('niet aangevinkt trekt niets in', SSC_Store::customer($k)->mail_ok > 0);
+wp_set_current_user(0);
+$row = fn() => array_column(T::site('GET', '/me/orders', ['customer' => $k, 'v' => SleepStore_Core::session_of($k)['sessionVersion']])->get_data(), null, 'id')[$id];
+$o = wc_get_order($id);
+T::same('bedragen en sleutel in de lijst', [$o->get_order_key(), 10.0, 0.0, SSC_Rates::order_amounts($o), 4290, null], [$row()['orderKey'], (float) $row()['shippingTotal'], (float) $row()['discount'], $row()['amounts'], $row()['amounts']['srd'] ?? 0, $row()['restore']]);
+$o->update_meta_data('_ssh_cancel_reason', 'expired'); $o->update_meta_data('_ssc_closed_at', (string) time()); $o->set_status('cancelled'); $o->save();
+T::same('vervallen: terug te halen', true, $row()['restore']['can'] ?? null);

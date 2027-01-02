@@ -30,7 +30,7 @@ final class SSC_Meta {
         if (wp_get_environment_type() === 'local' && ($m = apply_filters('ssc_meta_mode', ''))) return $m;
         if (!ctype_digit(self::conf('SLEEPSTORE_META_DATASET_ID')) || self::conf('SLEEPSTORE_META_TOKEN') === '') return 'off';
         if (self::conf('SLEEPSTORE_META_TEST_CODE') !== '') return 'test';
-        return wp_get_environment_type() === 'production' ? 'live' : 'off';
+        return SleepStore_Core::is_live() ? 'live' : 'off';
     }
 
     /** Besteld op de site, ook als de klant daarna aan de kassa betaalt. Een gewone verkoop in de winkel niet. */
