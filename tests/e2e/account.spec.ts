@@ -230,8 +230,8 @@ test("nieuwe klant en extra controle, op de echte pagina met het toetsenbord", a
   await expect(code).toHaveValue("123456");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vul je nummer in");
-  // Na een stap staat de focus op de kop, het veld is één tab verder.
-  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Vul je nummer in");
+  // Na een stap gaat de focus naar de kop (net na het tekenen, dus even wachten), het veld is één tab verder.
+  await expect.poll(() => page.evaluate(() => document.activeElement?.textContent)).toBe("Vul je nummer in");
   await page.getByLabel("WhatsApp nummer", { exact: true }).fill("8123456");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hoe heet je?");

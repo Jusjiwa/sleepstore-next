@@ -19,7 +19,7 @@ test("recensies: twaalf, daarna meer, focus op de eerste nieuwe kaart", async ({
   await page.getByRole("button", { name: "Toon meer" }).press("Enter");
   await expect(kaarten).toHaveCount(17);
   await expect(page.getByRole("button", { name: "Toon meer" })).toHaveCount(0);
-  expect(await page.evaluate(() => document.activeElement?.textContent)).toContain("Jane Alladin");
+  await expect.poll(() => page.evaluate(() => document.activeElement?.textContent)).toContain("Jane Alladin");
 });
 
 test("recensies: geen cijfers of sterren in gestructureerde data", async ({ request }) => {
