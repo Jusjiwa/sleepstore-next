@@ -64,8 +64,8 @@ bestelling van de site is: bij elke andere doet Core niets.
 
 Antwoordt Core niet (time-out of 5xx), probeer het één keer opnieuw en ga dan door. Een storing in Core mag een betaling aan de kassa nooit tegenhouden.
 
-**Weer openen.** De bestelling gaat naar `on-hold`, zonder mail aan de klant, met een notitie met de naam van de medewerker. Dat dit mag, is een
-voorstel; Justin heeft het nog niet gezien.
+**Weer openen.** De bestelling gaat naar `on-hold`, zonder mail aan de klant, met een notitie met de naam van de medewerker. Besloten door de
+eigenaar op 2 januari 2027: een medewerker mag dit.
 
 **Na de betaling.** Vindt de kassa bij het afronden toch een geannuleerde bestelling met `sleepstore.expired` op `true`, roep dan hold aan met
 `reopen: true` en rond daarna af. Bij elke andere code: laten nakijken, zoals nu.

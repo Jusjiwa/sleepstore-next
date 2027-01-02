@@ -233,7 +233,7 @@ Wat de kassa moet aanpassen:
    `search`. Alleen `wc/v3/coupons?code=` met de hele code vindt er een. De kassa hoeft hier niets voor te doen.
 3. **Code gebruiken** zoals elke coupon: in `coupon_lines`, bij het maken van het concept. Zie "Dezelfde code op twee bonnen" hieronder.
 4. **Klant aan de bon** met `customer_id`. Punten komen daarna vanzelf, ook bij terugbetalen. De kassa rekent nooit zelf punten uit.
-   Zonder klant aan de bon koppelt Core hem als naam en bevestigd nummer kloppen.
+   Zonder klant aan de bon koppelt Core hem als naam en bevestigd nummer kloppen. Ook die aankoop geeft punten (uit te zetten op de tab Spaarpunten).
 5. Core herkent een kassabestelling aan `created_via: "sleepstore-pos"` of de meta `_sspos_transaction_id`. Die twee niet wijzigen.
 
 Een onbetaalde sitebestelling haalt geen voorraad van de kassa weg; de kassa zelf boekt af zoals nu.
