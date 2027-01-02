@@ -1,6 +1,7 @@
 // De drie zones: (winkel) mag meten, (prive) en (kaal) nooit. In de gewone demobouw laadt er nergens iets. Met METEN=1
 // (npm run test:meten, een bouw buiten de demo met nepnummers) laden de scripts in de winkel wel, en is dit het echte bewijs.
 import { expect, test, type Page } from "@playwright/test";
+import { bestelknop } from "./betaalreis";
 
 const METEN = process.env.METEN === "1";
 const MEETDIENST = /(^|\.)(facebook\.(com|net)|google-analytics\.com|googletagmanager\.com|analytics\.google\.com|doubleclick\.net|hotjar\.(com|io))$/;
@@ -91,8 +92,7 @@ test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   await page.getByLabel("Achternaam").fill("Klant");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
   await page.getByLabel("E-mailadres").fill("test@example.com");
-  // Buiten de demo staat de knop uit zonder gekoppelde winkel; het formulier zelf doet dan nog hetzelfde.
-  await page.locator("main form").evaluate((f: HTMLFormElement) => f.requestSubmit());
+  await bestelknop(page).click();
   await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim");
   expect(await nogMerk(page)).toBe(false);
   await niets(page, verzoeken);
@@ -168,7 +168,7 @@ test("OrderSubmitted gaat nog weg voordat het betaalscherm laadt, nooit een Purc
   await page.getByLabel("Achternaam").fill("Klant");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
   await page.getByLabel("E-mailadres").fill("test@example.com");
-  await page.locator("main form").evaluate((f: HTMLFormElement) => f.requestSubmit());
+  await bestelknop(page).click();
   await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim", { timeout: 15_000 });
   expect(gemeld.map((u) => u.searchParams.get("ev"))).toEqual(["PageView", "InitiateCheckout", "OrderSubmitted"]);
   expect(JSON.parse(gemeld[2].searchParams.get("cd")!)).toEqual({ currency: "USD", value: 58, order_id: "1" });

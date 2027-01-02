@@ -4,17 +4,15 @@
 // Gebruik: npm run test:meten, met E2E_PORT=... voor een eigen poort. Er gaat niets naar Meta, Google of Hotjar: de test houdt die
 // verzoeken tegen. Daarna staat er een bouw zonder demo in .next; bouw opnieuw voor je verder kijkt.
 import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { QA_GEHEIM, startQaWinkel } from "../tests/hulp/qa-winkel.ts";
 
-// Zonder koers van de winkel is afrekenen dicht en staan de prijzen in de ingebouwde koers: dus een nepwinkel die er een geeft. Met opzet
-// niet de ingebouwde 39: zo valt elke prijs op die de koers van de winkel niet volgt.
-const winkel = createServer((req, res) => {
-  const koers = req.url === "/wp-json/sleepstore/v1/rates";
-  res.writeHead(koers ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify(koers ? { srd: 41, eur: 0.9 } : {}));
-}).listen(0, "127.0.0.1");
-await once(winkel, "listening");
+// Zonder winkel is afrekenen dicht, en dan is er geen formulier om te meten: dus de nagebootste winkel van de QA tests. De koers is met
+// opzet niet de ingebouwde 39: zo valt elke prijs op die de koers van de winkel niet volgt. Voorraad geeft hij niet: dan mag er op de
+// productpagina niets veranderen. Bestellen gebeurt niet echt, de tests vangen /api/checkout zelf op.
+const WINKEL = Number(process.env.QA_WINKELPOORT) || 3296;
+const STUUR = Number(process.env.QA_STUURPOORT) || 3295;
+const winkel = await startQaWinkel(WINKEL, STUUR);
+await fetch(`http://127.0.0.1:${STUUR}/zet`, { method: "POST", body: JSON.stringify({ koers: { srd: 41, eur: 0.9 }, uit: ["GET /stock"] }) });
 
 const env = {
   ...process.env,
@@ -24,7 +22,12 @@ const env = {
   DEMO_MODE: "false",
   VERCEL_ENV: "",
   IMAGES_UNOPTIMIZED: "1",
-  WOOCOMMERCE_URL: `http://127.0.0.1:${(winkel.address() as AddressInfo).port}`,
+  NODE_EXTRA_CA_CERTS: winkel.cert,
+  WOOCOMMERCE_URL: `https://localhost:${WINKEL}`,
+  WOOCOMMERCE_CONSUMER_KEY: "ck_test",
+  WOOCOMMERCE_CONSUMER_SECRET: "cs_test",
+  SLEEPSTORE_CORE_SECRET: QA_GEHEIM,
+  LIVE_CHECKOUT_ENABLED: "true",
   NEXT_PUBLIC_META_PIXEL_ID: "100000000000000",
   NEXT_PUBLIC_GA_ID: "G-TEST00000",
   NEXT_PUBLIC_HOTJAR_ID: "1000000",
@@ -32,4 +35,4 @@ const env = {
 const draai = (...args: string[]) => new Promise<number>((klaar) => spawn("npx", args, { stdio: "inherit", env }).on("exit", (code) => klaar(code ?? 1)));
 
 process.exitCode = (await draai("next", "build")) || (await draai("playwright", "test", "zones", "koers"));
-winkel.close();
+winkel.stop();
