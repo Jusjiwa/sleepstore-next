@@ -36,6 +36,11 @@ die niet in `SLEEPSTORE_WA_ONLY` staan. Betaalbewijs via WhatsApp en de factuur 
 weer openen aan de kassa en een geweigerde winkelcode. Hij maakt eigen proefgegevens en ruimt precies die weer op. Zet hem buiten de openbare
 map en start vanuit `public_html`: `wp --user=<beheerder> eval-file ../private_html/nakijken.php`.
 
+## Kussenprijzen
+
+`prijzen.php` zet de kussenprijzen van 2 januari 2027 op de kopie: `wp eval-file ../private_html/prijzen.php`. Nog een keer draaien kan geen kwaad. De echte
+winkel doet de eigenaar zelf; daar stopt het script.
+
 ## Op commando herinneren, vervallen en opruimen
 
 Voor één proefbestelling van de nieuwe site, vanuit `public_html`:
