@@ -67,12 +67,16 @@ export function Vergelijkkaart({ product, pluspunten, eigenschappen, eerst }: { 
 
 export function VergelijkRaster({ kaarten, label }: { kaarten: React.ComponentProps<typeof Vergelijkkaart>[]; label: string }) {
   return (
-    <ul aria-label={label} className="grid gap-10 md:grid-cols-2 md:gap-x-6 md:gap-y-20 kop:grid-cols-3">
-      {kaarten.map((k, i) => (
-        <li key={k.product.slug}>
-          <Vergelijkkaart {...k} eerst={i === 0} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* Zonder tussenkop slaat de pagina een niveau over: van de paginatitel naar de naam op een kaart. */}
+      <Heading className="sr-only">Producten</Heading>
+      <ul aria-label={label} className="grid gap-10 md:grid-cols-2 md:gap-x-6 md:gap-y-20 kop:grid-cols-3">
+        {kaarten.map((k, i) => (
+          <li key={k.product.slug}>
+            <Vergelijkkaart {...k} eerst={i === 0} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

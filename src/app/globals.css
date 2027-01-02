@@ -42,7 +42,7 @@
   --color-selected: #4a86c5; /* blauw: gekozen optie */
   --color-selected-tint: #ebf4fd;
   --color-facebook: #0866ff; /* alleen het merkteken bij een bron */
-  --color-whatsapp: #128c7e; /* alleen knoppen die iets via WhatsApp doen */
+  --color-whatsapp: #108376; /* iets donkerder dan #128c7e uit Paper: witte tekst moet 4,5 contrast halen; alleen knoppen die iets via WhatsApp doen */
 
   /* Meldingen */
   --color-ok: #1e7a3c; /* gelukt, betaald */

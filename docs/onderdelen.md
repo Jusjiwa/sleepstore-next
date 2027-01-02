@@ -22,7 +22,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 - Elke `h1` tot `h3` via `Heading`. In een flex rij hoort daar `min-w-0 flex-1` bij.
 - Breekpunten: `md` 768, `kop` 1100 (desktop kop en kolommen), `vol` 1400 (volle breedte).
 - Bedragen gaan als hele dollarcenten naar binnen. `src/lib/money.ts` maakt er `SRD 3.471 ($89)` van.
-- Vaste adressen uit `src/lib/view/links.ts`. Een adres dat nog niet bestaat staat daar in `NOG_TE_BOUWEN`.
+- Vaste adressen uit `src/lib/view/links.ts`.
 
 ## Basis (`src/components/ui`, `src/components/Heading.tsx`)
 
