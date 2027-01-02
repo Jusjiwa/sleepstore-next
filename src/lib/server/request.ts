@@ -4,20 +4,22 @@ import type { z } from "zod";
 import { CoreError } from "./core-error";
 import { rateLimit } from "./rate-limit";
 
+/** Kop voor eigen fetch verzoeken. Een andere site kan hem niet meesturen: dat vraagt toestemming (CORS) en die geven we nooit. */
+export const EIGEN_KOP = "x-sleepstore";
+
 /**
- * Alleen verzoeken vanaf onze eigen origin (Origin host = Host). Het betaalscherm heeft Referrer-Policy no-referrer: een browser mag
- * dan "Origin: null" sturen. Alleen dan telt Sec-Fetch-Site, een kop die een pagina zelf niet kan zetten.
+ * Alleen verzoeken vanaf onze eigen site. Een echte Origin beslist altijd zelf. Een pagina met Referrer-Policy no-referrer kan bij
+ * een formulier "Origin: null" sturen; dan telt Sec-Fetch-Site, en op een iPhone van voor iOS 16.4, die die kop niet kent, de Referer
+ * of onze eigen kop. Een andere site kan geen van die drie namaken. Ontbreekt alles, dan weigeren we.
  */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   const host = req.headers.get("host") ?? req.headers.get("x-forwarded-host");
-  if (!origin || origin === "null") return req.headers.get("sec-fetch-site") === "same-origin";
-  if (!host) return false;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
+  const own = (url: string) => !!host && URL.canParse(url) && new URL(url).host === host;
+  if (origin && origin !== "null") return own(origin);
+  const site = req.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  return own(req.headers.get("referer") ?? "") || req.headers.get(EIGEN_KOP) === "1";
 }
 
 export const clientIp = (req: Request) =>

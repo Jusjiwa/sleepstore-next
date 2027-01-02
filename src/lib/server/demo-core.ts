@@ -28,7 +28,6 @@ function demoState(b: { key?: unknown; code?: unknown }): DemoPayment {
 }
 
 const PILLOW = "Hotel Verenkussen, 2 kussens";
-// productId en variationId staan nog niet in het antwoord van Core, zie docs/server-api.md.
 const LINES = [
   { name: "Jersey Hoeslaken Wit, 160/180 × 200 cm", qty: 1, total: "25.00", productId: 7431, variationId: 7434 },
   { name: PILLOW, qty: 1, total: "96.00", productId: 23160, variationId: 23193 },
@@ -70,21 +69,53 @@ function view(state: DemoPayment, payer: boolean) {
     soldOut: state === "uitverkocht" || state === "vervallenuitverkocht" ? [PILLOW] : [],
     restore: state === "vervallen" ? { can: true, until: ymd(t + 6 * DAY) } : state === "vervallenuitverkocht" ? { can: false, until: ymd(t + 6 * DAY) } : null,
     restoring: state === "teruggehaald",
+    points: null,
+    account: true,
+    currency: null,
   };
+}
+
+/** Voorbeeldfactuur: een pdf met één zin, zodat de knop in de demo iets doet. Duidelijk geen echte factuur. */
+function examplePdf(number: string): string {
+  const text = `BT /F1 20 Tf 60 760 Td (Voorbeeldfactuur ${number}) Tj 0 -32 Td /F1 12 Tf (Dit is de demo van SleepStore. Dit is geen echte factuur.) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const at = objects.map((o, i) => {
+    const start = pdf.length;
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return `${String(start).padStart(10, "0")} 00000 n \n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1").toString("base64");
 }
 
 // Mijn account. Elke code van 6 cijfers is goed, behalve 000000. Een nummer of adres met "nieuw" erin heeft nog geen account,
 // met "bewijs" vraagt om extra bewijs.
+const omgerekend = (total: string) => {
+  const { srd, eur } = allCurrencies(Number(total) * 100, RATES);
+  return { srd, eur };
+};
 const points = () => ({ total: 420, available: 320, pending: 100, nextAt: now() + 9 * DAY, expiresAt: now() + 300 * DAY, cost: 100, value: 5, usable: 400 });
 const coupon = (code: string, status: string) => ({ code, amount: 5, used: status === "used", expires: now() + (status === "expired" ? -30 : 250) * DAY, status });
+const DEMO_KEYS: Record<string, string> = { "on-hold": demoKey("open"), cancelled: demoKey("vervallen") };
 const order = (id: number, status: string, days: number, total: string, extra: object = {}) => ({
+  orderKey: DEMO_KEYS[status] ?? demoKey("betaald"), shippingTotal: "0", discount: "0", restore: null, amounts: omgerekend(total),
   id, number: `DEMO ${id}`, status, date: iso(now() - days * DAY), total, currency: "USD", paid: status === "completed" || status === "processing", source: "sleepstore_next", items: 2,
   hasInvoice: status === "completed", ...extra,
 });
 const orders = () => [
   order(5, "on-hold", 0, "121.00"),
-  order(4, "processing", 3, "116.00"),
-  order(3, "completed", 40, "96.00", { source: "kassa", items: 1 }),
+  order(4, "processing", 3, "116.00", { discount: "5" }),
+  order(6, "cancelled", 8, "121.00", { restore: { can: true, until: ymd(now() + 6 * DAY) } }),
+  // De winkel en de oude site leggen geen koers vast.
+  order(3, "completed", 40, "96.00", { source: "kassa", items: 1, amounts: null }),
   order(2, "completed", 90, "121.00"),
   order(1, "cancelled", 120, "25.00", { items: 1 }),
 ];
@@ -103,7 +134,13 @@ export function demoCore(method: string, path: string, { body }: Call = {}): unk
     if (!o) throw new CoreError("ssc_not_found", "Deze bestelling bestaat niet.", 404);
     const used = o.total === "116.00" ? 100 : 0;
     const lines = o.items === 1 ? LINES.filter((l) => l.total === o.total) : LINES.map((l, i) => (used && i ? { ...l, total: "91.00" } : l));
-    return { ...o, orderKey: demoKey("open"), shippingTotal: "0", fulfilment: "pickup", lines, discount: used ? "5" : "0", pointsUsed: used, proofs: [] };
+    return { ...o, fulfilment: "pickup", lines, pointsUsed: used, proofs: [] };
+  }
+  const invoice = /^\/me\/orders\/(\d+)\/invoice$/.exec(path);
+  if (method === "GET" && invoice) {
+    const o = orders().find((x) => x.id === Number(invoice[1]) && x.hasInvoice);
+    if (!o) throw new CoreError("ssc_no_pdf", "Er is nog geen factuur.", 404);
+    return { filename: `voorbeeldfactuur-${o.id}.pdf`, pdf: examplePdf(o.number) };
   }
   switch (`${method} ${path}`) {
     case "GET /rates":

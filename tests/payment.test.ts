@@ -6,10 +6,13 @@ import { DEMO_PAYMENTS, PROOF_MAX_BYTES, dayLabel, receivedLabel } from "@/lib/p
 import { resetEnv } from "@/lib/server/env";
 
 const jar = vi.hoisted(() => new Map<string, string>());
+/** Elke test heeft een eigen bezoeker: foute links tellen per adres door. */
+const visitor = vi.hoisted(() => ({ n: 0 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {}, revalidateTag: vi.fn() }));
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), connection: async () => {} }));
 vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": `10.0.0.${visitor.n}` }),
   cookies: async () => ({ get: (k: string) => (jar.has(k) ? { value: jar.get(k) } : undefined), set: (k: string, v: string) => void jar.set(k, v), delete: (k: string) => void jar.delete(k) }),
 }));
 
@@ -24,6 +27,7 @@ const signIn = async () => (await import("@/lib/server/session")).writeSession({
 const sent = (i = 0) => ({ url: String(fetchMock.mock.calls[i][0]), body: JSON.parse(String(fetchMock.mock.calls[i][1]?.body || "null")) });
 
 beforeEach(() => {
+  visitor.n++;
   vi.stubGlobal("fetch", fetchMock);
   use(LIVE);
 });
@@ -101,6 +105,31 @@ describe("betaalscherm van de klant", () => {
   it("?demo= doet niets op de echte site", async () => {
     const r = await page(GONE, 404, { demo: "betaald" });
     expect(r).toEqual({ status: "not_found" });
+  });
+  it("neemt punten, account en gekozen munt over, en blijft werken met een oudere Core of een rare waarde", async () => {
+    const ok = async (raw: object, query?: Record<string, string>) => { const r = await page({ ...view, ...raw }, 200, query); if (r.status !== "ok") throw new Error(r.status); return r; };
+    const nieuw = await ok({ points: { used: 300, discount: "15.00" }, account: true, currency: "SRD" });
+    expect(nieuw.currency).toBe("SRD");
+    expect(nieuw.view).toMatchObject({ points: 324, spent: { used: 300, discountCents: 1500 }, account: true, chosenCurrency: "SRD" });
+    expect((await ok({ currency: "SRD" }, { key: KEY, munt: "EUR" })).currency).toBe("EUR");
+    const oud = await ok({});
+    expect(oud.view).toMatchObject({ spent: null, chosenCurrency: null });
+    expect(oud.view).not.toHaveProperty("account");
+    expect((await ok({ points: "veel", account: "ja", currency: "GBP" })).view).toMatchObject({ spent: null, chosenCurrency: null });
+  });
+  it("remt foute links af per adres, en laat een goede link bij een vaak geraden bestelling gewoon door", async () => {
+    for (let i = 0; i < 10; i++) expect(await page(GONE, 404)).toEqual({ status: "not_found" });
+    fetchMock.mockClear();
+    const { getPaymentPage } = await import("@/lib/server/payment");
+    expect(await getPaymentPage("4711", { key: KEY })).toEqual({ status: "unavailable" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (let n = 0; n < 20; n++) { visitor.n++; await page(GONE, 404); }
+    visitor.n++;
+    expect((await page(view)).status).toBe("ok");
+    await page(GONE, 404);
+    fetchMock.mockClear();
+    expect(await getPaymentPage("4711", { key: KEY })).toEqual({ status: "unavailable" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
   it("toont datums in Surinaamse tijd", () => {
     expect(receivedLabel("2027-01-04T14:05:00+00:00")).toBe("4 januari, 11:05");
@@ -298,7 +327,7 @@ describe("Mijn account", () => {
     expect(Object.fromEntries(r.headers)).toMatchObject({ "content-type": "image/jpeg", "x-content-type-options": "nosniff", "cache-control": "private, no-store" });
     expect(new Uint8Array(await r.arrayBuffer())).toEqual(JPG);
     answer(200, { mime: "application/pdf", file: "" });
-    expect((await GET(new Request("https://sleepstore.test"), id("7"))).headers.get("content-disposition")).toBe('inline; filename="betaalbewijs.pdf"');
+    expect((await GET(new Request("https://sleepstore.test"), id("7"))).headers.get("content-disposition")).toBe('attachment; filename="betaalbewijs.pdf"');
     answer(200, { mime: "text/html", file: "" });
     expect((await GET(new Request("https://sleepstore.test"), id("7"))).status).toBe(404);
   });
@@ -351,6 +380,12 @@ describe("demo", () => {
     const orders = await account.getOrders();
     expect(orders.map(account.payHref).filter(Boolean)).toEqual(["/api/account/betalen/5"]);
     expect(await account.getOrder(4)).toMatchObject({ pointsUsed: 100 });
+    expect(orders.find((o) => o.restore?.can)).toMatchObject({ id: 6, amounts: { srd: 4719, eur: 111 } });
+    expect(orders.map(account.payPageHref)[0]).toBe(`/bestelling/5?key=${demoKey("open")}`);
+    const pdf = Buffer.from((await account.getInvoice(2))!.pdf, "base64").toString("latin1");
+    expect(pdf).toMatch(/^%PDF-1\.4[\s\S]*geen echte factuur[\s\S]*%%EOF\n$/);
+    expect(pdf.slice(Number(/startxref\n(\d+)/.exec(pdf)![1]))).toMatch(/^xref/);
+    expect(await account.getInvoice(5)).toBeNull();
     expect(await account.getMyPoints()).toMatchObject({ usable: 400 });
     expect(await account.redeemMyPoints("a".repeat(20))).toMatchObject({ status: "open" });
     expect(await account.updateMe({ firstName: "Nieuw" })).toMatchObject({ firstName: "Nieuw" });

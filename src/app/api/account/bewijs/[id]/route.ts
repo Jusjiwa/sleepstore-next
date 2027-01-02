@@ -8,9 +8,9 @@ export async function GET(_: Request, { params }: RouteContext<"/api/account/bew
   return new Response(new Uint8Array(file.data), {
     headers: {
       "Content-Type": file.mime,
-      "Content-Disposition": `inline; filename="betaalbewijs.${file.mime === "application/pdf" ? "pdf" : "jpg"}"`,
-      // Niet bij een pdf: die opent in Chrome dan niet.
-      ...(file.mime === "application/pdf" ? {} : { "Content-Security-Policy": "default-src 'none'; sandbox" }),
+      // Een pdf kan scripts bevatten en opent in Chrome niet in een sandbox: die downloadt de klant dus.
+      "Content-Disposition": file.mime === "application/pdf" ? 'attachment; filename="betaalbewijs.pdf"' : 'inline; filename="betaalbewijs.jpg"',
+      "Content-Security-Policy": "default-src 'none'; sandbox",
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     },

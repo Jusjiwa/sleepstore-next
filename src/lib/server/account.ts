@@ -34,6 +34,16 @@ export interface OrderListItem {
   items: number;
   /** false: toon de knop Factuur niet. */
   hasInvoice: boolean;
+  // Hieronder: nieuw in versie 2 van het contract. Een oudere Core stuurt ze alleen bij één bestelling of helemaal niet.
+  /** Voor het betaalscherm, zie payPageHref. */
+  orderKey?: string;
+  shippingTotal?: string;
+  /** Korting in dollars, zoals "10". */
+  discount?: string;
+  /** Bedragen tegen de koers van de bestelling. null: geen koers vastgelegd (winkel en oude site), reken dan niets om. */
+  amounts?: { srd: number; eur: number } | null;
+  /** Vervallen bestelling die terug te halen is, tot en met `until` (2027-01-16). null: niet van toepassing. */
+  restore?: { can: boolean; until: string } | null;
 }
 export interface OrderDetail extends OrderListItem {
   orderKey: string;
@@ -52,6 +62,13 @@ export const sourceLabel = (o: Pick<OrderListItem, "source">) => (o.source === "
 /** Adres voor "Nu betalen", of null als er niets te betalen is op de site. Gebruik een gewone <a>, geen <Link>. */
 export const payHref = (o: Pick<OrderListItem, "id" | "status" | "source">) =>
   o.source === SITE.orderSource && (o.status === "pending" || o.status === "on-hold") ? `/api/account/betalen/${o.id}` : null;
+
+/**
+ * Adres van het betaalscherm als de ordersleutel in de lijst zit, voor een vervallen bestelling die terug te halen is (restore.can).
+ * Null zonder sleutel. Zet het adres nooit in een logboek: de sleutel geeft toegang.
+ */
+export const payPageHref = (o: Pick<OrderListItem, "id" | "source" | "orderKey">) =>
+  o.source === SITE.orderSource && o.orderKey ? `/bestelling/${o.id}?key=${encodeURIComponent(o.orderKey)}` : null;
 
 export const STATUS_TEXT: Record<string, string> = {
   pending: "Wacht op je betaling",
@@ -101,6 +118,7 @@ export async function getMyPoints(): Promise<PointsOverview | null> {
   if (!s) return null;
   try {
     const p = await getPoints(s);
+    // Onder nul kan: een bestelling is geannuleerd nadat de punten waren uitgegeven. available en usable zijn dan al 0 (Core).
     return { ...p, total: Math.max(0, p.total) };
   } catch (e) {
     if (e instanceof CoreError) return null;

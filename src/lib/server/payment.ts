@@ -7,6 +7,7 @@ import { centsToDecimalString, formatEur, formatSrd, formatUsd, parseUsdToCents 
 import {
   DEMO_PAYMENTS,
   PROOF_MAX_BYTES,
+  PROOF_TOO_LARGE,
   isCurrency,
   type CustomerPaymentView,
   type DemoPayment,
@@ -20,6 +21,7 @@ import {
 import { core, CoreError, type CoreSession } from "./core";
 import { demoCode, demoKey } from "./demo-core";
 import { coreConfigured, getEnv } from "./env";
+import { metLinkrem } from "./linkrem";
 import { readSession } from "./session";
 
 const UPLOAD_TIMEOUT_MS = 25_000;
@@ -67,6 +69,10 @@ const customerSchema = z.object({
   soldOut: z.array(z.string()),
   restore: z.object({ can: z.boolean(), until: z.iso.date() }).nullable(),
   restoring: z.boolean(),
+  // Nieuw in versie 2 van het contract. Een oudere Core stuurt ze niet, en een rare waarde mag het betaalscherm niet dichtgooien.
+  points: z.object({ used: z.number().int().positive(), discount: usd }).nullish().catch(null),
+  account: z.boolean().optional().catch(undefined),
+  currency: z.enum(["SRD", "USD", "EUR"]).nullish().catch(null),
 });
 
 function transferFor(number: string, a: { usd: number; srd: number | null; eur: number | null }): Transfer {
@@ -110,13 +116,17 @@ function customerView(order: number, raw: unknown): CustomerPaymentView {
     restore: d.restore,
     restoring: d.restoring,
     points: Math.floor(d.lines.reduce((s, l) => s + l.total, 0) / 100),
+    spent: d.points ? { used: d.points.used, discountCents: d.points.discount } : null,
+    ...(d.account === undefined ? {} : { account: d.account }),
+    chosenCurrency: d.currency ?? null,
   };
 }
 
-const post = <T>(path: "/payment/view" | "/payment/proof" | "/payment/proof/remove" | "/payment/restore", body: object, timeoutMs?: number) => {
+/** Alles met een sleutel of betaalcode gaat hierlangs, dus hier remmen we foute links af. */
+const post = <T>(path: "/payment/view" | "/payment/proof" | "/payment/proof/remove" | "/payment/restore", body: PaymentAccess & Record<string, unknown>, timeoutMs?: number) => {
   // Zonder sleutels is er niets te tonen; geen verzoek naar een leeg adres.
   if (!coreConfigured()) throw broken();
-  return core<T>("POST", path, { body, timeoutMs });
+  return metLinkrem(body.order, () => core<T>("POST", path, { body, timeoutMs }));
 };
 
 /** Vraagt de toestand op. Gooit CoreError: ssc_not_found (verkeerde of verlopen link) of network (storing). */
@@ -148,7 +158,8 @@ export async function getPaymentPage(id: string, query: Query): Promise<PaymentP
     const access = { order: Number(id), key: demo ? demoKey(demo) : one(query, "key") };
     const view = await getPaymentView(access);
     const currency = one(query, "munt");
-    return { status: "ok", view, access, currency: isCurrency(currency) ? currency : null, signedIn: (await readSession()) !== null };
+    // Kwam de klant later terug zonder ?munt=, dan telt wat hij bij het bestellen koos.
+    return { status: "ok", view, access, currency: isCurrency(currency) ? currency : (view.chosenCurrency ?? null), signedIn: (await readSession()) !== null };
   } catch (e) {
     return problem(e);
   }
@@ -186,7 +197,7 @@ const signedIn = async (access: PaymentAccess, token: string | undefined): Promi
 };
 
 export async function uploadProof(access: PaymentAccess, file: Uint8Array, replace?: z.infer<typeof ownProofSchema>): Promise<{ proof: PaymentProof; token: string; restored: boolean }> {
-  if (file.byteLength > PROOF_MAX_BYTES) throw new CoreError("ssc_proof_size", "Dit bestand is te groot. Stuur een schermafbeelding.", 413);
+  if (file.byteLength > PROOF_MAX_BYTES) throw new CoreError("ssc_proof_size", PROOF_TOO_LARGE, 413);
   if (!proofKind(file)) throw new CoreError("ssc_proof_type", "Dit soort bestand kunnen we niet gebruiken. Stuur een foto, schermafbeelding of pdf.", 415);
   const raw = await post<unknown>(
     "/payment/proof",

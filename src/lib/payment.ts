@@ -60,6 +60,12 @@ export interface CustomerPaymentView extends PaymentBase {
   restoring: boolean;
   /** Punten die deze bestelling oplevert: hele dollars aan producten. */
   points: number;
+  /** Spaarpunten die de klant hierbij gebruikte en de korting daarvan, al verwerkt in lines en amounts. null: geen. */
+  spent?: { used: number; discountCents: number } | null;
+  /** Hoort de bestelling bij een account? Ontbreekt bij een oudere Core. */
+  account?: boolean;
+  /** De munt die de klant bij het bestellen koos. PaymentPage.currency houdt hier al rekening mee. */
+  chosenCurrency?: Currency | null;
 }
 /** Wat iemand anders die betaalt te zien krijgt. Nooit iets over de klant of de producten. */
 export interface PayerPaymentView extends PaymentBase {
@@ -86,7 +92,14 @@ export type ProofUploadResponse = { ok: true; proof: PaymentProof; token: string
 export type RestoreResponse = { ok: true; view: CustomerPaymentView } | ApiError;
 
 // Uploaden
+/** Grootste bestand. Kaal versturen als FormData, nooit als base64 in JSON: dat is een derde groter en past dan niet door Vercel. */
 export const PROOF_MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * Vercel weigert elk verzoek boven 4,5 MB zelf, met een kale 413 zonder onze melding. Ruim daaronder, met 100 kB voor de andere
+ * velden. Controleer de grootte dus ook in de browser, en toon PROOF_TOO_LARGE ook bij een 413 zonder JSON.
+ */
+export const PROOF_MAX_REQUEST_BYTES = PROOF_MAX_BYTES + 100_000;
+export const PROOF_TOO_LARGE = "Dit bestand is te groot. Stuur een schermafbeelding.";
 export const PROOF_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf";
 
 /** Betaaltermijn die de klant leest. Het systeem wacht langer; dat staat nergens op het scherm. */
