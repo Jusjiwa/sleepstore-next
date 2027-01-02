@@ -1,0 +1,46 @@
+// Alle pagina's van de winkel, voor de controles die overal gelden (toegankelijkheid, teksten, klein scherm).
+// Het adres van een product kiest de winkel zelf: de soorten staan hier, niet elk product.
+export const WINKEL: [string, string][] = [
+  ["home", "/"],
+  ["hoofdkussens", "/hoofdkussens"],
+  ["lakensets", "/lakensets"],
+  ["dekbedden", "/dekbedden"],
+  ["hoeslakens", "/hoeslakens"],
+  ["dekbedovertrekken", "/dekbedovertrekken"],
+  ["kussenslopen", "/kussenslopen"],
+  ["lege categorie", "/oplegmatrassen"],
+  ["kussen", "/product/hotel-verenkussen"],
+  ["kussen in nalevering", "/product/cryotex-cooling-pillow"],
+  ["lakenset", "/product/signature-4-delige-beddengoedset-desert-brown"],
+  ["hoeslaken", "/product/hoeslaken-jersey-wit"],
+  ["dekbed", "/product/cryotex-cooling-comforter"],
+  ["dekbedset", "/product/deluxe-katoen-percale-dekbedset"],
+  ["gift voucher", "/product/gift-vouchers"],
+  ["uitverkocht", "/product/hoteldekbed-percale-katoen"],
+  ["contact", "/contact"],
+  ["vragen", "/veelgestelde-vragen"],
+  ["voorwaarden", "/algemene-voorwaarden"],
+  ["privacybeleid", "/privacybeleid"],
+  ["recensies", "/recensies"],
+  ["404", "/bestaat-niet"],
+  ["zoeken", "/zoeken?q=kussen"],
+  ["zoeken zonder uitslag", "/zoeken?q=fiets"],
+];
+export const PRIVE: [string, string][] = [
+  ["inloggen", "/account"],
+  ["betaalscherm zonder munt", "/bestelling/1?demo=open"],
+  ["betaalscherm", "/bestelling/1?demo=open&munt=SRD"],
+  ["bewijs binnen", "/bestelling/1?demo=bewijs&munt=SRD"],
+  ["bewijs afgekeurd", "/bestelling/1?demo=afgekeurd&munt=SRD"],
+  ["uitverkocht na bestellen", "/bestelling/1?demo=uitverkocht"],
+  ["betaald", "/bestelling/1?demo=betaald"],
+  ["vervallen", "/bestelling/1?demo=vervallen"],
+  ["bestelling niet gevonden", "/bestelling/1?demo=nietgevonden"],
+  ["betalerpagina", "/betalen/1?demo=open"],
+  ["betaler, al betaald", "/betalen/1?demo=betaald"],
+  ["betaler, vervallen", "/betalen/1?demo=vervallen"],
+];
+export const BREEDTES = [
+  [390, 844],
+  [1440, 900],
+] as const;
