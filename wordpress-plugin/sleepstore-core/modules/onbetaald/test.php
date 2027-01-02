@@ -80,5 +80,23 @@ $id = rest_do_request($r)->get_data()['id'];
 T::same('pending: geen voorraad en geen mail', [3, []], [$n($site), $to_who()]);
 $r = new WP_REST_Request('PUT', "/wc/v3/orders/$id"); $r->set_body_params(['status' => 'on-hold']); rest_do_request($r); rest_do_request($r);
 T::same('on-hold: geen voorraad, één mail aan klant en winkel', [3, ['klant', 'winkel']], [$n($site), $to_who()]);
+// Halverwege blijven steken: na een uur geannuleerd, zonder bericht, en alleen wat nooit is geplaatst
+$stuck = function (array $more = []) use ($site) {
+    $r = new WP_REST_Request('POST', '/wc/v3/orders'); $r->set_body_params($more + ['status' => 'pending', 'payment_method' => 'bacs', 'billing' => ['email' => 'klant@example.test'], 'line_items' => [['product_id' => $site->get_id(), 'quantity' => 1]], 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next']]]);
+    return rest_do_request($r)->get_data()['id'];
+};
+$age = fn(int ...$ids) => $wpdb->query('UPDATE ' . $wpdb->prefix . "wc_orders SET date_updated_gmt='" . gmdate('Y-m-d H:i:s', time() - 3700) . "' WHERE id IN (" . implode(',', $ids) . ')');
+$st = fn(int $id) => SSC_Store::fresh_order($id)->get_status();
+$set = function (int $id, string $s, array $meta = []) { $o = SSC_Store::fresh_order($id); foreach ($meta as $k => $v) $o->update_meta_data($k, $v); $o->set_status($s); $o->save(); };
+SSC_Unpaid::sweep();
+$half = $stuck(); $young = $stuck(); $shop = $stuck(['meta_data' => []]); $till = $stuck(); $back = $stuck();
+$set($till, 'pending', ['_ssc_till_at' => (string) time()]);
+$set($back, 'on-hold'); $set($back, 'pending'); // de kassa zet een geplaatste bestelling even terug
+$age($half, $shop, $till, $back); wp_cache_flush(); $mails = [];
+T::same('alleen de halve is opgeruimd', [1, 'cancelled', 'pending', 'pending', 'pending', 'pending'], [SSC_Unpaid::sweep(), $st($half), $st($young), $st($shop), $st($till), $st($back)]);
+T::same('reden, geen mail, niet terug te halen', ['unfinished', [], false], [SSC_Store::fresh_order($half)->get_meta('_ssh_cancel_reason'), $to_who(), SSC_Expire::expired(SSC_Store::fresh_order($half))]);
+T::same('tweede ronde doet niets', 0, SSC_Unpaid::sweep());
+$set($half, 'on-hold'); $age($half); wp_cache_flush();
+T::same('toch nog geplaatst: telt weer gewoon mee', [0, 'on-hold', ''], [SSC_Unpaid::sweep(), $st($half), SSC_Store::fresh_order($half)->get_meta('_ssh_cancel_reason')]);
 wp_set_current_user(0);
 remove_filter('pre_wp_mail', $grab, 20);

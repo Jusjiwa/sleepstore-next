@@ -1,7 +1,7 @@
 # Contract: SleepStore Core
 
 Alles wat de site (sleepstore-next) en de kassa (sleepstore-pos) aan SleepStore Core vragen. Versie 1, 2 januari 2027.
-Wijzigen doe je hier eerst, daarna in de code. **Nieuw** betekent: sinds Core 0.11.0. Alles hieronder is gebouwd en getest.
+Wijzigen doe je hier eerst, daarna in de code. **Nieuw** betekent: sinds Core 0.11.0, tenzij er een ander nummer bij staat. Alles hieronder is gebouwd en getest.
 
 Apart beschreven: betaalscherm en bewijs in `betaalbewijs.md`, WhatsApp vanuit de kassa in `kassa-berichten.md`.
 
@@ -54,7 +54,7 @@ Tijden zijn Unix seconden, tenzij er ISO bij staat. Bedragen zonder munt zijn do
 
 | Route | Vraag | Antwoord | Bewaren op de site |
 |---|---|---|---|
-| `GET /health` | | `{ version, live }` | nee |
+| `GET /health` | | `{ version, live, modules }`. `modules` (0.12.0) is de lijst met namen van onderdelen die aan staan, bijvoorbeeld `["onbetaald", "punten"]`. Ontbreekt de lijst, dan is Core te oud | nee |
 | `GET /rates` | | `{ srd, eur, updatedAt }`. Koers van één dollar. Geen betrouwbare koers: fout, toon dan geen omgerekend bedrag | 5 minuten |
 | `GET /reviews` | | `{ score, count, reviews: [{ id, name, text, photo, source, month, featured, products, categories }] }` | 1 uur |
 | `GET /stock` | | `{ products: [{ id, inStock, low, variations? }], at }`. Zonder aantallen | 60 seconden |
@@ -73,7 +73,7 @@ De browser kent alleen `POST /api/account/login` van de site. De stappen en vorm
 | `POST /auth/verify` | `{ token, code }` | Uitkomst, zie hieronder |
 | `POST /auth/order` | `{ token, order }` | Uitkomst. Extra bewijs met een oud bestelnummer |
 | `POST /auth/complete` | `{ token, firstName, lastName, email?, phone?, waMarketing?, mailMarketing? }` | Uitkomst |
-| `POST /auth/login`, `/auth/reset`, `/auth/reset/confirm` | mail en wachtwoord | Voor wie nog een wachtwoord heeft |
+| `POST /auth/login`, `/auth/reset`, `/auth/reset/confirm` | mail en wachtwoord | Alleen nog voor wie een wachtwoord heeft. De site gebruikt ze niet. Sinds 0.12.0 stuurt `/auth/reset` geen link voor een nieuw wachtwoord meer, maar uitleg over inloggen met een code op `/account` |
 | `POST /auth/logout-all` | klantsessie | Alle apparaten uitgelogd |
 
 Uitkomst: `{ status: "session", customerId, sessionVersion }`, `{ status: "name", firstName?, lastName? }` of `{ status: "proof" }`.
@@ -90,15 +90,15 @@ voor een nieuwe code zien.
 |---|---|
 | `GET /me`, `POST /me` | `{ id, firstName, lastName, email, phone, verifiedPhone, emailVerified, waMarketing, mailMarketing, address: { street, district } }` |
 | `POST /me/phone/start`, `/me/phone/confirm`, `/me/email/start`, `/me/email/confirm` | Nummer of mailadres wijzigen met een code, zie `login.ts` |
-| `GET /me/orders` | `[{ id, number, status, date, total, currency, paid, source, items, hasInvoice, orderKey, shippingTotal, discount, amounts, restore }]` |
-| `GET /me/orders/:id` | Het bovenstaande plus `pointsUsed, fulfilment, lines: [{ name, qty, total, productId, variationId }]` |
+| `GET /me/orders` | `[{ id, number, status, date, total, currency, paid, source, items, hasInvoice, orderKey, shippingTotal, discount, amounts, restore, pointsUsed, fulfilment, lines, proofs }]`, de laatste 50 |
+| `GET /me/orders/:id` | Precies hetzelfde voor één bestelling (sinds 0.12.0). `lines: [{ name, qty, total, productId, variationId }]`, `proofs` zie `betaalbewijs.md` |
 | `GET /me/orders/:id/invoice` | `{ filename, pdf }`, pdf als base64. Nog geen factuur: `404 ssc_no_pdf` |
 | `GET /me/points` | Zie Spaarpunten |
 | `POST /me/points/redeem` | Code voor in de winkel, zie Spaarpunten |
 
 - `source` is `"kassa"` voor een aankoop in de winkel; elke andere waarde is online gekocht. Zo staan winkelaankopen gewoon tussen de andere.
   Voor Core 0.10.0 stond daar door een fout nooit `"kassa"`.
-- **Nieuw**: `hasInvoice`, `orderKey`, `shippingTotal`, `discount`, `amounts` en `restore` in de lijst en in de details; `pointsUsed` in de details.
+- **Nieuw**: `hasInvoice`, `orderKey`, `shippingTotal`, `discount`, `amounts` en `restore` en `pointsUsed`.
 - `amounts`: `{ srd, eur }` op de koers van de bestelling, of `null` als die niet is vastgelegd (winkel en oude site). Reken dan niets om.
 - Betaalscherm: `/bestelling/{id}?key={orderKey}`. Alleen tonen bij `source: "sleepstore_next"` met status `pending` of `on-hold`.
 - `restore`: `{ can, until }` als de bestelling is vervallen en terug te halen is, anders `null`. Terughalen zelf gaat met `POST /payment/restore`.
@@ -127,6 +127,11 @@ voor een nieuwe code zien.
 
 Maak hem aan met status `pending`, `payment_method: "bacs"`, `set_paid: false`. Nooit `coupon_lines` meesturen. Controleer `total` en zet hem daarna op
 `on-hold`. Pas dan stuurt WooCommerce de mails, één keer. Bij geen van beide gaat er voorraad af; dat gebeurt pas na betaling (getest).
+
+**Halverwege blijven steken (0.12.0, module onbetaald).** Staat een bestelling van de site langer dan een uur op `pending` zonder dat hij ooit `on-hold` was,
+dan annuleert Core hem, met `_ssh_cancel_reason: "unfinished"`. Niemand krijgt bericht en gebruikte punten komen terug. Core kijkt elk uur, dus het
+gebeurt na één tot twee uur. Komt de klant daarna terug met hetzelfde checkout id, dan geeft `resolve` `orderId: null` en maakt de site een nieuwe.
+Een bestelling die aan de kassa vastligt of een betaalbewijs heeft, blijft staan.
 
 ### Punten gebruiken (**nieuw**)
 
@@ -166,12 +171,13 @@ Wordt hij weer actief, dan gaan ze er weer af. Bij een deel terug blijven ze geb
   "cost": 100, "value": 5,                         // 100 punten is 5 dollar
   "usable": 400,                                   // nieuw: bij afrekenen te gebruiken, al in stappen van 100.
                                                    // Ongebruikte winkelcodes tellen mee: Core zet die zo nodig zelf terug
-  "coupons": [{ "code": "SS-7K3M-Q9PD", "amount": 5, "used": false, "expires": 1798761600, "status": "open" }],
+  "coupons": [{ "code": "SS-7K3M-Q9PD", "amount": 5, "used": false, "usedAt": 0, "expires": 1798761600, "status": "open" }],
   "history": [{ "type": "earned", "points": 141, "order": "12345", "date": 1767225600, "availableAt": 1768435200 }]
 }
 ```
 
 - `status` van een code (**nieuw**): `open`, `used` (doorstrepen) of `expired`. Codes die zijn teruggezet naar punten staan er niet meer bij.
+  `usedAt` (0.12.0) is het moment van gebruik, 0 als hij niet is gebruikt.
 - `type` in `history`: `earned` verdiend, `correction` aangepast na annuleren of terugbetalen, `redeemed` winkelcode gemaakt, `spent` gebruikt bij een
   bestelling (**nieuw**, met bestelnummer), `returned` teruggekregen, `expired` vervallen, `manual` door de winkel aangepast.
 - `total` kan onder nul staan: een bestelling is geannuleerd nadat de punten waren uitgegeven. Toon dan 0. `available`, `pending` en `usable` zijn nooit
@@ -242,6 +248,9 @@ De code is van de eerste bon waarvan het concept in WooCommerce staat. WooCommer
 - **Te bouwen in de kassa:** krijgt het concept die 400 en heeft de bon een code, laat dat dan meteen zien en neem nog geen geld aan: "Deze code is net
   gebruikt. Haal hem van de bon." Nu gaat de verkoop zonder concept door. De klant betaalt dan te weinig en de bon komt pas daarna bij "nakijken".
 - Gaat een concept naar de prullenbak, dan is de code meteen weer vrij.
+- **Verlaten concept:** WooCommerce wist een concept dat een dag niet is aangeraakt, één keer per dag. De code komt dus na één tot twee dagen vrij (0.12.0; eerder
+  bleef hij voorgoed gebruikt). Sneller kan alleen de kassa: zoek bij het annuleren van een bon na een time-out het concept op met
+  `wc-sspos/v1/orders/by-transaction/:key` en gooi het weg. Core doet dit niet zelf eerder, want een bon kan nog open staan.
 - Gebruikte de klant zijn punten net online, dan is de code teruggezet en verlopen. Glipt hij er toch door, dan gaan de punten er alsnog af, desnoods onder nul.
 
 ## Een sitebestelling aan de kassa afrekenen (**nieuw**)
@@ -252,8 +261,9 @@ De bestelling blijft een bestelling van de site (`_ssh_source`), ook als de kass
 |---|---|---|
 | Klant | Stuurt de kassa `customer_id: 0`, dan blijft het account van de klant staan. De punten komen daar. Een andere klant meesturen mag | Niets. Een sitebestelling losmaken van een account kan alleen in WordPress |
 | Gebruikte punten | `sleepstore.points` op de bestelling: `{ "used": 300, "discount": 15 }`, of `null` | Toon de korting op de bon en trek hem af van het totaal |
-| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen |
+| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen: bij minder geeft WooCommerce minder korting en blijven alle punten afgeschreven |
 | Korting weglaten | Zonder die regel vervalt de korting en krijgt de klant de punten meteen terug | Reken dan het volle bedrag |
+| Winkelcode (`ss-`) | Weigert hem op een bestelling van de site: 400 `woocommerce_rest_invalid_coupon`. WooCommerce heeft de nieuwe regels dan al opgeslagen, zonder korting | **Weigert een code die met `ss-` begint vooraf** op een bon met een sitebestelling, dus vóór het betalen. Punten gebruiken op een sitebestelling kan alleen online, bij het bestellen |
 | Voorraad | Gaat er één keer af, zodra de bestelling betaald is. Niet bij het kort op `pending` zetten en niet bij het vervangen van regels | Niets |
 | Meta | Telt als verkoop van de site: één keer `Purchase` na betaling, met het bedrag van dat moment | Niets |
 | Factuur of kassabon | Kassabon, want de betaling staat op de kassa | Niets |

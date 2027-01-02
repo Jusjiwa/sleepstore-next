@@ -243,6 +243,7 @@ final class SSC_Expire {
             if (!$open && !$reopen) throw new SSC_Error('ssc_expired', 'Deze bestelling is vervallen. Weer openen?', 409, ['proof' => SSC_Proof::summary($o), 'soldOut' => SSC_Stock::short($o)]);
             if (!$open && !self::points_ok($o)) throw new SSC_Error('ssc_restore_points', 'De klant heeft de punten van deze bestelling intussen gebruikt. Maak een nieuwe bon.', 409);
             $o->update_meta_data(self::TILL, (string) time());
+            $o->delete_meta_data('_ssc_reminded_at'); // betaalt hij toch niet, dan begint het met een nieuwe herinnering
             $o->save_meta_data();
             if (!$open && !self::activate($o, "Weer geopend aan de kassa door $staff.")) throw new SSC_Error('ssc_error', 'De bestelling kon niet weer open. Probeer het opnieuw.', 500);
             return [$o, !$open];

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.11.0
+ * Version: 0.12.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -125,7 +125,7 @@ final class SleepStore_Core {
             register_rest_route(self::NS, $path, ['methods' => $method, 'callback' => $cb, 'permission_callback' => [self::class, 'verify']]);
         };
         // Welke versie er echt draait op het web, voor het bijwerken (wordpress-plugin/bijwerken).
-        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v'], 'live' => self::is_live()]);
+        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v'], 'live' => self::is_live(), 'modules' => array_keys(array_filter((array) SSC_Store::setting('modules')))]);
         $r('/auth/login', 'POST', [self::class, 'login']);
         $r('/auth/reset', 'POST', [self::class, 'reset_request']);
         $r('/auth/reset/confirm', 'POST', [self::class, 'reset_confirm']);
@@ -247,18 +247,14 @@ final class SleepStore_Core {
         return self::session($u);
     }
 
-    // Wachtwoord vergeten: de link gaat naar de site, niet naar het inlogscherm van WordPress.
+    // Wachtwoord vergeten: op de site log je in met een code. Wie hier toch om vraagt, krijgt die uitleg per mail.
 
     public static function reset_request(WP_REST_Request $req) {
         $email = self::email($req);
         if (!is_email($email) || !self::throttle('reset:' . $email, 3, 3600)) return ['sent' => true];
         $u = get_user_by('email', $email);
         if ($u && !SSC_Login::is_staff($u->ID)) {
-            $key = get_password_reset_key($u);
-            if (!is_wp_error($key)) {
-                $url = self::site_url() . '/account/wachtwoord?login=' . rawurlencode($u->user_login) . '&key=' . rawurlencode($key);
-                self::mail($email, 'Nieuw wachtwoord voor SleepStore', "Klik op deze link om een nieuw wachtwoord te kiezen:\n\n$url\n\nDe link werkt één keer. Heb je dit niet aangevraagd? Dan kun je deze mail negeren.");
-            }
+            self::mail($email, 'Inloggen bij SleepStore', "Je hebt geen wachtwoord meer nodig. Ga naar:\n\n" . self::site_url() . "/account\n\nVul daar dit e-mailadres in. Je krijgt dan een code waarmee je inlogt.\n\nHeb je dit niet aangevraagd? Dan kun je deze mail negeren.");
         }
         return ['sent' => true];
     }
@@ -357,7 +353,7 @@ final class SleepStore_Core {
         return $o->get_created_via() === 'sleepstore-pos' || (string) $o->get_meta('_sspos_transaction_id') !== '';
     }
 
-    private static function order_view(WC_Order $o, bool $full = false): array {
+    private static function order_view(WC_Order $o): array {
         $view = [
             'id' => $o->get_id(),
             'number' => $o->get_order_number(),
@@ -376,12 +372,10 @@ final class SleepStore_Core {
             'restore' => $o->has_status('cancelled') && SSC_Store::enabled('annuleren') ? apply_filters('ssc_order_restore', null, $o, SSC_Stock::short($o)) : null,
             'hasInvoice' => function_exists('wcpdf_get_document') && ($doc = wcpdf_get_document('invoice', $o, false)) && $doc->exists(),
         ];
-        if ($full) {
-            $view['fulfilment'] = $o->get_meta('_ssh_fulfilment') ?: ($o->has_shipping_method('local_pickup') ? 'pickup' : 'delivery');
-            $view['lines'] = array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => (string) ((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items()));
-            $view['pointsUsed'] = SSC_Store::enabled('punten') ? SSC_Points::used($o->get_id()) : 0;
-        }
-        return $full ? apply_filters('ssc_order_view', $view, $o) : $view;
+        $view['fulfilment'] = $o->get_meta('_ssh_fulfilment') ?: ($o->has_shipping_method('local_pickup') ? 'pickup' : 'delivery');
+        $view['lines'] = array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => (string) ((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items()));
+        $view['pointsUsed'] = SSC_Store::enabled('punten') ? SSC_Points::used($o->get_id()) : 0;
+        return apply_filters('ssc_order_view', $view, $o);
     }
 
     public static function orders(WP_REST_Request $req) {
@@ -401,7 +395,7 @@ final class SleepStore_Core {
 
     public static function order(WP_REST_Request $req) {
         $o = self::own_order($req);
-        return is_wp_error($o) ? $o : self::order_view($o, true);
+        return is_wp_error($o) ? $o : self::order_view($o);
     }
 
     /** De factuur als PDF van WP Overnight (PDF Invoices & Packing Slips), base64, zodat de site hem kan doorgeven. */

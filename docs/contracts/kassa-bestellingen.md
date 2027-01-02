@@ -37,7 +37,7 @@ bestelling van de site is: bij elke andere doet Core niets.
 
 ```jsonc
 // vraag
-{ "employee": "Naomi", "reopen": false }      // employee verplicht, hooguit 40 tekens
+{ "employee": "Naomi", "reopen": false }      // employee verplicht, hooguit 40 tekens; alles wat niet in een naam past valt weg
 // antwoord 200
 { "site": true, "reopened": false, "proof": null, "expired": false, "soldOut": [] }
 { "site": false }                             // geen bestelling van de nieuwe site: ga gewoon door
@@ -45,6 +45,8 @@ bestelling van de site is: bij elke andere doet Core niets.
 
 - Na een 200 vervalt de bestelling 24 uur niet en krijgt de klant geen herinnering. Het loopt via hetzelfde slot als annuleren en uploaden,
   dus er zit geen moment tussen. Nog eens aanroepen mag altijd en begint opnieuw met 24 uur.
+- Staat annuleren of betaalbewijs uit in Core, dan geeft hold gewoon 200. Vervallen bestellingen gaan dan niet open (`ssc_cancelled`).
+- Zolang hij vaststaat, vraagt Core een medewerker die het geld op de bank ziet eerst te bevestigen dat er aan de kassa nog niet is betaald.
 - Vrijgeven hoeft niet. Betaalt de klant toch niet, dan loopt de klok na een dag verder, met altijd eerst een nieuwe herinnering.
 - `soldOut`: namen van artikelen die op zijn. Alleen melden; de kassa mag verkopen wat in de winkel staat.
 - Hold verandert geen betaling, geen voorraad en geen status. Alleen `reopen: true` maakt een vervallen bestelling weer actief.

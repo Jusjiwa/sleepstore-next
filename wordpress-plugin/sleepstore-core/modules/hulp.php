@@ -44,6 +44,11 @@ final class SSC_Module {
         return is_scalar($value) ? mb_substr(sanitize_text_field((string) $value), 0, $max) : '';
     }
 
+    /** Naam van een medewerker volgens de kassa. Komt in notities en het logboek, dus alleen wat in een naam of nummer past. */
+    public static function staff_name($value): string {
+        return trim(mb_substr((string) preg_replace("/[^\p{L}\p{M}\p{N} .,'’()-]+/u", '', self::text($value, 200)), 0, 40));
+    }
+
     /** Hooguit $max keer per $window seconden. Een rem tegen misbruik, geen exacte teller. */
     public static function throttle(string $key, int $max, int $window): void {
         $k = 'ssc_ml_' . md5($key);

@@ -221,6 +221,11 @@ $old($s1);
 T::same('een dag later loopt de klok weer, met eerst een herinnering', [$s1], SSC_Expire::run($noon)['reminded']);
 $hold($s1);
 T::same('herinnerd en dan aan de kassa: vervalt niet', 'on-hold', [SSC_Expire::run($noon + 2 * $D), $st($s1)][1]);
+$old($s1); $r = SSC_Expire::run($noon + 3 * $D);
+T::same('daarna niet meteen weg: eerst een nieuwe herinnering', [[$s1], [], 'on-hold'], [$r['reminded'], $r['cancelled'], $st($s1)]);
+$hold($s1);
+T::same('naam van de medewerker: alleen wat in een naam past', ["Zoë O'Neil (2)", 'Naomi httpsx.example', 40, ''], [SSC_Module::staff_name(" Zoë O'Neil (2) "), SSC_Module::staff_name("<b>Naomi</b> https://x.example\u{202E}"), mb_strlen(SSC_Module::staff_name(str_repeat('é', 90))), SSC_Module::staff_name(['a'])]);
+T::same('geld op de bank gezien terwijl de klant aan de kassa staat: eerst vragen', ['ssc_till', 'on-hold'], [(function () use ($s1, $staff) { try { SSC_Proof::paid($s1, $staff); return ''; } catch (SSC_Error $e) { return $e->slug; } })(), $st($s1)]);
 $up($s1, 'kassa');
 T::same('kassa ziet het bewijs', 'new', $hold($s1)->get_data()['proof']['status']);
 T::same('en in de gewone bestelling van WooCommerce', ['new', false], [($v = $api('GET', "/wc/v3/orders/$s1")->get_data()['sleepstore'])['proof']['status'], $v['expired']]);
@@ -242,7 +247,7 @@ T::same('vervallen: eerst vragen, er verandert niets', ['409 ssc_expired', null,
 T::same('"true" als tekst is geen ja', '409 ssc_expired', $code($hold($s2, ['reopen' => 'true'])));
 $post('/payment/restore', $s2); $mails = [];
 T::same('weer open', [true, false, 'on-hold', ''], [($r = $hold($s2, ['reopen' => true])->get_data())['reopened'], $r['expired'], $st($s2), $get($s2)->get_meta('_ssh_cancel_reason')]);
-T::same('zonder mail aan de klant', [], preg_grep('/ontvangen|received/i', $mails));
+T::same('zonder mail, ook niet aan de winkel', [], $mails);
 T::same('nog eens: al open', ['200 goed', false], [$code($r = $hold($s2, ['reopen' => true])), $r->get_data()['reopened']]);
 $old($s2);
 T::same('niet betaald: eerst een herinnering, daarna vervallen', [[$s2], [$s2]], [SSC_Expire::run($noon)['reminded'], SSC_Expire::run($noon + 2 * $D)['cancelled']]);
@@ -253,6 +258,15 @@ T::same('aan de kassa betaald: betaling ontvangen', ['200 goed', 'paid', false, 
 $drop($till);
 $s3 = $make(8, [], 'cancelled');
 T::same('door een medewerker geannuleerd: blijft dicht', ['409 ssc_cancelled', 'cancelled'], [$code($hold($s3, ['reopen' => true])), $st($s3)]);
+
+// Annuleren of betaalbewijs uit: vasthouden geeft geen fout, en er gaat niets open
+$mods = (array) SSC_Store::setting('modules'); $s6 = $make(8); $s7 = $make(8); $expire($s7);
+foreach (['annuleren', 'betaalbewijs'] as $m) {
+    SSC_Store::save(['modules' => [$m => false] + $mods]);
+    T::same("vasthouden met $m uit", ['200 goed', 'on-hold', '409 ssc_cancelled', 'cancelled'], [$code($hold($s6)), $st($s6), $code($hold($s7, ['reopen' => true])), $st($s7)]);
+}
+SSC_Store::save(['modules' => $mods, 'expire_live' => true]); update_option('ssc_expire_from', $noon - 60 * $D);
+$drop($s6, $s7);
 
 // Medewerker zet een vervallen bestelling met de hand terug, en annuleert hem later zelf
 $s4 = $make(8); $expire($s4); $o = $get($s4); $o->update_status('on-hold');
