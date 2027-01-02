@@ -20,8 +20,15 @@ async function luister(page: Page) {
   return verzoeken;
 }
 const globalen = (page: Page) => page.evaluate(() => ["fbq", "_fbq", "gtag", "dataLayer", "hj", "_hjSettings"].filter((n) => n in window));
-/** De scripts wachten op een rustig moment, uiterlijk drie seconden. */
-const rust = (page: Page) => page.evaluate(() => new Promise((r) => requestIdleCallback(() => setTimeout(r, 300), { timeout: 3500 })));
+/** De scripts wachten op een teken van de bezoeker (hier de muis) en dan op een rustig moment, uiterlijk drie seconden. */
+const rust = async (page: Page) => {
+  // Een paar keer: wat de muis doet voordat React luistert, telt niet mee.
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.move(700 + i, 300);
+    await page.waitForTimeout(100);
+  }
+  await page.evaluate(() => new Promise((r) => requestIdleCallback(() => setTimeout(r, 300), { timeout: 3500 })));
+};
 const merk = (page: Page) => page.evaluate(() => void ((window as unknown as { merk: number }).merk = 1));
 const nogMerk = (page: Page) => page.evaluate(() => "merk" in window);
 
@@ -142,6 +149,37 @@ test("geen pagina van Mijn account wordt vooraf opgehaald", async ({ page }) => 
   await expect.poll(() => vooraf).toContain("/contact");
   await rust(page);
   expect(vooraf.filter((pad) => pad.startsWith("/account"))).toEqual([]);
+});
+
+// Scripts van buiten wegen meer dan de hele pagina: ze mogen het laden nooit ophouden, en er mag niets door verloren gaan.
+test("meetscripts wachten op de bezoeker; alles van daarvoor staat precies één keer in de wachtrij", async ({ page }) => {
+  test.skip(!METEN, "alleen met npm run test:meten");
+  const verzoeken = await luister(page);
+  await page.goto("/product/hotel-verenkussen");
+  await page.waitForTimeout(3000);
+  expect(verzoeken).toEqual([]);
+  // De eerste aanraking is meteen een klik naar een andere pagina: het slechtste geval.
+  await page.locator("footer").getByRole("link", { name: "Veelgestelde vragen" }).locator("visible=true").evaluate((a: HTMLElement) => {
+    a.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    a.click();
+  });
+  await expect(page).toHaveURL("/veelgestelde-vragen");
+  await expect.poll(() => verzoeken.length).toBe(3);
+  const wachtrij = await page.evaluate(() => ({
+    meta: (window.fbq!.queue as unknown[][]).filter((a) => a[0] === "track").map((a) => a[1]),
+    google: (window.dataLayer as ArrayLike<unknown>[]).filter((a) => a[0] === "event").map((a) => [a[1], (a[2] as { page_location?: string }).page_location?.replace(location.origin, "")]),
+  }));
+  expect(wachtrij.meta).toEqual(["PageView", "ViewContent", "PageView"]);
+  expect(wachtrij.google).toEqual([["page_view", "/product/hotel-verenkussen"], ["view_item", undefined], ["page_view", "/veelgestelde-vragen"]]);
+});
+
+test("doet de bezoeker niets, dan laden de meetscripts na tien seconden toch", async ({ page }) => {
+  test.skip(!METEN, "alleen met npm run test:meten");
+  const verzoeken = await luister(page);
+  await page.goto("/contact");
+  await page.waitForTimeout(8000);
+  expect(verzoeken).toEqual([]);
+  await expect.poll(() => verzoeken.length, { timeout: 8000 }).toBe(3);
 });
 
 // Het script van Meta wordt hier nagebootst en komt pas na de bestelling binnen: het slechtste geval voor de wachtrij.

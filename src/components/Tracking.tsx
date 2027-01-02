@@ -4,7 +4,7 @@
 // gezeefd: in de demo en op een preview zijn alle drie leeg en gebeurt er niets, ook geen script van buiten.
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { loadAnalytics, setAnalytics } from "@/lib/ga-client";
+import { gaPageView, loadAnalytics, setAnalytics } from "@/lib/ga-client";
 import { configureTracking, initPixel, loadPixel, trackPageView } from "@/lib/meta-client";
 import { magMeten, magOpnemen } from "@/lib/meten";
 
@@ -15,9 +15,36 @@ declare global {
   }
 }
 
-const whenIdle = (start: () => void) => {
-  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
-  else setTimeout(start, 1500);
+/** Wie dit doet is er echt. Aanwijzen en scrollen tellen mee, zodat de scripts er meestal al zijn vóór de eerste klik. */
+const TEKENS = ["pointerdown", "pointermove", "touchstart", "keydown", "scroll", "visibilitychange"];
+/** Doet de bezoeker niets, dan laden de scripts toch, zo lang na het laden van de pagina. */
+const UITERLIJK_MS = 10_000;
+/** De fotorij op een productpagina meldt bij het laden zelf dat hij scrolt, en de browser meldt soms een muis die stilstaat. */
+const vanzelf = (e: Event) => (e.type === "scroll" ? e.target !== document : e instanceof PointerEvent && e.type === "pointermove" && !e.movementX && !e.movementY);
+let bezoeker: Promise<void> | undefined;
+
+/**
+ * Scripts van buiten wegen meer dan de hele pagina. Ze laden daarom pas bij het eerste teken van de bezoeker, op een rustig
+ * moment. Wat tot dan gebeurt gaat niet verloren: PageView, ViewContent en de rest wachten in de wachtrij van de Pixel en van
+ * ga-client.ts.
+ */
+const naEersteTeken = (start: () => void) => {
+  bezoeker ??= new Promise((klaar) => {
+    const stop = new AbortController();
+    const nu = () => {
+      stop.abort();
+      klaar();
+    };
+    const gezien = (e: Event) => void (vanzelf(e) || nu());
+    for (const teken of TEKENS) document.addEventListener(teken, gezien, { signal: stop.signal, passive: true, capture: true });
+    const wacht = () => setTimeout(nu, UITERLIJK_MS);
+    if (document.readyState === "complete") wacht();
+    else window.addEventListener("load", wacht, { once: true });
+  });
+  void bezoeker.then(() => {
+    if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
+    else setTimeout(start, 200);
+  });
 };
 
 /** Dit tabblad stond op een adres met een sleutel: dan meten we niets meer tot de pagina opnieuw laadt. */
@@ -40,9 +67,10 @@ export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: s
       initPixel(pixelId);
       trackPageView(pathname);
     }
+    if (ga) gaPageView();
     if (!active && !ga) return;
-    // De scripts zelf na de eerste render en buiten het kritieke pad laden; beide laden maar één keer.
-    whenIdle(() => {
+    // Beide laden maar één keer.
+    naEersteTeken(() => {
       if (active) loadPixel();
       if (ga) loadAnalytics(gaId);
     });
@@ -54,7 +82,7 @@ export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: s
     const id = Number(hotjarId);
     if (!id || gestopt) return;
     if (!magOpnemen(location.pathname, location.search)) return void (neemtOp && location.reload());
-    whenIdle(() => {
+    naEersteTeken(() => {
       if (window.hj || !magOpnemen(location.pathname, location.search)) return;
       const hj = function (...args: unknown[]) {
         (hj.q ||= []).push(args);

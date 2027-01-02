@@ -367,13 +367,17 @@ test.describe("iemand anders betaalt", () => {
 });
 
 test("meten gebeurt alleen in de winkel: nooit op het betaalscherm, de betalerpagina of in het account", async ({ page }) => {
+  const beweeg = () => page.mouse.move(200, 200 + Math.random() * 50); // de scripts wachten op een teken van de bezoeker
   await page.goto("/contact");
-  await expect.poll(() => naarBuiten.some((u) => /facebook|googletagmanager|hotjar/.test(u)), { timeout: 8000 }).toBe(true);
+  await expect.poll(async () => (await beweeg(), naarBuiten.some((u) => /facebook|googletagmanager|hotjar/.test(u))), { timeout: 8000 }).toBe(true);
   const o = await maak();
   for (const pad of [klantLink(o), betaalLink(o), "/account", "/account/bestellingen"]) {
     naarBuiten = [];
     await page.goto(pad);
-    await page.waitForTimeout(3500);
+    for (let i = 0; i < 5; i++) {
+      await beweeg();
+      await page.waitForTimeout(700);
+    }
     expect.soft(naarBuiten, pad).toEqual([]);
   }
 });
