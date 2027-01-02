@@ -1,10 +1,8 @@
 // Kop van de site. Telefoon en tablet: menu, logo, mand; deze regel blijft staan bij scrollen. Vanaf 1100 px: logo,
 // menu met megamenu, en rechts account, zoeken en mand. De regel met recensies en USP's eronder scrolt gewoon weg.
-import Link from "next/link";
-import { LINKS } from "@/lib/view/links";
 import { menuPunten } from "@/lib/view/menu";
+import { AccountKnop } from "../account/AccountKnop";
 import { UspRegel } from "../blokken/UspRij";
-import { UserIcon } from "../Icons";
 import { ZoekIcoon } from "../zoeken/ZoekKnop";
 import { CartButton } from "./CartButton";
 import { Logo } from "./Logo";
@@ -27,9 +25,7 @@ export async function Header() {
           </div>
           <Megamenu punten={punten} />
           <div className="-mr-2 flex items-center justify-end kop:w-41 vol:w-58">
-            <Link href={LINKS.account} aria-label="Mijn account" className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full">
-              <UserIcon className="size-6" />
-            </Link>
+            <AccountKnop />
             <ZoekIcoon />
             <CartButton className="w-10!" />
           </div>
