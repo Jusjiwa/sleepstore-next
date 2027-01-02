@@ -5,6 +5,7 @@ import { EIGEN_BEELDEN } from "@/config/beelden";
 import { EXTRAS, OP_ZAND } from "@/config/extras";
 import { sleutel, WINKEL_FAMILIES, type CategorieSlug } from "@/config/structure";
 import { blokfoto, PRODUCTTEKSTEN, type Icoon } from "@/content/producten";
+import { EIGEN_SPECIFICATIES } from "@/content/specificaties";
 import { PRODUCTVRAGEN } from "@/content/productvragen";
 import type { KoopProduct } from "@/components/product/Koopdeel";
 import type { KaartjeProduct, VerhaalDeel } from "@/components/product/onder";
@@ -57,21 +58,15 @@ const netjes = (tekst: string) =>
     .replace(/Hotel Sluiting/, "Hotelsluiting")
     .replace(/(\d+) ?gsm/gi, "$1 gram per m²");
 
-const WEL: Record<string, [string, string][]> = {
-  // De winkel heeft hier geen specificaties. Dezelfde feiten staan in de goedgekeurde vragen bij dit product.
-  "cryotex-cooling-dekbed": [["Merk", "Dutch Caribbean Bedding"], ["Buitenkant", "CryoTex© aan beide kanten"], ["Vulling", "Licht, met een mix van silk"], ["Overtrek", "Niet nodig"]],
-  "bamboekatoen-lakenset": [["Merk", "Dutch Caribbean Bedding"], ["Materiaal", "60% bamboe viscose en 40% katoen, in satijn geweven"], ["In de set", "Hoeslaken, bovenlaken en 2 kussenslopen van 50 × 70 cm"], ["Matrashoogte", "Tot 40 cm"]],
-};
-
 export function specificatiesVan(p: WinkelProduct): { naam: string; waarde: string }[] {
   const winkel = p.specificaties.filter(([naam]) => !WEG.test(naam) && !FOUT[p.sleutel]?.includes(naam)).map(([naam, waarde]): [string, string] => [naam.replace(/\?$/, ""), netjes(waarde)]);
-  const regels = PRODUCTTEKSTEN[p.sleutel]?.specificaties ?? WEL[p.sleutel] ?? winkel;
+  const regels = PRODUCTTEKSTEN[p.sleutel]?.specificaties ?? EIGEN_SPECIFICATIES[p.sleutel] ?? winkel;
   return regels.map(([naam, waarde]) => ({ naam, waarde }));
 }
 
 export function onderhoudVan(p: WinkelProduct): { kop: string; alineas: string[] } | null {
   const tekst = PRODUCTTEKSTEN[p.sleutel]?.onderhoud;
-  if (tekst || !WEL[p.sleutel]) return tekst ?? null;
+  if (tekst || !EIGEN_SPECIFICATIES[p.sleutel]) return tekst ?? null;
   // Paper tekent hier "Materiaal en onderhoud" zonder inhoud: de antwoorden uit de vragen zeggen precies dat.
   const alineas = (PRODUCTVRAGEN[p.sleutel] ?? []).filter((v) => /gemaakt\?$|^Wat is |^Hoe was /.test(v.vraag)).map((v) => v.antwoord);
   return { kop: "Materiaal en onderhoud", alineas };

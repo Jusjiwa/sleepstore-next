@@ -131,6 +131,31 @@ describe("bezorgkosten in de teksten", () => {
   });
 });
 
+describe("matrashoogte van de lakenset", () => {
+  const overal = async () => {
+    const [producten, categorieen, vragen, { specificatiesVan }] = await Promise.all([import("@/content/producten"), import("@/content/categorieen"), import("@/content/productvragen"), import("@/lib/view/koopproduct")]);
+    const lakenset = demo.find((p) => p.sleutel === "bamboekatoen-lakenset")!;
+    return teksten([producten.PRODUCTTEKSTEN, producten.LAKENSET_KEUZEHULP, categorieen.CATEGORIETEKSTEN, vragen.PRODUCTVRAGEN, specificatiesVan(lakenset)]).filter((t) => /matras|tot \d+ cm/i.test(t));
+  };
+  afterEach(() => {
+    vi.doUnmock("@/content/specificaties");
+    vi.resetModules();
+  });
+  it("staat op één plek: één regel wijzigen wijzigt elke tekst", async () => {
+    vi.resetModules();
+    expect((await overal()).filter((t) => t.includes("tot 40 cm") || t.includes("Tot 40 cm"))).toHaveLength(8);
+    vi.resetModules();
+    vi.doMock("@/content/specificaties", async (echt) => {
+      const m = await echt<typeof import("@/content/specificaties")>();
+      return { LAKENSET_MATRASHOOGTE: 30, EIGEN_SPECIFICATIES: JSON.parse(JSON.stringify(m.EIGEN_SPECIFICATIES).replace("Tot 40 cm", "Tot 30 cm")) };
+    });
+    const nu = (await overal()).join(" ");
+    expect(nu).not.toMatch(/tot 40 cm/i);
+    // Dan is een lakenset ook geen uitweg meer voor een hoger matras.
+    expect(nu).not.toContain("Is je matras hoger");
+  });
+});
+
 describe("maten in de antwoorden", () => {
   it.each(["bamboe-touch-dekbed", "hoteldekbed-percale"])("%s noemt precies de breedtes uit de winkel", (sleutel) => {
     const breedtes = new Set(demo.find((p) => p.sleutel === sleutel)!.varianten.map((v) => /^\d+/.exec(v.keuzes.Maat ?? "")![0]));

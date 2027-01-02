@@ -1,5 +1,6 @@
 // Eigen vragen per productsoort, letterlijk uit het SEO document. Producten met dezelfde stof delen één set.
 import type { Vraag } from "./vragen";
+import { LAKENSET_MATRASHOOGTE } from "./specificaties";
 
 const SETS = {
   "cryotex-memory-foam-kussen": [
@@ -34,7 +35,7 @@ const SETS = {
     { vraag: "Wat is bamboekatoen?", antwoord: "Een mix van twee vezels: 60% bamboe viscose en 40% katoen. Bamboe viscose is een zachte vezel die van bamboe wordt gemaakt. De draden zijn in satijn geweven, daardoor voelt de stof glad, zacht en licht." },
     { vraag: "Wat zit er in de set?", antwoord: "Een hoeslaken, een bovenlaken en twee kussenslopen van 50 × 70 cm, allemaal in dezelfde kleur." },
     { vraag: "Welke maat kies ik?", antwoord: "De maat van je matras: 160, 180 of 200 cm breed en 200 cm lang." },
-    { vraag: "Past het hoeslaken om een hoog matras?", antwoord: "Ja, tot 40 cm hoog. Er zit extra elastiek in dat meerekt, ook als je een topper gebruikt." },
+    { vraag: "Past het hoeslaken om een hoog matras?", antwoord: `Ja, tot ${LAKENSET_MATRASHOOGTE} cm hoog. Er zit extra elastiek in dat meerekt, ook als je een topper gebruikt.` },
     { vraag: "Hoe was ik de set?", antwoord: "Op maximaal 40 °C en zonder bleekmiddel. Drogen en strijken kan op een lage stand." },
   ],
   "cryotex-cooling-dekbed": [

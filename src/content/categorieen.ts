@@ -2,6 +2,7 @@
 // producten, met daarna de drie vaste vragen (VASTE_VRAGEN in ./vragen).
 import type { CategorieSlug } from "@/config/structure";
 import type { Vraag } from "./vragen";
+import { LAKENSET_MATRASHOOGTE } from "./specificaties";
 
 export interface Categorietekst {
   /** De kop op de pagina (h1). */
@@ -55,7 +56,7 @@ export const CATEGORIETEKSTEN: Record<CategorieSlug, Categorietekst | null> = {
       { vraag: "Is een lakenset van bamboekatoen geschikt voor warme nachten?", antwoord: "Ja. De lakens zijn van 60% bamboe viscose en 40% organisch katoen. De stof voelt zacht en licht aan en laat lucht door." },
       { vraag: "Wat is bamboekatoen?", antwoord: "Bamboekatoen is een mix van viscose uit bamboe en katoen. De bamboe viscose maakt de stof zacht en soepel. Het katoen geeft stevigheid. Door de satijnen weving voelen de lakens glad aan en hebben ze een lichte glans." },
       { vraag: "Wat zit er in de set?", antwoord: "Je krijgt alles om je bed in één keer op te maken: een hoeslaken, een bovenlaken en twee kussenslopen van 50 × 70 cm. Alles heeft dezelfde kleur. Je kiest uit Desert Brown, Ocean Teal en Cloud White." },
-      { vraag: "Welke maat heb je nodig?", antwoord: "Meet de breedte van je matras. Er zijn sets voor matrassen van 160, 180 en 200 cm breed. Het hoeslaken heeft extra elastiek en past om matrassen tot 40 cm hoog, ook met een topper erop." },
+      { vraag: "Welke maat heb je nodig?", antwoord: `Meet de breedte van je matras. Er zijn sets voor matrassen van 160, 180 en 200 cm breed. Het hoeslaken heeft extra elastiek en past om matrassen tot ${LAKENSET_MATRASHOOGTE} cm hoog, ook met een topper erop.` },
       { vraag: "Hoe was je de lakenset?", antwoord: "Was de set op maximaal 40 °C. Twijfel je over de kleur of de stof? Kom voelen in onze winkel in Hermitage Mall in Paramaribo. Je kunt ook online bestellen en je set ophalen, of op zaterdag laten bezorgen in Paramaribo." },
     ],
     tekstblok: [
@@ -88,7 +89,7 @@ export const CATEGORIETEKSTEN: Record<CategorieSlug, Categorietekst | null> = {
       { vraag: "Waarom kies je een percale hoeslaken?", antwoord: "Percale is glad geweven katoen. Het voelt koel en fris aan, zoals het beddengoed in een goed hotel. Een fijne keuze als je het snel warm hebt." },
       { vraag: "Hoe voelt een satijnen hoeslaken?", antwoord: "Onze satijnen hoeslakens zijn van katoen met een satijnen weving. Ze voelen soepel aan en geven je bed een luxe uitstraling." },
       { vraag: "Wanneer is een waterdicht hoeslaken handig?", antwoord: "Een waterdicht hoeslaken houdt vocht tegen en voelt zacht aan door de bovenkant van katoenen jersey. Handig voor kinderen, gasten en verhuur." },
-      { vraag: "Welke maat hoeslaken heb je nodig?", antwoord: "Meet de breedte, de lengte en de hoogte van je matras. Onze losse hoeslakens passen om matrassen tot 30 cm hoog. Is je matras hoger, bekijk dan onze lakensets. Die passen tot 40 cm." },
+      { vraag: "Welke maat hoeslaken heb je nodig?", antwoord: `Meet de breedte, de lengte en de hoogte van je matras. Onze losse hoeslakens passen om matrassen tot 30 cm hoog.${LAKENSET_MATRASHOOGTE > 30 ? ` Is je matras hoger, bekijk dan onze lakensets. Die passen tot ${LAKENSET_MATRASHOOGTE} cm.` : ""}` },
     ],
     tekstblok: [
       { kop: "Hoeslakens kopen in Suriname", tekst: "Een goed hoeslaken merk je eigenlijk niet. Het blijft strak liggen, voelt prettig aan en laat lucht door. Omdat het hier het hele jaar warm is, hebben we vooral hoeslakens van katoen. Je kiest uit zacht gebreid jersey, glad percale en soepel satijn." },

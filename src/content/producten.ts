@@ -6,6 +6,7 @@
 import { SITE } from "@/config/site";
 import { bestandsnaam } from "@/lib/catalog/fotos";
 import type { Foto, WinkelProduct } from "@/lib/catalog/winkel";
+import { LAKENSET_MATRASHOOGTE } from "./specificaties";
 
 /** Naam van het icoon in lucide-react, met streepjes: "flower-2". Lijndikte 1.8. */
 export type Icoon =
@@ -367,14 +368,14 @@ export const PRODUCTTEKSTEN: Record<string, Producttekst | undefined> = {
   // ---- Lakenset ----
   "bamboekatoen-lakenset": {
     bron: "paper",
-    punten: [{ icoon: "flower-2", tekst: "Zachte mix van bamboe en katoen" }, { icoon: "package-check", tekst: "Complete set met twee slopen" }, { icoon: "ruler-dimension-line", tekst: "Past om matrassen tot 40 cm" }],
+    punten: [{ icoon: "flower-2", tekst: "Zachte mix van bamboe en katoen" }, { icoon: "package-check", tekst: "Complete set met twee slopen" }, { icoon: "ruler-dimension-line", tekst: `Past om matrassen tot ${LAKENSET_MATRASHOOGTE} cm` }],
     kenmerken: {
       titel: "Wat deze Bamboekatoen lakenset zo uniek maakt in Suriname",
       blokken: [
         { kop: "Bamboe & katoenmix", tekst: "Gemaakt van 60% bamboe viscose en 40% organisch katoen. De stof ademt, reguleert vocht en is van nature antiallergisch. Deze set blijft mooi was na was.", beeld: null },
         { kop: "Zijdezacht en verkoelend", tekst: "Door de satijnweving voelen de lakens zijdezacht aan en hebben ze een chique uitstraling. Heerlijk licht en koel om comfortabel onder te slapen.", beeld: null },
         { kop: "Blijft perfect op zijn plek", tekst: "Het hoeslaken heeft extra stevige elastische banden in de hoeken, zodat het strak om het matras blijft zitten en niet verschuift tijdens het slapen.", beeld: null },
-        { kop: "Past tot 40 cm hoog", tekst: "Dankzij extra dwarselastiek past het hoeslaken moeiteloos om matrassen tot 40 cm hoog, zelfs met een dikke topper.", beeld: null },
+        { kop: `Past tot ${LAKENSET_MATRASHOOGTE} cm hoog`, tekst: `Dankzij extra dwarselastiek past het hoeslaken moeiteloos om matrassen tot ${LAKENSET_MATRASHOOGTE} cm hoog, zelfs met een dikke topper.`, beeld: null },
       ],
     },
     film: {
@@ -532,7 +533,7 @@ export const KUSSENKAARTEN: Record<string, { kort: string; punten: [string, stri
 export const LAKENSET_KEUZEHULP = {
   titel: "Welke lakenset past bij jou?",
   stappen: [
-    { kop: "Eerst de maat", tekst: "Meet de breedte van je matras. De set is er voor een matras van 160, 180 of 200 cm breed. Het hoeslaken past op matrassen tot 40 cm hoog." },
+    { kop: "Eerst de maat", tekst: `Meet de breedte van je matras. De set is er voor een matras van 160, 180 of 200 cm breed. Het hoeslaken past op matrassen tot ${LAKENSET_MATRASHOOGTE} cm hoog.` },
     { kop: "Wat erin zit", tekst: "Elke set heeft een hoeslaken, een bovenlaken en twee kussenslopen van 50 × 70 cm. Hoe breder je matras, hoe breder het bovenlaken." },
     { kop: "Dan de kleur", tekst: "Kies uit Desert Brown, Ocean Teal en Cloud White. Alle drie zijn van 60% bamboe viscose en 40% organisch katoen." },
   ],

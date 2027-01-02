@@ -10,6 +10,7 @@ import { FILTERHEX, type FilterProduct } from "./filter";
 import type { Variant } from "./koop";
 import type { CartLine } from "@/lib/cart";
 import type { Beeld, CardProduct, Foto, Kleur, Maatkeuze, VraagAntwoord } from "./types";
+import { LAKENSET_MATRASHOOGTE } from "@/content/specificaties";
 
 const winkel = (pad: string) => `https://sleepstore.sr/wp-content/uploads/${pad}`;
 const plat = (src: string, breedte: number, hoogte: number): Beeld => ({ src, breedte, hoogte, alt: "" });
@@ -170,7 +171,7 @@ export const LAKENSET: { product: KoopProduct; fotos: Foto[] } = {
     punten: [
       { icoon: "bloem", tekst: "Zacht, licht en ademend" },
       { icoon: "pakket", tekst: "Hoeslaken, bovenlaken en 2 kussenslopen" },
-      { icoon: "maat", tekst: "Past om matrassen tot 40 cm hoog" },
+      { icoon: "maat", tekst: `Past om matrassen tot ${LAKENSET_MATRASHOOGTE} cm hoog` },
     ],
     groepen: [
       {
@@ -303,15 +304,15 @@ export const HOESLAKEN_FOTO = plat(winkel("2025/01/8717703801156_1600px.webp"), 
 const regel = (productId: number, variationId: number, name: string, variant: string, image: string, priceCents: number, href: string): CartLine => ({ productId, variationId, qty: 1, name, variant, image, priceCents, href });
 const LAKENSET_MATEN: Maatkeuze[] = ["160 × 200, Queen", "180 × 200, King", "200 × 200, Super King"].map((naam, i) => ({
   naam,
-  regel: regel(20518, 205180 + i, "Bamboekatoen lakenset Ocean Teal", naam, productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, i === 2 ? 10900 : 9900, LINKS.lakensets),
+  regel: regel(20518, 205180 + i, "Bamboekatoen lakenset Ocean Teal", naam, productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, i === 2 ? 10900 : 9900, "/product/signature-4-delige-beddengoedset-ocean-teal"),
   uitverkocht: i === 0,
 }));
 export const MANDREGELS: CartLine[] = [
-  regel(7431, 102, "Jersey hoeslaken", "Wit, 160/180 × 200 cm", winkel(JERSEY_FOTO.Wit), 2500, LINKS.hoeslakens),
-  regel(7431, 100, "Jersey hoeslaken", "Wit, 80/100 × 200 cm", winkel(JERSEY_FOTO.Wit), 1300, LINKS.hoeslakens),
-  regel(20518, 205181, "Bamboekatoen lakenset", "Ocean Teal, 180 × 200 cm", productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, 9900, LINKS.lakensets),
+  regel(7431, 102, "Jersey hoeslaken", "Wit, 160/180 × 200 cm", winkel(JERSEY_FOTO.Wit), 2500, "/product/hoeslaken-jersey-wit"),
+  regel(7431, 100, "Jersey hoeslaken", "Wit, 80/100 × 200 cm", winkel(JERSEY_FOTO.Wit), 1300, "/product/hoeslaken-jersey-wit"),
+  regel(20518, 205181, "Bamboekatoen lakenset", "Ocean Teal, 180 × 200 cm", productbeeld("signature-4-delige-beddengoedset-ocean-teal").src, 9900, "/product/signature-4-delige-beddengoedset-ocean-teal"),
 ];
-const aanrader = (naam: string, productId: number, cents: number, beeld: Beeld): CardProduct => ({ ...KAART, slug: naam, naam, href: LINKS.hoofdkussens, prijsUsdCents: cents, prijsSrd: cents * 0.39, beeld, kleuren: [], mandregel: regel(productId, 0, naam, "", beeld.src, cents, LINKS.hoofdkussens) });
-export const AANRADERS: CardProduct[] = [aanrader("OrthiFlex Pillow", 23161, 8500, productbeeld("cryotex-orthiflex-pillow")), aanrader("Memory Foam Pillow", 19021, 5800, productbeeld("cryotex-cooling-pillow")), aanrader("3D Sense Pillow", 23162, 4800, productbeeld("3d-sense-cotton-pillow"))];
+const aanrader = (naam: string, productId: number, cents: number, slug: string, beeld = productbeeld(slug)): CardProduct => ({ ...KAART, slug: naam, naam, href: `/product/${slug}`, prijsUsdCents: cents, prijsSrd: cents * 0.39, beeld, kleuren: [], mandregel: regel(productId, 0, naam, "", beeld.src, cents, `/product/${slug}`) });
+export const AANRADERS: CardProduct[] = [aanrader("OrthiFlex Pillow", 23161, 8500, "cryotex-orthiflex-pillow"), aanrader("Memory Foam Pillow", 19021, 5800, "cryotex-cooling-pillow"), aanrader("3D Sense Pillow", 23162, 4800, "3d-sense-cotton-pillow")];
 /** Kaart waarvan alleen de maat nog te kiezen is: het mandje opent "Kies je maat". */
 export const KAART_MET_MATEN: CardProduct = { ...KAART, slug: "ocean-teal", naam: "Bamboekatoen lakenset Ocean Teal", regel: "Vierdelig", href: LINKS.lakensets, prijsUsdCents: 9900, prijsSrd: 3861, beeld: productbeeld("signature-4-delige-beddengoedset-ocean-teal"), kleuren: [], maten: LAKENSET_MATEN };
