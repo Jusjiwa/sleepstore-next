@@ -105,7 +105,7 @@ Wat de site snel houdt, en wat je dus niet per ongeluk weghaalt:
 2. **Geen zod in de browser.** Een client-onderdeel haalt uit `lib/checkout-schema.ts` alleen types; waarden staan in `lib/checkout-regels.ts`. `npm run test:bouw` bewaakt dit.
 3. **Later tekenen.** `sectie` en de voet hebben `later-tekenen` (`globals.css`): de browser slaat bij het openen over wat nog niet in beeld is. `Uittekenen` (in `Kader.tsx`) maakt de rest daarna op, één sectie per rustig moment; vanaf dan is alles zoals zonder later-tekenen. Tot dat moment snijdt een sectie af wat er onder of boven uitsteekt, dus een schaduw moet binnen de sectie passen, zoals in `Recensieblok`.
 4. **React en Next meteen lezen.** `leesMeteen` in `next.config.ts` zet na de bouw één regel boven de scripts die elke pagina laadt.
-5. **Afrekenen en Mijn account** hebben hun eerste scherm al in de vooraf gebouwde pagina: een klein script leest of de mand leeg is, of dat hier eerder is ingelogd, nog voor er iets te zien is.
+5. **Afrekenen en Mijn account** hebben hun eerste scherm al in de vooraf gebouwde pagina: een klein script leest of de mand leeg is, of dat hier eerder is ingelogd, nog voor er iets te zien is. Bij afrekenen is dat het formulier zelf (`laden` in `Afrekenen.tsx`, `KassaLaden` in `Kassa.tsx`): nog niet te bedienen, en de bedragen die van de mand afhangen zijn onzichtbaar (`in-data-laden:invisible`) tot de browser de mand heeft gelezen. Zet je daar een nieuw bedrag bij, geef het dan die klasse. Zou het formulier daarna verspringen (ingelogd, eerder bezorgen gekozen, bestellen dicht), dan staat er eerst "Even geduld". `tests/e2e/afrekenen-eerste-beeld.spec.ts` bewaakt dit.
 
 ## Vóór livegang
 

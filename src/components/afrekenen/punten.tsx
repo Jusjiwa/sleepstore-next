@@ -6,13 +6,13 @@ import { VarkenRondje } from "../ui/Spaarvarken";
 const aantalPunten = (n: number) => `${n} ${n === 1 ? "punt" : "punten"}`;
 
 /** Bovenaan afrekenen. Zonder account een balk die het inloggen opent, ingelogd alleen een regel. */
-export function Inlogbalk({ punten, ingelogd, onInloggen }: { punten: number; ingelogd: boolean; onInloggen: () => void }) {
+export function Inlogbalk({ punten, ingelogd, laden = false, onInloggen }: { punten: number; ingelogd: boolean; /** De mand is nog niet gelezen: de regel staat er al, het aantal nog niet. */ laden?: boolean; onInloggen: () => void }) {
   if (ingelogd) {
-    return punten > 0 ? (
+    return punten > 0 || laden ? (
       <p className="letter-klein flex items-center gap-2">
         <VarkenRondje />
         <span>
-          Met deze bestelling spaar je <b className="font-bold">{aantalPunten(punten)}</b>.
+          Met deze bestelling spaar je <b className="font-bold in-data-laden:invisible">{aantalPunten(punten)}</b>.
         </span>
       </p>
     ) : null;
@@ -21,7 +21,7 @@ export function Inlogbalk({ punten, ingelogd, onInloggen }: { punten: number; in
     <button type="button" aria-haspopup="dialog" onClick={onInloggen} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-sand px-3 py-1 text-left focus-visible:rounded-xl muis:bg-sand-deep">
       <VarkenRondje className="size-6 md:size-7" />
       <span className="letter-klein flex-1 md:text-knop">
-        Log in en spaar <b className="font-bold">{aantalPunten(punten)}</b> met deze bestelling
+        Log in en spaar <b className="font-bold in-data-laden:invisible">{aantalPunten(punten)}</b> met deze bestelling
       </span>
       <span className="letter-klein streep font-bold md:text-knop">Inloggen</span>
       <ChevronRightIcon className="ml-1 size-4" strokeWidth={2.25} />

@@ -28,7 +28,7 @@ const noemtAantal = (r: OverzichtRegel) => r.qty === 1 && /(?:^|, )\d+ [a-z]+$/i
 const Regel = ({ naam, children }: { naam: string; children: ReactNode }) => (
   <div className="flex items-baseline justify-between gap-4">
     <dt>{naam}</dt>
-    <dd className="text-right">{children}</dd>
+    <dd className="text-right in-data-laden:invisible">{children}</dd>
   </div>
 );
 
@@ -42,6 +42,7 @@ export function Besteloverzicht({
   totaal,
   munt,
   reken = bedragDelen,
+  laden = false,
   onWijzig,
   children,
 }: {
@@ -60,6 +61,8 @@ export function Besteloverzicht({
   /** Alleen bij afrekenen: de gekozen munt staat groot bovenaan, de andere twee eronder. Zonder munt: "SRD 4.836 ($124)". */
   munt?: Munt;
   reken?: Reken;
+  /** De mand is nog niet gelezen: één leeg vak, zo hoog als de regels straks zijn (--mand, zie app/(winkel)/afrekenen/page.tsx). */
+  laden?: boolean;
   /** Alleen bij afrekenen: opent de winkelmand. */
   onWijzig?: () => void;
   /** Onder het totaal: de punten. */
@@ -77,6 +80,11 @@ export function Besteloverzicht({
         )}
       </div>
       <ul>
+        {laden && (
+          <li style={{ height: "var(--mand, 7.0625rem)" }} className="border-b border-line py-4">
+            <MandFoto src={null} className="size-20" />
+          </li>
+        )}
         {regels.map((r) => {
           const { srd, usd } = reken(regelTotaal(r));
           return (
@@ -113,7 +121,7 @@ export function Besteloverzicht({
         )}
         <div className="flex items-baseline justify-between gap-4">
           <dt className="letter-knop">Totaal</dt>
-          <dd className="text-right">
+          <dd className="text-right in-data-laden:invisible">
             {munt ? (
               <>
                 <span className="block text-titel md:text-2xl md:leading-8">{inMunt(munt, totaal)}</span>

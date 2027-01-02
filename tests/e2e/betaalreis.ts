@@ -7,12 +7,16 @@ export const PREORDER = { productId: 19021, variationId: 19122, qty: 1, name: "M
 /** De server telt pogingen per internetadres: elke test een eigen adres, anders houden ze elkaar tegen. */
 export const eigenAdres = (page: Page) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}` });
 
+/** Het formulier van /afrekenen staat er al voor de mand is gelezen; pas daarna is het te bedienen. Playwright typt ook in een veld dat inert is, een klant kan dat niet. */
+export const bedienbaar = (page: Page) => expect(page.locator("main [inert]")).toHaveCount(0);
+
 /** Opent /afrekenen met deze regels in de mand. */
 export async function openKassa(page: Page, regels: object[] = [KUSSEN]) {
   await eigenAdres(page);
   await page.goto("/contact");
   await page.evaluate((r) => localStorage.setItem("ss_cart_v1", JSON.stringify(r)), regels);
   await page.goto("/afrekenen");
+  await bedienbaar(page);
 }
 export async function naarAfrekenen(page: Page, regels?: object[]) {
   await openKassa(page, regels);
@@ -21,6 +25,7 @@ export async function naarAfrekenen(page: Page, regels?: object[]) {
 }
 
 export async function vulIn(page: Page) {
+  await bedienbaar(page);
   await page.getByLabel("Voornaam").fill("Ana");
   await page.getByLabel("Achternaam").fill("Bos");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8123456");

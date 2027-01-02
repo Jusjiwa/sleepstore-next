@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bestelknop, eigenAdres, foto, inloggen, KUSSEN, melding, naarAfrekenen, openKassa, PREORDER, vulIn } from "./betaalreis";
+import { bedienbaar, bestelknop, eigenAdres, foto, inloggen, KUSSEN, melding, naarAfrekenen, openKassa, PREORDER, vulIn } from "./betaalreis";
 
 test("afrekenen: foutmeldingen, bezorgen, munt en punten", async ({ page }) => {
   await page.goto("/ontwikkel/afrekenen");
@@ -325,6 +325,7 @@ test("uitloggen wist het afrekenen, en gegevens uit het account komen nooit in d
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inloggen");
   expect(await opslag()).not.toMatch(/Getypt|bakker|ss_afrekenen|ss_checkout/);
   await page.goto("/afrekenen");
+  await bedienbaar(page);
   for (const veld of ["Voornaam", "Achternaam", "E-mailadres"]) await expect(page.getByLabel(veld)).toHaveValue("");
   await expect(page.getByRole("textbox", { name: "Telefoonnummer" })).toHaveValue("");
   await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });

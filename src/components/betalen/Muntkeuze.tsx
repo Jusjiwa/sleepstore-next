@@ -11,7 +11,7 @@ export function Muntkeuze({ label, bedragen, gekozen, onKies }: { /** "In welke 
       {muntenVan(bedragen).map((m) => (
         <Keuzevak key={m} groep={groep} waarde={m} gekozen={gekozen === m} onKies={() => onKies(m)} className="min-h-18 flex-col items-center justify-center">
           <span className="text-knop font-bold">{m}</span>
-          <span className="text-tekst font-medium text-muted">{onderMunt(m, bedragen)}</span>
+          <span className="text-tekst font-medium text-muted in-data-laden:invisible">{onderMunt(m, bedragen)}</span>
         </Keuzevak>
       ))}
     </Keuzerij>

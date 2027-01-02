@@ -2,7 +2,7 @@
 // storingen, betalen door de klant en door iemand anders, het bewijs, inloggen. Draaien met: node scripts/qa.mts
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { QA_GEHEIM, type Bestelling, type Staat } from "../hulp/qa-winkel";
+import type { Bestelling, Staat } from "../hulp/qa-winkel";
 import { bestelknop, eigenAdres, foto, KUSSEN, melding, naarAfrekenen, vulIn as vulStandaardIn } from "./betaalreis";
 
 test.skip(process.env.QA !== "1", "alleen via scripts/qa.mts");
@@ -462,7 +462,7 @@ test.describe("de hero van de homepage volgt de voorraad", () => {
   /** Zoals WooCommerce na een wijziging aan een product. */
   const signaal = async (page: Page) => {
     const data = JSON.stringify({ id: 19021 });
-    const handtekening = createHmac("sha256", QA_GEHEIM).update(data).digest("base64");
+    const handtekening = createHmac("sha256", process.env.WOOCOMMERCE_WEBHOOK_SECRET!).update(data).digest("base64");
     expect((await page.request.post("/api/woocommerce/webhook", { data, headers: { "content-type": "application/json", "x-wc-webhook-topic": "product.updated", "x-wc-webhook-signature": handtekening } })).status()).toBe(200);
   };
   const wordt = (page: Page, titel: string) =>
