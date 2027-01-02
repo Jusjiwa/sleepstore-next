@@ -28,6 +28,11 @@ $make = function (array $meta = [], string $status = 'processing') use ($p) {
 $planned = fn(int $id, int $try = 1) => (bool) as_has_scheduled_action('ssc_meta_purchase', [$id, $try], 'sleepstore-core');
 $meta = fn(int $id) => (string) wc_get_order($id)->get_meta('_ssc_meta_purchase');
 
+// Besteld op de site, betaald aan de kassa: telt als verkoop van de site. Een bon van de kassa zelf niet.
+$id = $make([], 'on-hold'); $o = wc_get_order($id); $o->update_meta_data('_sspos_transaction_id', 'bon-1'); $o->set_payment_method('pos'); $o->set_status('completed'); $o->save();
+$till = $make(['_ssh_source' => '', '_sspos_transaction_id' => 'bon-2'], 'completed');
+T::same('aan de kassa betaald', [true, false], [$planned($id), $planned($till)]);
+
 $id = $make([], 'on-hold');
 T::same('bestellen is geen Purchase', [false, 'unpaid', 0], [$planned($id), SSC_Meta::send($id), $sent()]);
 $o = wc_get_order($id); $o->set_status('processing'); $o->save(); $o->set_date_paid(time() - DAY_IN_SECONDS); $o->save();

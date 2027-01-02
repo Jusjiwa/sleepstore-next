@@ -33,8 +33,9 @@ final class SSC_Meta {
         return wp_get_environment_type() === 'production' ? 'live' : 'off';
     }
 
+    /** Besteld op de site, ook als de klant daarna aan de kassa betaalt. Een gewone verkoop in de winkel niet. */
     private static function ours($o): bool {
-        return $o instanceof WC_Order && $o->get_meta('_ssh_source') && !SleepStore_Core::is_kassa($o);
+        return $o instanceof WC_Order && $o->get_meta('_ssh_source');
     }
 
     public static function queue($order_id, int $attempt = 1, int $delay = self::WAIT): void {

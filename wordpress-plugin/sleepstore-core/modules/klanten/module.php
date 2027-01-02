@@ -379,7 +379,7 @@ final class SSC_Help {
      */
     public static function link_shop(int $order_id): bool {
         $o = wc_get_order($order_id);
-        if (!$o instanceof WC_Order || !SleepStore_Core::is_kassa($o) || $o->get_customer_id() || !in_array($o->get_meta('_ssc_linked'), ['', 'auto'], true)) return false;
+        if (!$o instanceof WC_Order || !SleepStore_Core::is_kassa($o) || $o->get_meta('_ssh_source') || $o->get_customer_id() || !in_array($o->get_meta('_ssc_linked'), ['', 'auto'], true)) return false;
         $p = SSC_Phone::normalize($o->get_billing_phone());
         $id = $p ? SSC_Store::owner($p['digits']) : 0;
         if (!$id || !get_userdata($id) || SSC_Login::is_staff($id)) return false;
@@ -393,6 +393,17 @@ final class SSC_Help {
         $o->save();
         SSC_Store::log('orders_linked', '', $id, "#$order_id uit de winkel");
         return true;
+    }
+
+    /**
+     * De kassa rekent een bestaande bestelling af zonder klant op de bon en stuurt dan klant 0. De bestelling blijft van wie hem
+     * plaatste, anders is hij weg uit het account en spaart hij niet. Een andere klant kiezen mag wel; losmaken doet de winkel hier.
+     */
+    public static function keep_owner($o, $req, $creating) {
+        if ($creating || !$o instanceof WC_Order || !$req->has_param('customer_id') || (int) $req['customer_id'] || (string) $o->get_meta('_sspos_transaction_id') === '' || $o->get_created_via() === 'sleepstore-pos') return $o;
+        $owner = (int) ($o->get_base_data()['customer_id'] ?? 0); // zoals hij in de database staat
+        if ($owner) $o->set_customer_id($owner);
+        return $o;
     }
 
     /** Aan het eind van het verzoek, vóór de punten (5): de kassa vult de bestelling in stappen. */
@@ -411,6 +422,7 @@ final class SSC_Help {
     public static function boot(): void {
         foreach (['woocommerce_new_order', 'woocommerce_update_order'] as $h) add_action($h, function ($id) { self::$bought[(int) $id] = true; });
         add_action('shutdown', [self::class, 'flush_shop'], 4);
+        add_filter('woocommerce_rest_pre_insert_shop_order_object', [self::class, 'keep_owner'], 10, 3);
         SSC_Module::section('klanten', '', [self::class, 'page']);
         SSC_Module::todo(function () {
             global $wpdb;

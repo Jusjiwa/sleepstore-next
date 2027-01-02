@@ -193,7 +193,7 @@ De site stuurt zelf **nooit** `Purchase`, ook niet op de bedankpagina. `content_
 | `GET /rates` | | `{ srd, eur, updatedAt }` |
 | `GET /customer?phone=` | Nummer in elke schrijfwijze | `{ found: false }` of `{ found: true, id, firstName, lastName, phone, points }`. `ssc_phone` 400 |
 | `GET /customers/:id/points` | | `{ total, available, pending, nextAt, expiresAt, cost, value }`. `ssc_not_found` 404 |
-| `POST /customers/:id/points/redeem` | `{ key }` | Code van 5 dollar plus saldo, zie Spaarpunten. `ssc_points` 409 |
+| `POST /customers/:id/points/redeem` | `{ key, employee? }` | Code van 5 dollar plus saldo, zie Spaarpunten. `ssc_points` 409 |
 | `POST /stock-alert` | `{ productId, variationId?, phone, consent: true }` | `{ ok: true }` |
 | `GET` en `POST /orders/:id/messages` | | Zie `kassa-berichten.md` |
 
@@ -201,13 +201,43 @@ Wat de kassa moet aanpassen:
 
 1. **Klant zoeken op nummer** via `GET /customer`, niet via `wc/v3/customers?search`: die vindt een nummer alleen bij precies dezelfde schrijfwijze.
    Alleen nummers die de klant zelf bevestigde worden gevonden.
-2. **Puntencodes uit de lijst met kortingen.** Codes van klanten beginnen met `ss-`. Laat ze weg uit elke zoeklijst; alleen de volledig ingetypte of
-   gescande code mag iets vinden, met `wc/v3/coupons?code=`. Nu kan een medewerker codes van andere klanten zien.
-3. **Code gebruiken** zoals elke coupon: in `coupon_lines` van de bestelling. WooCommerce laat hem één keer toe. Verliest een bon de strijd om
-   dezelfde code, dan blijft hij staan bij "nakijken", zoals nu.
-   Dat kan ook als de klant zijn punten net online gebruikte: dan is de code teruggezet en verlopen.
+2. **Puntencodes uit de lijst met kortingen.** Codes van klanten beginnen met `ss-`. Core geeft ze niet meer terug in `wc/v3/coupons`, ook niet met
+   `search`. Alleen `wc/v3/coupons?code=` met de hele code vindt er een. De kassa hoeft hier niets voor te doen.
+3. **Code gebruiken** zoals elke coupon: in `coupon_lines`, bij het maken van het concept. Zie "Dezelfde code op twee bonnen" hieronder.
 4. **Klant aan de bon** met `customer_id`. Punten komen daarna vanzelf, ook bij terugbetalen. De kassa rekent nooit zelf punten uit.
    Zonder klant aan de bon koppelt Core hem als naam en bevestigd nummer kloppen.
 5. Core herkent een kassabestelling aan `created_via: "sleepstore-pos"` of de meta `_sspos_transaction_id`. Die twee niet wijzigen.
 
-Punten die een klant online gebruikt, lopen niet via de kassa. Een onbetaalde sitebestelling haalt geen voorraad van de kassa weg; de kassa zelf boekt af zoals nu.
+Een onbetaalde sitebestelling haalt geen voorraad van de kassa weg; de kassa zelf boekt af zoals nu.
+
+## Dezelfde code op twee bonnen (**nieuw**)
+
+De code is van de eerste bon waarvan het concept in WooCommerce staat. WooCommerce telt hem dan meteen als gebruikt.
+
+- Komt de tweede kassa later, dan staat `usage_count` al op 1 en weigert de kassa de code bij Afrekenen, vóór het betalen.
+- Komen ze echt tegelijk, dan krijgt precies één concept de code. Het andere verzoek geeft 400 `woocommerce_rest_invalid_coupon`, en er ontstaat geen
+  concept. Core regelt dat met een slot, ook bij de companion. Zonder dat slot kwamen in de proef 5 tot 8 van de 8 verzoeken door.
+- **Te bouwen in de kassa:** krijgt het concept die 400 en heeft de bon een code, laat dat dan meteen zien en neem nog geen geld aan: "Deze code is net
+  gebruikt. Haal hem van de bon." Nu gaat de verkoop zonder concept door. De klant betaalt dan te weinig en de bon komt pas daarna bij "nakijken".
+- Gaat een concept naar de prullenbak, dan is de code meteen weer vrij.
+- Gebruikte de klant zijn punten net online, dan is de code teruggezet en verlopen. Glipt hij er toch door, dan gaan de punten er alsnog af, desnoods onder nul.
+
+## Een sitebestelling aan de kassa afrekenen (**nieuw**)
+
+De bestelling blijft een bestelling van de site (`_ssh_source`), ook als de kassa er `_sspos_transaction_id` op zet.
+
+| Onderwerp | Wat Core doet | Wat de kassa doet |
+|---|---|---|
+| Klant | Stuurt de kassa `customer_id: 0`, dan blijft het account van de klant staan. De punten komen daar. Een andere klant meesturen mag | Niets. Een sitebestelling losmaken van een account kan alleen in WordPress |
+| Gebruikte punten | `sleepstore.points` op de bestelling: `{ "used": 300, "discount": 15 }`, of `null` | Toon de korting op de bon en trek hem af van het totaal |
+| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen |
+| Korting weglaten | Zonder die regel vervalt de korting en krijgt de klant de punten meteen terug | Reken dan het volle bedrag |
+| Voorraad | Gaat er één keer af, zodra de bestelling betaald is. Niet bij het kort op `pending` zetten en niet bij het vervangen van regels | Niets |
+| Meta | Telt als verkoop van de site: één keer `Purchase` na betaling, met het bedrag van dat moment | Niets |
+| Factuur of kassabon | Kassabon, want de betaling staat op de kassa | Niets |
+
+`spaarpunten` is geen gewone code. Op een bestelling zonder gebruikte punten geeft hij 400, en in `wc/v3/coupons` staat hij niet.
+
+Betalen aan de kassa terwijl de bestelling bijna vervalt, en zien of er al een betaalbewijs is: de route `hold` en het veld `sleepstore` op de bestelling.
+Die worden apart gebouwd, in `modules/kassa`. Roep `hold` aan bij "Op de bon zetten" en nog eens vlak voor het betalen. Ligt er een bewijs dat niet is
+afgekeurd, vraag de medewerker dan eerst de bank te laten nakijken: de klant heeft misschien al betaald.

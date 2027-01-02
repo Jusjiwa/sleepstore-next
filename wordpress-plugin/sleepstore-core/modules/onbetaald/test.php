@@ -62,4 +62,11 @@ T::parallel(6, '$o = wc_get_order(' . $ids[0] . '); $o->get_items(); $o->set_sta
 wp_cache_flush(); T::same('zes keer tegelijk op betaald gezet: één keer eraf', 0, $n($last));
 wp_cache_flush(); $to($ids[1], 'processing');
 T::same('precies één melding voor de tweede', 1, count(array_filter(SSC_Unpaid::todo(), fn($t) => str_contains($t[1], 'Eén over'))));
+
+// De kassa rekent hem af terwijl de winkel hem op betaald zet
+$three = T::product('10', ['name' => 'Drie over', 'manage_stock' => true, 'stock_quantity' => 3]); $id = $make('site', 1, $three);
+$o = wc_get_order($id); $o->set_status('pending'); $o->update_meta_data('_sspos_transaction_id', 'bon-3'); $o->save();
+T::same('op de bon: voorraad blijft', 3, $n($three));
+T::parallel(6, '$o = wc_get_order(' . $id . '); $o->get_items(); $o->set_payment_method("pos"); $o->set_status(getmypid() % 2 ? "processing" : "completed"); $o->save();');
+wp_cache_flush(); T::same('kassa en winkel tegelijk: één keer eraf', 2, $n($three));
 remove_filter('pre_wp_mail', $grab, 20);

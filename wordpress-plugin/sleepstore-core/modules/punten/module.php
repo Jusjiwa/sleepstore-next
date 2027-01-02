@@ -30,6 +30,7 @@ final class SSC_Points {
     const INACTIVE = ['cancelled', 'failed', 'refunded', 'trash', 'checkout-draft', 'auto-draft'];
 
     private static array $dirty = [];
+    private static array $slots = []; // codes die dit verzoek vasthoudt
     private static ?array $use = null; // ['key' => reservering, 'points' => aantal] zolang de site een bestelling maakt
 
     private static function t(): string {
@@ -75,7 +76,7 @@ final class SSC_Points {
 
     /** Winkelaankoop die vanzelf bij het account kwam. Of die ook punten geeft, is één keuze op de tab. */
     private static function unconfirmed(WC_Order $o): bool {
-        return SleepStore_Core::is_kassa($o) && in_array($o->get_meta('_ssc_linked'), ['auto', 'phone', 'mail', 'order'], true);
+        return !$o->get_meta('_ssh_source') && SleepStore_Core::is_kassa($o) && in_array($o->get_meta('_ssc_linked'), ['auto', 'phone', 'mail', 'order'], true);
     }
 
     /** Standaard uit. Besluit eigenaar: winkelaankopen sparen als de medewerker de klant koppelt. */
@@ -209,7 +210,8 @@ final class SSC_Points {
 
     /** De site plaatst een bestelling met punten. Eerst reserveren; zonder reservering komt er geen bestelling. */
     public static function reserve($order, $req, $creating) {
-        if (!$creating || !$order instanceof WC_Order || (string) $order->get_meta('_ssc_points_use') === '') return $order;
+        if (!$creating) return self::keep($order, $req);
+        if (!$order instanceof WC_Order || (string) $order->get_meta('_ssc_points_use') === '') return $order;
         self::release();
         $want = (string) $order->get_meta('_ssc_points_use');
         $user = (int) $order->get_customer_id();
@@ -233,6 +235,17 @@ final class SSC_Points {
         } catch (SSC_Error $e) {
             return $e->rest();
         }
+    }
+
+    /**
+     * De kassa rekent een bestelling van de site af en vervangt de regels. Stuurt hij de korting 'spaarpunten' weer mee, dan blijft
+     * die staan voor de punten die al waren afgeschreven. Laat hij hem weg, dan geeft settle() de punten terug.
+     */
+    private static function keep($order, $req) {
+        if (!$order instanceof WC_Order || !in_array(self::ONLINE, array_map(fn($l) => wc_strtolower((string) ($l['code'] ?? '')), (array) $req['coupon_lines']), true)) return $order;
+        $used = self::used($order->get_id());
+        if ($used > 0) self::$use = ['key' => '', 'points' => $used, 'request' => $req];
+        return $order;
     }
 
     /** Zodra de bestelling een nummer heeft, hoort de reservering daarbij. Vanaf hier regelt settle() alles. */
@@ -269,7 +282,34 @@ final class SSC_Points {
     public static function shop_only($valid, $coupon, $discounts) {
         if (!$valid || !$coupon->get_meta('_ssc_points')) return $valid;
         $on = $discounts->get_object();
-        return !($on instanceof WC_Cart || ($on instanceof WC_Order && $on->get_meta('_ssh_source')));
+        if ($on instanceof WC_Cart || ($on instanceof WC_Order && $on->get_meta('_ssh_source'))) return false;
+        return !$on instanceof WC_Order || self::claim($coupon);
+    }
+
+    /**
+     * Twee kassa's met dezelfde code tegelijk: WooCommerce telt het gebruik pas na de controle, dus dan kwamen ze allebei door. De
+     * tweede wacht hier tot het verzoek van de eerste klaar is en telt dan opnieuw.
+     */
+    private static function claim(WC_Coupon $c): bool {
+        global $wpdb;
+        $slot = 'ssc_' . md5(DB_NAME . $wpdb->prefix . 'code:' . $c->get_id());
+        if (!isset(self::$slots[$slot])) {
+            if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', $slot)) !== '1') return false;
+            self::$slots[$slot] = true;
+        }
+        return (int) $wpdb->get_var($wpdb->prepare("SELECT meta_value FROM $wpdb->postmeta WHERE post_id=%d AND meta_key='usage_count'", $c->get_id())) < max(1, $c->get_usage_limit());
+    }
+
+    public static function unclaim(): void {
+        global $wpdb;
+        foreach (array_keys(self::$slots) as $slot) $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $slot));
+        self::$slots = [];
+    }
+
+    /** Codes van klanten niet in een lijst of zoekresultaat van WooCommerce; alleen wie de hele code heeft, vindt hem. */
+    public static function hide_codes(array $args, $req): array {
+        if ((string) $req['code'] === '') $args['meta_query'][] = ['key' => '_ssc_points', 'compare' => 'NOT EXISTS'];
+        return $args;
     }
 
     private static function reassign(int $order_id, int $to): void {
@@ -394,15 +434,15 @@ final class SSC_Points {
     }
 
     /** Wisselt 100 punten in. Dezelfde $key geeft altijd dezelfde code terug, dus dubbel klikken of opnieuw proberen kan geen kwaad. */
-    public static function redeem(int $user_id, string $key, int $staff = 0): array {
+    public static function redeem(int $user_id, string $key, int $staff = 0, string $employee = ''): array {
         if (!preg_match('/^[A-Za-z0-9-]{16,64}$/D', $key)) throw new SSC_Error('ssc_key', 'Ongeldig verzoek.', 400);
-        return self::locked(function () use ($user_id, $key, $staff) {
+        return self::locked(function () use ($user_id, $key, $staff, $employee) {
             global $wpdb;
             $k = "r:$user_id:" . substr(hash('sha256', $key), 0, 40);
             $find = fn() => $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::t() . ' WHERE unique_key=%s', $k));
             if (!($row = $find())) {
                 if (self::sums($user_id)['available'] < self::COST) throw new SSC_Error('ssc_points', 'Je hebt nog niet genoeg punten om in te wisselen.', 409);
-                self::add(['user_id' => $user_id, 'type' => 'redeemed', 'points' => -self::COST, 'key' => $k, 'coupon' => self::new_code(), 'staff_id' => $staff]);
+                self::add(['user_id' => $user_id, 'type' => 'redeemed', 'points' => -self::COST, 'key' => $k, 'coupon' => self::new_code(), 'staff_id' => $staff, 'note' => $employee === '' ? '' : 'Kassa: ' . SSC_Module::text($employee, 60)]);
                 $row = $find();
             }
             return self::coupon($row) + self::balance($user_id) + ['usable' => self::usable($user_id)];
@@ -510,11 +550,19 @@ final class SSC_Points {
         add_filter('woocommerce_rest_pre_insert_shop_order_object', [self::class, 'reserve'], 20, 3);
         add_action('woocommerce_new_order', [self::class, 'attach'], 1, 2);
         add_filter('rest_request_after_callbacks', function ($response, $handler, $req) {
+            if (self::$slots && !did_action('shutdown') && str_starts_with($req->get_route(), '/wc')) self::unclaim();
             if (self::$use && self::$use['request'] === $req) self::release(); // niet bij een verzoek dat een andere plugin tussendoor doet
             return $response;
         }, 10, 3);
         add_filter('woocommerce_get_shop_coupon_data', [self::class, 'virtual_coupon'], 10, 2);
         add_filter('woocommerce_coupon_is_valid', [self::class, 'shop_only'], 10, 3);
+        add_action('shutdown', [self::class, 'unclaim'], 6);
+        add_filter('woocommerce_rest_shop_coupon_object_query', [self::class, 'hide_codes'], 10, 2);
+        // Wat de kassa over een bestelling ziet, zie modules/kassa.
+        add_filter('ssc_kassa_view', function ($view, $o) {
+            $used = self::used($o->get_id());
+            return $view + ['points' => $used ? ['used' => $used, 'discount' => $used / self::COST * (float) self::VALUE] : null];
+        }, 10, 2);
         add_action('woocommerce_refund_deleted', fn($refund, $order) => self::touch($order), 10, 2);
         add_action('shutdown', [self::class, 'flush'], 5);
         add_action('ssc_points_sync', [self::class, 'sync']);
