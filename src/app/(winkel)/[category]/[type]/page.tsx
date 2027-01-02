@@ -19,7 +19,7 @@ async function resolve(params: PageProps<"/[category]/[type]">["params"]) {
 
 export async function generateMetadata({ params }: PageProps<"/[category]/[type]">): Promise<Metadata> {
   const r = await resolve(params);
-  if (!r) return {};
+  if (!r) return { title: "Deze pagina bestaat niet" };
   return { title: `${r.type.title} kopen in Paramaribo`, description: r.type.intro, alternates: { canonical: `/${r.category.slug}/${r.type.slug}` } };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isGaId, isPixelId, trackingAllowed } from "@/lib/flags";
+import { magMeten } from "@/lib/meten";
 import { sizeRows, sizeForWidth } from "@/lib/size-match";
 
 describe("meten staat alleen op productie aan", () => {
@@ -44,5 +45,16 @@ describe("maathulp", () => {
   it("geen maathulp bij één maat of onbekende maten", () => {
     expect(sizeRows("sheet", [val("160 × 200 cm")])).toEqual([]);
     expect(sizeRows("duvet", [val("150 × 200 cm"), val("XL")])).toEqual([]);
+  });
+});
+
+describe("geen adres met een sleutel naar een meetdienst", () => {
+  it("meet de winkel, ook met campagnecodes", () => {
+    for (const [pad, vraag] of [["/", ""], ["/product/x", "?kleur=wit&maat=160-180x200"], ["/", "?utm_source=meta&utm_campaign=x&fbclid=abc&gclid=1"], ["/zoeken", "?q=kussen"], ["/afrekenen", ""]]) expect(magMeten(pad, vraag), pad + vraag).toBe(true);
+  });
+  it("nooit een pagina van de klant, en nooit een sleutel of contactgegeven in het adres", () => {
+    for (const pad of ["/account", "/account/bestellingen/1", "/bestelling/1", "/betalen/1", "/betalen"]) expect(magMeten(pad, ""), pad).toBe(false);
+    for (const v of ["?key=wc_order_x", "?KEY=x", "?utm_source=a&code=b", "?token=x", "?login=x&key=y", "?email=x", "?billing_phone=1"]) expect(magMeten("/", v), v).toBe(false);
+    expect(magMeten("/betalenmaar", "")).toBe(true);
   });
 });

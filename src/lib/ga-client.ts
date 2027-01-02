@@ -14,7 +14,7 @@ declare global {
 }
 
 let id = "";
-let sawOrder = false;
+let uit = false;
 /** Gebeurtenissen van vóór het laden (een productpagina meldt zich eerder dan gtag er is): gaan mee zodra het kan. */
 const pending: [string, Record<string, unknown>][] = [];
 
@@ -24,20 +24,20 @@ const setOff = (off: boolean) => {
 };
 
 /**
- * Zet Google Analytics aan of uit voor deze pagina; true als er gemeten mag worden. De betaalpagina heeft een
- * ordersleutel in de URL: die pagina gaat niet naar Google. Daarna blijft het in dit tabblad uit tot de pagina
- * opnieuw laadt, want de volgende paginaweergave zou die URL als vorige pagina meesturen.
+ * Zet Google Analytics aan of uit voor deze pagina; true als er gemeten mag worden. Een adres met een sleutel gaat niet
+ * naar Google (lib/meten.ts). Daarna blijft het in dit tabblad uit tot de pagina opnieuw laadt, want de volgende
+ * paginaweergave zou dat adres als vorige pagina meesturen.
  */
-export function setAnalytics(gaId: string, pathname: string) {
+export function setAnalytics(gaId: string, mag: boolean) {
   id = gaId;
-  sawOrder ||= pathname.startsWith("/bestelling");
-  setOff(sawOrder);
-  return !sawOrder;
+  uit ||= !mag;
+  setOff(uit);
+  return !uit;
 }
 
 /** Direct vóór het doorsturen naar de betaalpagina: de schakelaar moet om zijn voordat de URL verandert. */
 export function pauseAnalytics() {
-  sawOrder = true;
+  uit = true;
   setOff(true);
 }
 

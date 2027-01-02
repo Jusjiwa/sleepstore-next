@@ -1,6 +1,6 @@
 // Kop en voet van de pagina voor iemand anders die betaalt: alleen het logo, en hoe je ons bereikt. Geen menu, geen mand.
 import { SITE, whatsappHelpUrl } from "@/config/site";
-import { Logo } from "../layout/Header";
+import { Logo } from "../layout/Logo";
 
 export const BetalerKop = () => (
   <header className="border-b border-line bg-paper">

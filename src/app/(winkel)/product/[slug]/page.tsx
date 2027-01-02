@@ -47,7 +47,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const data = await productPage((await params).slug);
-  if (!data) return {};
+  if (!data) return { title: "Deze pagina bestaat niet" };
   const name = data.member.color ? `${data.family.title} ${data.member.color}` : data.family.title;
   const img = data.product.images[0];
   return {

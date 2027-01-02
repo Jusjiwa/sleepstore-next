@@ -1,11 +1,12 @@
 "use client";
-// Meta Pixel, Google Analytics en Hotjar (overgenomen van de december site). Rendert niets. Er is geen cookiebalk
+// Alleen in de zone (winkel): src/app/(winkel)/layout.tsx. Meta Pixel, Google Analytics en Hotjar (overgenomen van de december site). Rendert niets. Er is geen cookiebalk
 // (keuze van de eigenaar, 23 november 2026: de site richt zich op Suriname). Wat hier binnenkomt is al door lib/flags.ts
 // gezeefd: in de demo en op een preview zijn alle drie leeg en gebeurt er niets, ook geen script van buiten.
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { loadAnalytics, setAnalytics } from "@/lib/ga-client";
 import { configureTracking, initPixel, loadPixel, trackPageView } from "@/lib/meta-client";
+import { magMeten } from "@/lib/meten";
 
 declare global {
   interface Window {
@@ -19,15 +20,19 @@ const whenIdle = (start: () => void) => {
   else setTimeout(start, 1500);
 };
 
+/** Dit tabblad stond op een adres met een sleutel: dan meten we niets meer tot de pagina opnieuw laadt. */
+let gestopt = false;
+
 /** Elke waarde is leeg als dat onderdeel uitstaat. */
 export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: string; hotjarId: string }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    const active = pixelId !== "";
+    gestopt ||= !magMeten(location.pathname, location.search);
+    const active = pixelId !== "" && !gestopt;
     configureTracking({ active });
-    // Meteen, niet pas bij het laden: op de betaalpagina gaat Google Analytics direct uit.
-    const ga = gaId !== "" && setAnalytics(gaId, pathname);
+    // Meteen, niet pas bij het laden: op een adres met een sleutel gaat Google Analytics direct uit.
+    const ga = gaId !== "" && setAnalytics(gaId, !gestopt);
     // De wachtrij van de Pixel staat meteen klaar, zodat de eerste ViewContent niet verloren gaat.
     if (active) {
       initPixel(pixelId);
@@ -44,7 +49,7 @@ export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: s
   // Hotjar: eenmaal, buiten het kritieke pad. Volgt routewissels zelf.
   useEffect(() => {
     const id = Number(hotjarId);
-    if (!id) return;
+    if (!id || gestopt) return;
     whenIdle(() => {
       if (window.hj) return;
       const hj = function (...args: unknown[]) {

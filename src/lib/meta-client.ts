@@ -55,8 +55,7 @@ export function loadPixel() {
 let lastPageView = "";
 /** Eén PageView per daadwerkelijke routewissel (geen dubbele bij rerenders). */
 export function trackPageView(path: string) {
-  // De betaalpagina heeft een ordersleutel in de URL: die pagina melden we niet aan Meta.
-  if (!canTrack() || !window.fbq || lastPageView === path || path.startsWith("/bestelling")) return;
+  if (!canTrack() || !window.fbq || lastPageView === path) return;
   lastPageView = path;
   window.fbq("track", "PageView");
 }

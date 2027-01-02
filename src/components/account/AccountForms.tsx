@@ -2,7 +2,7 @@
 // Formulieren van Mijn account. Elk formulier praat met een server action; zonder JavaScript werkt het ook.
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { confirmReset, loginWithPassword, register, requestCode, requestReset, updateProfile, verifyCode, type FormState } from "@/app/account/actions";
+import { confirmReset, loginWithPassword, register, requestCode, requestReset, updateProfile, verifyCode, type FormState } from "@/app/(prive)/account/actions";
 import { Field, inputClass } from "../Field";
 import { PhoneField } from "../PhoneField";
 import { SpinnerIcon } from "../Icons";

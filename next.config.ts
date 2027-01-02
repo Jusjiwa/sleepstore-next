@@ -34,7 +34,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // De checkout is functioneel en hoort niet in zoekresultaten.
-      { source: "/account/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
+      // strict-origin: geen pad met een bestelnummer of sleutel als vorige pagina, ook niet naar onze eigen winkelpagina's (daar
+      // lezen meetscripts document.referrer). Niet no-referrer: dan valt bij een formulier de Origin weg die wij controleren.
+      { source: "/account/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
       { source: "/afrekenen", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // Het betaalscherm en de pagina voor een betaler hebben een sleutel in het adres: nooit indexeren, nooit als referrer meesturen.
       {

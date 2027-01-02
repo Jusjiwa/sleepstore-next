@@ -12,7 +12,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/[category]">): Promise<Metadata> {
   const c = getCategory((await params).category);
-  if (!c) return {};
+  if (!c) return { title: "Deze pagina bestaat niet" };
   return { title: `${c.title} kopen in Paramaribo`, description: c.intro, alternates: { canonical: `/${c.slug}` } };
 }
 

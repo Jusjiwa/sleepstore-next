@@ -1,0 +1,120 @@
+// De drie zones: (winkel) mag meten, (prive) en (kaal) nooit. In de gewone demobouw laadt er nergens iets. Met METEN=1
+// (npm run test:meten, een bouw buiten de demo met nepnummers) laden de scripts in de winkel wel, en is dit het echte bewijs.
+import { expect, test, type Page } from "@playwright/test";
+
+const METEN = process.env.METEN === "1";
+const MEETDIENST = /(^|\.)(facebook\.(com|net)|google-analytics\.com|googletagmanager\.com|analytics\.google\.com|doubleclick\.net|hotjar\.(com|io))$/;
+const PRIVE = ["/account", "/account/registreren", "/account/bestaat-niet", "/bestelling/1?key=wc_order_geheim", "/bestelling", "/betalen/1?code=geheim", "/betalen"];
+
+/** Houdt elk verzoek naar een meetdienst tegen en onthoudt het, met de pagina die erom vroeg. */
+async function luister(page: Page) {
+  const verzoeken: string[] = [];
+  await page.route(
+    (url) => MEETDIENST.test(url.hostname),
+    (route) => {
+      verzoeken.push(`${new URL(page.url()).pathname} > ${route.request().url()}`);
+      return route.abort();
+    },
+  );
+  return verzoeken;
+}
+const globalen = (page: Page) => page.evaluate(() => ["fbq", "_fbq", "gtag", "dataLayer", "hj", "_hjSettings"].filter((n) => n in window));
+/** De scripts wachten op een rustig moment, uiterlijk drie seconden. */
+const rust = (page: Page) => page.evaluate(() => new Promise((r) => requestIdleCallback(() => setTimeout(r, 300), { timeout: 3500 })));
+const merk = (page: Page) => page.evaluate(() => void ((window as unknown as { merk: number }).merk = 1));
+const nogMerk = (page: Page) => page.evaluate(() => "merk" in window);
+
+async function niets(page: Page, verzoeken: string[]) {
+  await rust(page);
+  expect(await globalen(page), page.url()).toEqual([]);
+  expect(verzoeken, page.url()).toEqual([]);
+}
+/** Begint in de winkel. Met METEN=1 moeten daar alle drie de diensten draaien, anders bewijst de rest niets. */
+async function beginInWinkel(page: Page, adres: string, verzoeken: string[]) {
+  await page.goto(adres);
+  await rust(page);
+  if (METEN) {
+    await expect.poll(() => verzoeken.length).toBe(3);
+    expect(await globalen(page)).toEqual(["fbq", "_fbq", "gtag", "dataLayer", "hj", "_hjSettings"]);
+  } else {
+    expect(await globalen(page)).toEqual([]);
+    expect(verzoeken).toEqual([]);
+  }
+  await merk(page);
+  verzoeken.length = 0;
+}
+
+test("geen meetscript op account, bestelling en betalen bij een direct bezoek", async ({ page }) => {
+  const verzoeken = await luister(page);
+  for (const adres of PRIVE) {
+    await page.goto(adres);
+    await niets(page, verzoeken);
+  }
+});
+
+test("ook niet via een link vanuit de winkel: elke overgang laadt de pagina opnieuw", async ({ page }) => {
+  const verzoeken = await luister(page);
+  await beginInWinkel(page, "/contact", verzoeken);
+  await page.locator("header").getByRole("link", { name: "Mijn account" }).click();
+  await expect(page).toHaveURL("/account");
+  expect(await nogMerk(page)).toBe(false);
+  await niets(page, verzoeken);
+
+  // Binnen de zone zelf blijft het gewoon snel, zonder herladen.
+  await merk(page);
+  await page.getByRole("link", { name: /Maak er een aan/ }).click();
+  await expect(page).toHaveURL("/account/registreren");
+  expect(await nogMerk(page)).toBe(true);
+
+  // Terug naar de winkel: weer een volle lading, en het adres van Mijn account gaat niet als vorige pagina mee.
+  await page.locator("footer").getByRole("link", { name: "Veelgestelde vragen" }).locator("visible=true").click();
+  await expect(page).toHaveURL("/veelgestelde-vragen");
+  expect(await nogMerk(page)).toBe(false);
+  expect(await page.evaluate(() => document.referrer)).not.toContain("account");
+});
+
+test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
+  const verzoeken = await luister(page);
+  await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
+  await page.addInitScript(() => localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/" }])));
+  await beginInWinkel(page, "/afrekenen", verzoeken);
+  await page.getByLabel("Voornaam").fill("Test");
+  await page.getByLabel("Achternaam").fill("Klant");
+  await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
+  await page.getByLabel("E-mailadres").fill("test@example.com");
+  // Buiten de demo staat de knop uit zonder gekoppelde winkel; het formulier zelf doet dan nog hetzelfde.
+  await page.locator("main form").evaluate((f: HTMLFormElement) => f.requestSubmit());
+  await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim");
+  expect(await nogMerk(page)).toBe(false);
+  await niets(page, verzoeken);
+});
+
+test("een oude link met een sleutel op een winkelpagina wordt niet gemeten, een campagnelink wel", async ({ page }) => {
+  const verzoeken = await luister(page);
+  await page.goto("/?key=wc_order_geheim");
+  await niets(page, verzoeken);
+  await page.goto("/contact?utm_source=test&fbclid=x");
+  await rust(page);
+  if (METEN) await expect.poll(() => verzoeken.length).toBe(3);
+  else expect(verzoeken).toEqual([]);
+});
+
+test("elke zone heeft een echte 404 met het eigen kader", async ({ page }) => {
+  await luister(page);
+  for (const [adres, kop, link] of [["/een/twee/drie", 1, 1], ["/account/bestaat-niet", 1, 1], ["/bestelling", 1, 1], ["/betalen", 0, 0], ["/betalen/1/2", 0, 0]] as const) {
+    expect((await page.goto(adres))?.status(), adres).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Deze pagina bestaat niet");
+    await expect(page, adres).toHaveTitle("Deze pagina bestaat niet | SleepStore");
+    await expect(page.locator(".site-footer"), adres).toHaveCount(kop);
+    await expect(page.getByRole("button", { name: /Winkelmand/ }).locator("visible=true"), adres).toHaveCount(link);
+  }
+});
+
+test("sleutels en klantpagina's gaan nooit mee als vorige pagina", async ({ request }) => {
+  for (const [adres, verwacht] of [["/account", "strict-origin"], ["/bestelling/1", "no-referrer"], ["/betalen/1", "no-referrer"]]) {
+    const kop = (await request.get(adres)).headers();
+    expect(kop["referrer-policy"], adres).toBe(verwacht);
+    expect(kop["x-robots-tag"], adres).toContain("noindex");
+    expect(kop["cache-control"], adres).toContain("no-store");
+  }
+});

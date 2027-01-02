@@ -6,6 +6,8 @@ const mand = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/ontwikkel/product");
+  // Een keuze van vóór het moment dat React de lijst overneemt telt nog niet; zie docs/structuur.md, bekende punten.
+  await page.waitForFunction(() => Object.keys(document.querySelector("main select") ?? {}).some((k) => k.startsWith("__reactProps")));
 });
 
 test("aantal: prijs, korting en punten gaan mee met de keuze", async ({ page }) => {

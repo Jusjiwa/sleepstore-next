@@ -4,7 +4,7 @@ import { SITE, whatsappHelpUrl } from "@/config/site";
 import { LINKS, voorladen } from "@/lib/view/links";
 import { FOOTER_KOLOMMEN } from "@/lib/view/menu";
 import { BerichtIcon, ChevronIcon, FacebookIcon, InstagramIcon, MailIcon, PhoneIcon, TikTokIcon } from "../Icons";
-import { Logo } from "./Header";
+import { Logo } from "./Logo";
 
 const SOCIAAL = { Facebook: FacebookIcon, Instagram: InstagramIcon, TikTok: TikTokIcon } as const;
 // Regels staan 36 uit elkaar; het aanraakvlak vult die ruimte helemaal op.

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:meten": "node scripts/meten.mts",
     "snapshot": "node scripts/catalog-snapshot.mts"
   },
   "dependencies": {

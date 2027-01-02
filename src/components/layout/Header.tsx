@@ -1,6 +1,5 @@
 // Kop van de site. Telefoon en tablet: menu, logo, mand; deze regel blijft staan bij scrollen. Vanaf 1100 px: logo,
 // menu met megamenu, en rechts account, zoeken en mand. De regel met recensies en USP's eronder scrolt gewoon weg.
-import Image from "next/image";
 import Link from "next/link";
 import { LINKS } from "@/lib/view/links";
 import { menuPunten } from "@/lib/view/menu";
@@ -8,14 +7,9 @@ import { UspRegel } from "../blokken/UspRij";
 import { UserIcon } from "../Icons";
 import { ZoekIcoon } from "../zoeken/ZoekKnop";
 import { CartButton } from "./CartButton";
+import { Logo } from "./Logo";
 import { Megamenu } from "./Megamenu";
 import { TelefoonMenu } from "./TelefoonMenu";
-
-export const Logo = ({ className = "", eerst = false }: { className?: string; eerst?: boolean }) => (
-  <Link href={LINKS.home} aria-label="SleepStore, naar de homepage" className="relative block after:absolute after:-inset-y-2 after:inset-x-0">
-    <Image src="/brand/sleepstore-logo.png" width={1478} height={371} alt="" preload={eerst} sizes="163px" className={className} />
-  </Link>
-);
 
 export async function Header() {
   const punten = await menuPunten();
