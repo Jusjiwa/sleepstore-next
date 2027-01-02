@@ -39,7 +39,7 @@ export function ProductblokKaart({ product, naamregels = 1 }: { product: CardPro
       {product.regel && <p className="letter-klein text-muted">{product.regel}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <Kaartprijs srd={product.prijsSrd} />
-        <MandKnop naam={product.naam} href={product.href} mandregel={product.mandregel} uitverkocht={weg} />
+        <MandKnop product={product} />
       </div>
     </article>
   );

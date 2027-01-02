@@ -8,7 +8,8 @@ import { KLEINE_TEGELS, sierkussenTegel, TEGELS } from "./beelden";
 import { LINKS } from "./links";
 import type { FilterProduct } from "./filter";
 import type { Variant } from "./koop";
-import type { Beeld, CardProduct, Foto, Kleur, VraagAntwoord } from "./types";
+import type { CartLine } from "@/lib/cart";
+import type { Beeld, CardProduct, Foto, Kleur, Maatkeuze, VraagAntwoord } from "./types";
 
 const winkel = (pad: string) => `https://sleepstore.sr/wp-content/uploads/${pad}`;
 const plat = (src: string, breedte: number, hoogte: number): Beeld => ({ src, breedte, hoogte, alt: "" });
@@ -300,3 +301,19 @@ export const HOESLAKEN_STUKKEN = [
   { kop: "Katoenen hoeslaken of complete set?", tekst: "Met een los hoeslaken vervang je alleen wat nodig is. Handig als je al mooie slopen of een overtrek hebt. Wil je alles in dezelfde kleur en stof, dan is een complete lakenset makkelijker. Je vindt beide online en in onze winkel in Hermitage Mall in Paramaribo." },
 ];
 export const HOESLAKEN_FOTO = plat(winkel("2025/01/8717703801156_1600px.webp"), 1600, 1200);
+
+const regel = (productId: number, variationId: number, name: string, variant: string, image: string, priceCents: number, href: string): CartLine => ({ productId, variationId, qty: 1, name, variant, image, priceCents, href });
+const LAKENSET_MATEN: Maatkeuze[] = ["160 × 200, Queen", "180 × 200, King", "200 × 200, Super King"].map((naam, i) => ({
+  naam,
+  regel: regel(20518, 205180 + i, "Bamboekatoen lakenset Ocean Teal", naam, TEGELS.oceanTeal.src, i === 2 ? 10900 : 9900, LINKS.lakensets),
+  uitverkocht: i === 0,
+}));
+export const MANDREGELS: CartLine[] = [
+  regel(7431, 102, "Jersey hoeslaken", "Wit, 160/180 × 200 cm", winkel(JERSEY_FOTO.Wit), 2500, LINKS.hoeslakens),
+  regel(7431, 100, "Jersey hoeslaken", "Wit, 80/100 × 200 cm", winkel(JERSEY_FOTO.Wit), 1300, LINKS.hoeslakens),
+  regel(20518, 205181, "Bamboekatoen lakenset", "Ocean Teal, 180 × 200 cm", TEGELS.oceanTeal.src, 9900, LINKS.lakensets),
+];
+const aanrader = (naam: string, productId: number, cents: number, beeld: Beeld): CardProduct => ({ ...KAART, slug: naam, naam, href: LINKS.hoofdkussens, prijsUsdCents: cents, prijsSrd: cents * 0.39, beeld, kleuren: [], mandregel: regel(productId, 0, naam, "", beeld.src, cents, LINKS.hoofdkussens) });
+export const AANRADERS: CardProduct[] = [aanrader("OrthiFlex Pillow", 23161, 8500, TEGELS.orthiflex), aanrader("Memory Foam Pillow", 19021, 5800, TEGELS.memoryFoam), aanrader("3D Sense Pillow", 23162, 4800, TEGELS.senseKussen)];
+/** Kaart waarvan alleen de maat nog te kiezen is: het mandje opent "Kies je maat". */
+export const KAART_MET_MATEN: CardProduct = { ...KAART, slug: "ocean-teal", naam: "Bamboekatoen lakenset Ocean Teal", regel: "Vierdelig", href: LINKS.lakensets, prijsUsdCents: 9900, prijsSrd: 3861, beeld: TEGELS.oceanTeal, kleuren: [], maten: LAKENSET_MATEN };

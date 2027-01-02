@@ -31,7 +31,7 @@ describe("koppen: op een telefoon nooit meer dan twee regels", () => {
 
   it("laat elke kop via het gedeelde onderdeel Heading lopen", () => {
     // Uitzondering: de titel van de winkelmand bevat het aantal artikelen in een eigen stijl en is altijd kort.
-    const allowed = new Set(["src/components/Heading.tsx", "src/components/cart/CartPopup.tsx"]);
+    const allowed = new Set(["src/components/Heading.tsx"]);
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
@@ -46,6 +46,5 @@ describe("koppen: op een telefoon nooit meer dan twee regels", () => {
     };
     walk("src");
     expect(offenders).toEqual([]);
-    expect((readFileSync("src/components/cart/CartPopup.tsx", "utf8").match(/<h[123][\s>]/g) ?? []).length).toBe(1);
   });
 });

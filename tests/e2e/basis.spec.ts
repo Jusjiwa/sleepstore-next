@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /** Elke pagina die bij deze ronde hoort. Een nieuwe pagina komt hier bij. */
 /** Elke controlepagina heeft zijn eigen voorbeelden, dus daar staan meer h1 op. */
-const CONTROLE = ["/ontwikkel", "/ontwikkel/product", "/ontwikkel/categorie"];
+const CONTROLE = ["/ontwikkel", "/ontwikkel/product", "/ontwikkel/categorie", "/ontwikkel/winkelmand"];
 const PAGINAS = ["/", ...CONTROLE, "/hoeslakens", "/product/hotel-verenkussen"];
 const BREEDTES = [360, 390, 768, 1100, 1440];
 

@@ -57,7 +57,7 @@ export function Winkelkaart({ product, naamregels = 1, maat = "(min-width: 1400p
       {product.regel && <p className="letter-klein text-muted">{product.regel}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <Kaartprijs srd={product.prijsSrd} />
-        <MandKnop naam={product.naam} href={product.href} mandregel={product.mandregel} uitverkocht={weg} />
+        <MandKnop product={product} />
       </div>
       <div className="mt-2 grid gap-2">
         <VoorraadRegel voorraad={product.voorraad} />

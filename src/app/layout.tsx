@@ -6,7 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { SITE } from "@/config/site";
 import { Tracking } from "@/components/Tracking";
-import { ALLOW_INDEXING, GA_ID, HOTJAR_ID, IS_DEMO, META_PIXEL_ID } from "@/lib/flags";
+import { ALLOW_INDEXING, GA_ID, HOTJAR_ID, META_PIXEL_ID } from "@/lib/flags";
 import "./globals.css";
 
 // next/font haalt de letters bij de build op en serveert ze van ons eigen adres. Tenor Sans heeft een gewicht; Nunito
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <Footer />
         <Suspense fallback={null}>
-          <LazyCart demo={IS_DEMO} />
+          <LazyCart />
           {/* Rendert alleen als er iets te meten valt: in de demo en op een preview zijn alle ID's leeg. */}
           {(META_PIXEL_ID || GA_ID || HOTJAR_ID) && <Tracking pixelId={META_PIXEL_ID} gaId={GA_ID} hotjarId={HOTJAR_ID} />}
         </Suspense>

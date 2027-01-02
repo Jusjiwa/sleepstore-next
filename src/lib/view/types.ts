@@ -17,6 +17,14 @@ export interface Kleur {
   uitverkocht?: boolean;
 }
 
+export interface Maatkeuze {
+  /** "180 × 200, King" */
+  naam: string;
+  /** De regel die in de mand gaat; de prijs in de lijst komt hier ook uit. */
+  regel: CartLine;
+  uitverkocht?: boolean;
+}
+
 export interface CardProduct {
   /** Uniek binnen een rij. Gelijk aan de slug van het product in de winkel, als het daar bestaat. */
   slug: string;
@@ -38,6 +46,8 @@ export interface CardProduct {
    * null: het mandje op de kaart gaat naar de productpagina, daar kies je eerst.
    */
   mandregel: CartLine | null;
+  /** Alleen nog een maat te kiezen: dan opent het mandje "Kies je maat" in plaats van de productpagina. */
+  maten?: Maatkeuze[];
 }
 
 export interface Recensie {
