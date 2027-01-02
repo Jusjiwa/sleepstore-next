@@ -65,7 +65,7 @@ export function ZoekVenster({ open, onSluit, id }: { open: boolean; onSluit: () 
       <div className="flex h-full flex-col overflow-y-auto overscroll-contain kop:h-auto kop:max-h-dvh">
         <div className="sticky top-0 z-10 shrink-0 bg-paper kop:border-b kop:border-line">
           <div className="inhoud flex items-center gap-2 py-2 kop:grid kop:h-19.75 kop:grid-cols-[1fr_40rem_1fr] kop:gap-0 kop:py-0">
-            <Link href={LINKS.home} aria-label="SleepStore, naar de homepage" className="max-kop:hidden">
+            <Link href={LINKS.home} aria-label="SleepStore, naar de homepage" className="relative after:absolute after:inset-x-0 after:-inset-y-2 max-kop:hidden">
               <Image src="/brand/sleepstore-logo.png" width={1478} height={371} alt="" sizes="163px" className="h-10.25 w-40.75" />
             </Link>
             <ZoekVeld

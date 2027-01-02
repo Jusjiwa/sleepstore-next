@@ -27,7 +27,7 @@ export function ZoekIcoon() {
           e.preventDefault();
           setOpen(true);
         }}
-        className="grid h-11 w-10 place-items-center rounded-full indruk focus-visible:rounded-full"
+        className="-mx-0.5 grid size-11 place-items-center rounded-full indruk focus-visible:rounded-full"
       >
         <SearchIcon className="size-6" />
       </Link>

@@ -17,6 +17,7 @@ export const LINKS = {
   vragen: "/veelgestelde-vragen",
   contact: "/contact",
   voorwaarden: "/algemene-voorwaarden",
+  privacy: "/privacybeleid",
 } as const;
 
 /** Next kiest zelf wat hij vooraf laadt, behalve Mijn account: dat is een andere zone, dus daar laadt de pagina toch opnieuw. */

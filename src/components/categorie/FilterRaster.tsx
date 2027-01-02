@@ -19,8 +19,8 @@ const LEEG: FilterKeuze = { maat: [], kleur: [], soort: [] };
 
 function Vinkje({ naam, aan, onWissel, children }: { naam: string; aan: boolean; onWissel: () => void; children?: ReactNode }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-10">
-      <span className="relative grid size-6 shrink-0 place-items-center">
+    <label className="relative isolate flex min-h-11 cursor-pointer items-center gap-3 after:absolute after:inset-x-0 after:-inset-y-0.5 md:min-h-10">
+      <span className="relative z-1 grid size-6 shrink-0 place-items-center">
         <input type="checkbox" checked={aan} onChange={onWissel} className="peer size-6 cursor-pointer appearance-none rounded-lg border border-field bg-paper checked:border-selected checked:bg-selected" />
         <CheckIcon className="pointer-events-none absolute hidden size-4 text-white peer-checked:block" strokeWidth={2.5} />
       </span>
@@ -101,14 +101,14 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
           </div>
         )}
         <div className="mb-4 flex min-h-12 items-center gap-3">
-          <button type="button" aria-haspopup="dialog" onClick={() => setBlad("filters")} className="letter-klein relative inline-flex h-9 items-center gap-2 rounded-full indruk border border-ink px-4 font-bold after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
+          <button type="button" aria-haspopup="dialog" onClick={() => setBlad("filters")} className="letter-klein relative inline-flex h-9 items-center gap-2 rounded-full indruk border border-ink px-4 font-bold after:absolute after:-inset-1.25 focus-visible:rounded-full kop:hidden">
             <FilterIcon className="size-4" />
             Filters{gekozen > 0 && ` (${gekozen})`}
           </button>
           <p role="status" className="letter-klein flex-1 text-muted kop:text-tekst">
             {aantal}
           </p>
-          <button type="button" aria-haspopup="dialog" aria-label="Sorteren" onClick={() => setBlad("sorteren")} className="relative grid size-9 place-items-center rounded-full indruk border border-ink after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
+          <button type="button" aria-haspopup="dialog" aria-label="Sorteren" onClick={() => setBlad("sorteren")} className="relative grid size-9 place-items-center rounded-full indruk border border-ink after:absolute after:-inset-1.25 focus-visible:rounded-full kop:hidden">
             <SorteerIcon className="size-4" />
           </button>
           <label className="knop relative px-6! inset-ring inset-ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 max-kop:hidden muis:bg-sand">

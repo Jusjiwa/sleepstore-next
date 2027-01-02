@@ -7,12 +7,12 @@ import { BerichtIcon, ChevronIcon, FacebookIcon, InstagramIcon, MailIcon, PhoneI
 import { Logo } from "./Logo";
 
 const SOCIAAL = { Facebook: FacebookIcon, Instagram: InstagramIcon, TikTok: TikTokIcon } as const;
-// Regels staan 36 uit elkaar; het aanraakvlak vult die ruimte helemaal op.
-const regel = "letter-tekst flex min-h-11 items-center kop:min-h-9 muis:streep";
+// Op desktop staan de regels 36 uit elkaar; het tikvlak is er 44 en steekt boven en onder 4 uit.
+const regel = "letter-tekst relative flex min-h-11 items-center kop:min-h-9 kop:after:absolute kop:after:inset-x-0 kop:after:-inset-y-1 muis:streep";
 
 const Contact = ({ href, teken, children }: { href: string; teken: ReactNode; children: ReactNode }) => (
   <li>
-    <a href={href} className="letter-knop flex min-h-11 items-center gap-4 kop:min-h-10">
+    <a href={href} className="letter-knop relative flex min-h-11 items-center gap-4 kop:min-h-10 kop:after:absolute kop:after:inset-x-0 kop:after:-inset-y-0.5">
       <span className="text-muted">{teken}</span>
       <span className="streep">{children}</span>
     </a>
@@ -38,14 +38,14 @@ function Kolom({ kop, children }: { kop: string; children: ReactNode }) {
   );
 }
 
-export function Footer() {
+export function Footer({ logoVooraf }: { logoVooraf?: boolean }) {
   const { address } = SITE;
   return (
     <footer className="site-footer border-t border-line bg-sand">
       <div className="inhoud pb-8 pt-10 kop:pt-16">
         <div className="grid gap-8 kop:flex kop:justify-between kop:gap-8 vol:justify-start vol:gap-20">
           <div>
-            <Logo className="h-9 w-35.75 kop:h-10.25 kop:w-40.75" />
+            <Logo className="h-9 w-35.75 kop:h-10.25 kop:w-40.75" vooraf={logoVooraf} />
             <p className="letter-titel mt-8">Hulp nodig?</p>
             <p className="letter-tekst mt-1 whitespace-nowrap text-muted">Onze klantenservice helpt je graag.</p>
             <ul className="mt-2">
@@ -99,6 +99,11 @@ export function Footer() {
               Algemene voorwaarden
             </Link>{" "}
             zijn van toepassing.
+            <span className="max-kop:hidden"> · </span>
+            <br className="kop:hidden" />
+            <Link href={LINKS.privacy} prefetch={voorladen(LINKS.privacy)} className="streep relative after:absolute after:inset-x-0 after:-inset-y-3">
+              Privacybeleid
+            </Link>
           </p>
           <ul className="-ml-2.5 flex kop:-mr-2.5">
             {SITE.socials.map((s) => {

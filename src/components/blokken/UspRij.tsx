@@ -35,7 +35,7 @@ export function UspRij() {
 /** Telefoon: balk van 36 onder de kop. Elke regel staat 3,3 seconde stil en vervaagt dan naar de volgende (globals.css, usp-rol). */
 export function UspRegel() {
   return (
-    <div className="usp-regel h-9 overflow-hidden md:hidden">
+    <aside aria-label="Voordelen" className="usp-regel h-9 overflow-hidden md:hidden">
       <ul className="usp-rol grid h-full">
         {[<RecensieScore key="score" plek="telefoonregel" />, ...USPS].map((usp, i) => (
           // Een negatieve vertraging: elke regel begint alvast op zijn eigen plek in de ronde van vier.
@@ -51,6 +51,6 @@ export function UspRegel() {
           </li>
         ))}
       </ul>
-    </div>
+    </aside>
   );
 }

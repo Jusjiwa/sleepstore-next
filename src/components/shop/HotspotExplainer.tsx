@@ -99,15 +99,15 @@ export function HotspotExplainer({
           <div className="absolute left-0 w-full" style={{ aspectRatio: `${image.width} / ${image.height}`, top: `${-crop.top / visible}%`, transform: tilt ? `rotate(${tilt.rotate}deg) scale(${tilt.scale})` : undefined }}>
             <Image src={image.src} width={image.width} height={image.height} alt={image.alt} sizes="(min-width: 1024px) 820px, 100vw" className="h-full w-full object-cover mix-blend-multiply" />
             {set.items.map((item, i) => (
-              // Tikvlak van 44 px rond een rondje van 32 px, gecentreerd op het punt.
+              // Tikvlak van 44 px (ook als het product kleiner staat) rond een rondje van 32 px, gecentreerd op het punt.
               <button
                 key={item.id}
                 type="button"
                 aria-label={`${i + 1}. ${item.title}`}
                 aria-expanded={active === item.id}
                 onClick={() => setActive(item.id)}
-                style={{ left: `${item.x}%`, top: `${item.y}%` }}
-                className="absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
+                style={{ left: `${item.x}%`, top: `${item.y}%`, width: `calc(2.75rem / ${tilt?.scale ?? 1})` }}
+                className="absolute grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
               >
                 <span className={`${badge(active === item.id)} shadow-float ring-2 ring-paper`} style={tilt ? { rotate: `${-tilt.rotate}deg` } : undefined}>
                   {i + 1}

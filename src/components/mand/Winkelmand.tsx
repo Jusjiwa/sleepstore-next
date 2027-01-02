@@ -47,7 +47,7 @@ function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInf
       <MandFoto src={regel.image} className="size-24 md:size-26" />
       <div className="grid min-w-0 flex-1 content-start md:grid-cols-[1fr_auto] md:gap-x-4">
         <div className="min-w-0">
-          <Link href={regel.href} prefetch={voorladen(regel.href)} className="block text-knop font-bold muis:underline">
+          <Link href={regel.href} prefetch={voorladen(regel.href)} className="relative block text-knop font-bold after:absolute after:inset-x-0 after:-inset-y-2.5 muis:underline">
             {regel.name}
           </Link>
           {regel.variant && (
@@ -92,7 +92,7 @@ function Aanrader({ product }: { product: CardProduct }) {
       </Link>
       <div className="mt-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <Link href={product.href} prefetch={voorladen(product.href)} className="letter-klein block font-bold muis:underline">
+          <Link href={product.href} prefetch={voorladen(product.href)} className="letter-klein relative block font-bold after:absolute after:inset-x-0 after:-inset-y-3 muis:underline">
             {product.naam}
           </Link>
           {product.prijsUsdCents !== null && <Muntprijs cents={product.prijsUsdCents} className="letter-klein" klein="" />}

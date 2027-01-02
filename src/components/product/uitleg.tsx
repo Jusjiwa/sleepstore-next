@@ -4,6 +4,7 @@ import type { Vergelijking as Tekst } from "@/content/producten";
 import type { Beeld } from "@/lib/view/types";
 import { Heading } from "../Heading";
 import { CheckIcon, CloseIcon } from "../Icons";
+import { VeegRij } from "../ui/VeegRij";
 import { NogNodig } from "../ui/Vragen";
 import type { VerhaalDeel } from "./onder";
 
@@ -14,7 +15,7 @@ export function Kenmerken({ titel, blokken }: { titel: string; blokken: VerhaalD
       <Heading ruim className="letter-sectie">
         {titel}
       </Heading>
-      <ul className={`scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 ${blokken.length > 3 ? "md:grid-cols-2 kop:grid-cols-4" : "md:grid-cols-3"}`}>
+      <VeegRij label={titel} className={`scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 ${blokken.length > 3 ? "md:grid-cols-2 kop:grid-cols-4" : "md:grid-cols-3"}`}>
         {blokken.map(({ kop, tekst, beeld }) => (
           <li key={kop} className="grid w-75 max-w-[88%] shrink-0 snap-start content-start gap-4 md:w-auto md:max-w-none">
             <div className="relative aspect-4/5 overflow-hidden rounded-xl bg-sand md:aspect-auto md:h-91.25">
@@ -28,7 +29,7 @@ export function Kenmerken({ titel, blokken }: { titel: string; blokken: VerhaalD
             </div>
           </li>
         ))}
-      </ul>
+      </VeegRij>
     </section>
   );
 }
@@ -68,8 +69,9 @@ export function Vergelijking({ titel, inleiding, zij, wij, beeld }: Tekst & { /*
       <div className="mt-6 grid gap-4 md:grid-cols-2 md:gap-6">
         {vakken.map(({ kop, punten, ons }) => (
           <div key={kop} className={`rounded-xl p-6 kop:p-10 ${ons ? "bg-sand max-md:order-first" : "border border-line"}`}>
-            <div className="flex items-center justify-between gap-4 md:min-h-30">
-              <Heading as="h3" ruim className={`min-w-0 flex-1 ${ons ? "max-w-82.5" : ""} font-display text-[1.375rem] leading-7 kop:text-[1.75rem] kop:leading-9`}>
+            {/* Past de foto niet naast het langste woord (320 breed), dan komt hij eronder. */}
+            <div className="flex flex-wrap items-center justify-between gap-4 md:min-h-30">
+              <Heading as="h3" ruim className={`min-w-min flex-1 ${ons ? "max-w-82.5" : ""} font-display text-[1.375rem] leading-7 kop:text-[1.75rem] kop:leading-9`}>
                 {kop}
               </Heading>
               {ons && beeld && <Image src={beeld.src} width={beeld.breedte} height={beeld.hoogte} alt="" sizes="180px" className="h-20 w-25 shrink-0 object-contain mix-blend-multiply kop:h-30 kop:w-45" />}

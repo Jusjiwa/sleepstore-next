@@ -29,6 +29,20 @@ export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) 
   const sleep = useRef<Sleep | null>(null);
   const negeerKlik = useRef(false);
   useEffect(() => () => cancelAnimationFrame(beweging.current), []);
+  // Kan de rij schuiven en zit er niets in waar Tab stopt, dan stopt Tab op de rij zelf: daarna werken de pijltjes. Een rij met een
+  // eigen tabindex en een rij die op dit scherm helemaal past blijven zoals ze zijn.
+  useEffect(() => {
+    const el = rijRef.current;
+    if (!el || el.hasAttribute("tabindex")) return;
+    const kijk = () => {
+      const nodig = el.scrollWidth - el.clientWidth > SPEELRUIMTE && !el.querySelector("a[href], button, input, select, summary, [tabindex='0']");
+      if (nodig) el.tabIndex = 0;
+      else el.removeAttribute("tabindex");
+    };
+    const wacht = new ResizeObserver(kijk);
+    wacht.observe(el);
+    return () => wacht.disconnect();
+  }, [rijRef]);
 
   /** Schuift naar een plek. Het snappen gaat even uit, anders trekt de browser tegen de beweging in. direct: zonder beweging. */
   const naar = (doel: number, direct = false) => {

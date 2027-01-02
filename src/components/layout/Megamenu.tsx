@@ -59,7 +59,7 @@ export function Megamenu({ punten }: { punten: MenuPunt[] }) {
           if (p.rijen.length === 0) {
             return (
               <li key={p.id} onPointerEnter={(e) => muis(e, () => straks(null, WACHT_DICHT))}>
-                <Link href={p.href} prefetch={voorladen(p.href)} className="letter-tekst flex h-10 items-center">
+                <Link href={p.href} prefetch={voorladen(p.href)} className="letter-tekst flex h-11 items-center">
                   {p.naam}
                 </Link>
               </li>
@@ -73,7 +73,7 @@ export function Megamenu({ punten }: { punten: MenuPunt[] }) {
                 aria-controls={`menu-${p.id}`}
                 // Met de muis staat het menu al open door het aanwijzen; een klik mag het dan niet weer sluiten.
                 onClick={(e) => nu(isOpen && e.detail === 0 ? null : p.id, e.detail === 0)}
-                className="letter-tekst flex h-10 items-center gap-1 whitespace-nowrap"
+                className="letter-tekst flex h-11 items-center gap-1 whitespace-nowrap"
               >
                 {p.naam}
                 <ChevronIcon className="size-4" strokeWidth={2} />

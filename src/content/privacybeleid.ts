@@ -23,12 +23,12 @@ export const PRIVACYBELEID: Artikel[] = [
   { kop: "Beveiliging van gegevens", alineas: ["Wij nemen passende maatregelen om uw gegevens te beschermen tegen ongeoorloofde toegang, verlies of diefstal."] },
   {
     kop: "Uw rechten",
-    alineas: ["U heeft het recht om uw persoonlijke gegevens in te zien, te corrigeren of te verwijderen. Neem contact met ons op via privacy@sleepstore.sr om uw rechten uit te oefenen."],
-    link: { woord: "privacy@sleepstore.sr", href: "mailto:privacy@sleepstore.sr" },
+    alineas: ["U heeft het recht om uw persoonlijke gegevens in te zien, te corrigeren of te verwijderen. Neem contact met ons op via klantenservice@sleepstore.sr om uw rechten uit te oefenen."],
+    link: { woord: "klantenservice@sleepstore.sr", href: "mailto:klantenservice@sleepstore.sr" },
   },
   {
     kop: "Contact",
-    alineas: ["Voor vragen over ons privacybeleid kunt u contact opnemen met onze klantenservice via info@sleepstore.sr."],
-    link: { woord: "info@sleepstore.sr", href: "mailto:info@sleepstore.sr" },
+    alineas: ["Voor vragen over ons privacybeleid kunt u contact opnemen met onze klantenservice via klantenservice@sleepstore.sr."],
+    link: { woord: "klantenservice@sleepstore.sr", href: "mailto:klantenservice@sleepstore.sr" },
   },
 ];

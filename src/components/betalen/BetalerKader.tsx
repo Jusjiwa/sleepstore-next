@@ -5,7 +5,7 @@ import { Logo } from "../layout/Logo";
 export const BetalerKop = () => (
   <header className="border-b border-line bg-paper">
     <div className="inhoud flex h-15 items-center justify-center md:h-19.75 md:justify-start">
-      <Logo className="h-7.75 w-31 md:h-10.25 md:w-40.75" eerst />
+      <Logo className="h-7.75 w-31 md:h-10.25 md:w-40.75" eerst vooraf={false} />
     </div>
   </header>
 );

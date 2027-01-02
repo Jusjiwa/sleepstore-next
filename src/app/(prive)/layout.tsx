@@ -8,7 +8,7 @@ export const viewport = VENSTER;
 export default function PriveLayout({ children }: LayoutProps<"/">) {
   return (
     <Document>
-      <Kader>{children}</Kader>
+      <Kader logoVooraf={false}>{children}</Kader>
     </Document>
   );
 }

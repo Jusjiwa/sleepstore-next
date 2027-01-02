@@ -17,7 +17,7 @@ export function RecensieLijst({ recensies, stap = 12 }: { recensies: Recensie[];
     <>
       <ul ref={lijst} className="grid gap-4 md:grid-cols-2 md:gap-6 kop:grid-cols-3">
         {recensies.slice(0, aantal).map((r) => (
-          <li key={r.naam} tabIndex={-1} className="rounded-xl outline-none">
+          <li key={r.naam} tabIndex={-1} className="min-w-0 rounded-xl outline-none">
             <Recensiekaart recensie={r} voluit />
           </li>
         ))}

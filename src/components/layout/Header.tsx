@@ -9,25 +9,25 @@ import { Logo } from "./Logo";
 import { Megamenu } from "./Megamenu";
 import { TelefoonMenu } from "./TelefoonMenu";
 
-export async function Header() {
+export async function Header({ logoVooraf }: { logoVooraf?: boolean }) {
   const punten = await menuPunten();
   return (
     <>
       <header className="z-40 border-b border-line bg-paper max-kop:sticky max-kop:top-0 kop:relative">
         <div className="inhoud grid h-15 grid-cols-[1fr_auto_1fr] items-center kop:hidden">
           <TelefoonMenu punten={punten} />
-          <Logo className="h-7.75 w-31" eerst />
+          <Logo className="h-7.75 w-31" eerst vooraf={logoVooraf} />
           <CartButton className="-mr-2.5 justify-self-end" />
         </div>
         <div className="inhoud hidden h-19.75 items-center justify-between kop:flex">
           <div className="kop:w-41 vol:w-58">
-            <Logo className="h-10.25 w-40.75" eerst />
+            <Logo className="h-10.25 w-40.75" eerst vooraf={logoVooraf} />
           </div>
           <Megamenu punten={punten} />
           <div className="-mr-2 flex items-center justify-end kop:w-41 vol:w-58">
             <AccountKnop />
             <ZoekIcoon />
-            <CartButton className="w-10!" />
+            <CartButton className="-mx-0.5 [&>span]:right-1" />
           </div>
         </div>
       </header>
