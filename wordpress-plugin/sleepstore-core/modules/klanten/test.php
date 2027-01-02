@@ -191,7 +191,10 @@ $buy = function (array $b, bool $kassa = true, string $status = 'completed') { $
     $o->set_address($b + ['first_name' => 'A'], 'billing'); $o->set_status($status); $o->save(); SSC_Help::flush_shop(); SSC_Points::flush(); return $o->get_id(); };
 $at = fn(int $id) => wc_get_order($id)->get_customer_id();
 $good = ['last_name' => 'Berg', 'phone' => '868 0777'];
-update_option('ssc_points_shop', 'no');
+delete_option('ssc_points_shop');
+$first = $buy($good); T::same('standaard ook punten', [$k, 50], [$at($first), $sum($k)]);
+SSC_Points::set_shop(false); SSC_Points::flush(); T::same('uitgezet: weer weg', 0, $sum($k));
+wc_get_order($first)->delete(true); SSC_Points::flush();
 $one = $buy($good); T::same('nummer en achternaam kloppen', $k, $at($one));
 T::same('nog geen punten zonder keuze van de winkel', 0, $sum($k));
 T::same('andere achternaam', 0, $at($buy(['last_name' => 'Jansen'] + $good)));
@@ -206,3 +209,4 @@ SSC_Help::move_order($one, $k, 'toch goed', $staff); SSC_Points::flush();
 T::same('door de winkel gekoppeld: wel punten', 50, $sum($k));
 SSC_Points::set_shop(true); SSC_Points::flush(); T::same('keuze aan: ook de andere', 100, $sum($k));
 SSC_Points::set_shop(false); SSC_Points::flush(); T::same('keuze uit', 50, $sum($k));
+delete_option('ssc_points_shop');
