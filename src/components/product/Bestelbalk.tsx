@@ -4,9 +4,9 @@ import { bedragKaart, dollars } from "@/lib/money";
 import { Knop } from "../ui/Knop";
 
 /** Vaste balk onderin zodra de bestelknop voorbij is. Desktop: foto, naam en prijs; telefoon: foto, keuze en prijs. */
-export function Bestelbalk({ naam, keuze, cents, foto, onBestel, los = false }: { naam: string; keuze: string; cents: number; foto: string | null; onBestel: () => void; /** Alleen voor de controlepagina: gewoon in de pagina in plaats van vast onderin. */ los?: boolean }) {
+export function Bestelbalk({ naam, keuze, cents, foto, onBestel, zicht = true, los = false }: { naam: string; keuze: string; cents: number; foto: string | null; onBestel: () => void; /** false: schuift onder de rand weg. */ zicht?: boolean; /** Alleen voor de controlepagina: gewoon in de pagina in plaats van vast onderin. */ los?: boolean }) {
   return (
-    <div {...(los ? {} : { "data-buybar": "" })} className={`border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] shadow-bar ${los ? "w-full" : "fixed inset-x-0 bottom-0 z-30 motion-safe:animate-[bar-in_var(--duration-paneel)_var(--ease-out)]"}`}>
+    <div {...(los ? {} : { "data-zicht": zicht, "data-buybar": zicht ? "" : undefined })} className={`border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] shadow-bar ${los ? "w-full" : "bestelbalk fixed inset-x-0 bottom-0 z-30"}`}>
       <div className="inhoud flex h-18 items-center gap-2.5 md:gap-3">
         <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-sand md:size-12">{foto && <Image src={foto} alt="" fill sizes="48px" className="object-cover" />}</span>
         <p className="min-w-0 flex-1">

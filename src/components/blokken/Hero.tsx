@@ -55,7 +55,7 @@ export function Hero({ titel, tekst, tekstTelefoon, knop, foto, banners }: HeroP
                   <span className="letter-knop block">{b.naam}</span>
                   <span className="letter-klein mt-1 text-muted max-md:hidden md:max-kop:hidden kop:block">{b.regel}</span>
                 </span>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-action transition-colors duration-(--duration-kleur) ease-[ease] groep-muis:bg-action-hover">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-action transition-colors groep-muis:bg-action-hover">
                   <ChevronRightIcon className="size-4" />
                 </span>
               </Link>

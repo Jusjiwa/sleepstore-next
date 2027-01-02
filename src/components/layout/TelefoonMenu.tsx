@@ -12,7 +12,7 @@ import { SluitKnop } from "../ui/SluitKnop";
 import { ZoekPil } from "../zoeken/ZoekKnop";
 
 const rij = "flex h-16 w-full items-center justify-between font-display text-sectie-t";
-const pil = "flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-sand text-knop font-bold focus-visible:rounded-full active:bg-sand-deep";
+const pil = "flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-sand indruk text-knop font-bold focus-visible:rounded-full active:bg-sand-deep";
 
 export function TelefoonMenu({ punten }: { punten: MenuPunt[] }) {
   const dialoog = useRef<HTMLDialogElement>(null);
@@ -32,7 +32,7 @@ export function TelefoonMenu({ punten }: { punten: MenuPunt[] }) {
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-label="Menu openen" onClick={open} className="-ml-3 grid size-11 place-items-center rounded-full focus-visible:rounded-full">
+      <button type="button" aria-haspopup="dialog" aria-label="Menu openen" onClick={open} className="-ml-3 grid size-11 place-items-center rounded-full indruk focus-visible:rounded-full">
         <MenuIcon className="size-6" />
       </button>
       <dialog ref={dialoog} aria-label="Menu" className="scherm" onClick={(e) => (e.target as Element).closest("a") && sluit()}>

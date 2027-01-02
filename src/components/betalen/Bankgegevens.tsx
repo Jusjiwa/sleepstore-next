@@ -33,7 +33,7 @@ function Rij({ naam, waarde, kopie = waarde }: { naam: string; waarde: string; k
       </p>
       <button type="button" onClick={() => kopieer(kopie)} aria-label={`Kopieer ${naam}`} className="knop shrink-0 border border-ink px-4! muis:bg-sand">
         {stand === "gelukt" ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-        <span aria-live="polite">{{ rust: "Kopieer", gelukt: "Gekopieerd", mislukt: "Lukt niet" }[stand]}</span>
+        <span aria-live="polite" data-maat={"Kopieer\nGekopieerd\nLukt niet"} className="vaste-maat">{{ rust: "Kopieer", gelukt: "Gekopieerd", mislukt: "Lukt niet" }[stand]}</span>
       </button>
     </div>
   );

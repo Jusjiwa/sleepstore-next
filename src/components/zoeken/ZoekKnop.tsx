@@ -1,13 +1,13 @@
 "use client";
 // Opent het zoekscherm. In de kop een icoon dat zonder JavaScript gewoon naar /zoeken gaat; in het telefoonmenu een pil.
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { LINKS } from "@/lib/view/links";
 import { SearchIcon } from "../Icons";
+import { Later } from "../ui/Later";
 
 const laad = () => import("./ZoekVenster");
-const ZoekVenster = dynamic(() => laad().then((m) => m.ZoekVenster), { ssr: false });
+const laadVenster = () => laad().then((m) => m.ZoekVenster);
 /** Alvast ophalen zodra iemand de knop nadert, zodat het scherm er bij de tik meteen staat. */
 const vooruit = () => void laad().then((m) => m.haalZoekbron().catch(() => {}));
 
@@ -27,11 +27,11 @@ export function ZoekIcoon() {
           e.preventDefault();
           setOpen(true);
         }}
-        className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full"
+        className="grid h-11 w-10 place-items-center rounded-full indruk focus-visible:rounded-full"
       >
         <SearchIcon className="size-6" />
       </Link>
-      {open !== null && <ZoekVenster id="zoek-kop" open={open} onSluit={() => setOpen(false)} />}
+      <Later laad={laadVenster} nodig={open !== null} geef={{ id: "zoek-kop", open: !!open, onSluit: () => setOpen(false) }} />
     </>
   );
 }
@@ -47,7 +47,7 @@ export function ZoekPil({ klaar }: { klaar: boolean }) {
           <SearchIcon className="size-5" />
         </span>
       </button>
-      {klaar && <ZoekVenster id="zoek-menu" open={open} onSluit={() => setOpen(false)} />}
+      <Later laad={laadVenster} nodig={klaar} geef={{ id: "zoek-menu", open, onSluit: () => setOpen(false) }} />
     </>
   );
 }

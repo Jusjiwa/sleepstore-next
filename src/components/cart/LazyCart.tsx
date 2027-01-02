@@ -1,13 +1,13 @@
 "use client";
 // Laadt de winkelmand pas bij het eerste openen, zodat hij de eerste weergave niet vertraagt. Onthoudt ook of de mand
 // openging doordat er iets bij kwam: dan hoort eerst "Toegevoegd" te verschijnen.
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { CartLine } from "@/lib/cart";
 import { useCart } from "@/lib/cart-store";
 import { erbij } from "@/lib/view/toegevoegd";
+import { Later } from "../ui/Later";
 
-const MandVenster = dynamic(() => import("../mand/MandVenster").then((m) => m.MandVenster), { ssr: false });
+const laadVenster = () => import("../mand/MandVenster").then((m) => m.MandVenster);
 
 export function LazyCart() {
   const mand = useCart();
@@ -25,5 +25,5 @@ export function LazyCart() {
       if (extra.length > 0) setNieuw(extra);
     }
   }
-  return nodig ? <MandVenster nieuw={nieuw} toegevoegd={toegevoegd} naarMand={() => setToegevoegd(false)} /> : null;
+  return <Later laad={laadVenster} nodig={nodig} geef={{ nieuw, toegevoegd, naarMand: () => setToegevoegd(false) }} />;
 }

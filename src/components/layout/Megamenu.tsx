@@ -12,17 +12,22 @@ const WACHT_OPEN = 90;
 const WACHT_DICHT = 160;
 
 export function Megamenu({ punten }: { punten: MenuPunt[] }) {
-  const [open, setOpen] = useState<string | null>(null);
+  // direct: zonder fade. Wisselen tussen menu's hoort meteen te gaan, en met het toetsenbord alles.
+  const [{ open, direct }, setStand] = useState<{ open: string | null; direct: boolean }>({ open: null, direct: false });
+  const zet = (id: string | null, toetsenbord = false) => setStand((s) => (s.open === id ? s : { open: id, direct: toetsenbord || (s.open !== null && id !== null) }));
   const klok = useRef<ReturnType<typeof setTimeout>>(undefined);
   const nav = useRef<HTMLElement>(null);
+  // Met het toetsenbord geopend: een muis die toevallig stil op de pagina ligt mag het menu dan niet weer sluiten.
+  const viaToets = useRef(false);
 
   const straks = (id: string | null, ms: number) => {
     clearTimeout(klok.current);
-    klok.current = setTimeout(() => setOpen(id), ms);
+    klok.current = setTimeout(() => nu(id), ms);
   };
-  const nu = (id: string | null) => {
+  const nu = (id: string | null, toetsenbord = false) => {
     clearTimeout(klok.current);
-    setOpen(id);
+    viaToets.current = toetsenbord;
+    zet(id, toetsenbord);
   };
   useEffect(() => () => clearTimeout(klok.current), []);
 
@@ -30,24 +35,24 @@ export function Megamenu({ punten }: { punten: MenuPunt[] }) {
   useEffect(() => {
     if (!open) return;
     const buiten = (e: globalThis.PointerEvent) => {
-      if (!nav.current?.contains(e.target as Node)) setOpen(null);
+      if (!nav.current?.contains(e.target as Node)) zet(null);
     };
     document.addEventListener("pointerdown", buiten);
     return () => document.removeEventListener("pointerdown", buiten);
   }, [open]);
 
-  const muis = (e: PointerEvent, doe: () => void) => e.pointerType === "mouse" && doe();
+  const muis = (e: PointerEvent, doe: () => unknown) => e.pointerType === "mouse" && doe();
   const toets = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !open) return;
     nav.current?.querySelector<HTMLButtonElement>(`[aria-controls="menu-${open}"]`)?.focus();
-    nu(null);
+    nu(null, true);
   };
   const focusWeg = (e: FocusEvent) => {
-    if (open && e.relatedTarget && !nav.current?.contains(e.relatedTarget as Node)) nu(null);
+    if (open && e.relatedTarget && !nav.current?.contains(e.relatedTarget as Node)) nu(null, true);
   };
 
   return (
-    <nav ref={nav} aria-label="Menu" onKeyDown={toets} onBlur={focusWeg} onPointerLeave={(e) => muis(e, () => straks(null, WACHT_DICHT))}>
+    <nav ref={nav} data-direct={direct} aria-label="Menu" onKeyDown={toets} onBlur={focusWeg} onPointerLeave={(e) => muis(e, () => straks(null, WACHT_DICHT))}>
       <ul className="flex gap-4 min-[1200px]:gap-6 vol:gap-8">
         {punten.map((p) => {
           const isOpen = open === p.id;
@@ -67,11 +72,11 @@ export function Megamenu({ punten }: { punten: MenuPunt[] }) {
                 aria-expanded={isOpen}
                 aria-controls={`menu-${p.id}`}
                 // Met de muis staat het menu al open door het aanwijzen; een klik mag het dan niet weer sluiten.
-                onClick={(e) => nu(isOpen && e.detail === 0 ? null : p.id)}
+                onClick={(e) => nu(isOpen && e.detail === 0 ? null : p.id, e.detail === 0)}
                 className="letter-tekst flex h-10 items-center gap-1 whitespace-nowrap"
               >
                 {p.naam}
-                <ChevronIcon className={`size-4 transition-transform duration-(--duration-menu) ease-out motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} strokeWidth={2} />
+                <ChevronIcon className="size-4" strokeWidth={2} />
               </button>
               <div id={`menu-${p.id}`} hidden={!isOpen} className="mega absolute inset-x-0 top-full z-10 border-b border-line bg-paper">
                 <div className="inhoud relative py-10 before:absolute before:inset-x-0 before:-top-5 before:h-5" onClick={(e) => (e.target as Element).closest("a") && nu(null)}>
@@ -83,7 +88,7 @@ export function Megamenu({ punten }: { punten: MenuPunt[] }) {
         })}
       </ul>
       {/* Donkere laag over de rest van de pagina, vanaf de onderkant van de kop. */}
-      <div hidden={!open} aria-hidden="true" onPointerEnter={(e) => muis(e, () => straks(null, WACHT_DICHT))} onClick={() => nu(null)} className="mega absolute inset-x-0 top-[calc(100%+1px)] h-dvh bg-veil" />
+      <div hidden={!open} aria-hidden="true" onPointerEnter={(e) => muis(e, () => viaToets.current || straks(null, WACHT_DICHT))} onClick={() => nu(null)} className="mega absolute inset-x-0 top-[calc(100%+1px)] h-dvh bg-veil" />
     </nav>
   );
 }
@@ -118,11 +123,11 @@ function Paneel({ punt }: { punt: MenuPunt }) {
 function Rij({ rij }: { rij: MenuRij }) {
   return (
     <Link href={rij.href} prefetch={voorladen(rij.href)} className="group flex items-center gap-4 rounded-xl focus-visible:rounded-xl">
-      <span className="relative grid size-22 shrink-0 place-items-center overflow-hidden rounded-xl bg-sand transition-colors duration-(--duration-kleur) ease-[ease] groep-muis:bg-sand-deep">
+      <span className="relative grid size-22 shrink-0 place-items-center overflow-hidden rounded-xl bg-sand transition-colors groep-muis:bg-sand-deep">
         {rij.beeld ? (
           <Image src={rij.beeld.src} width={rij.beeld.breedte} height={rij.beeld.hoogte} alt="" sizes="88px" className="size-full object-cover" />
         ) : (
-          <span className="grid size-8 place-items-center rounded-full bg-action transition-colors duration-(--duration-kleur) ease-[ease] groep-muis:bg-action-hover">
+          <span className="grid size-8 place-items-center rounded-full bg-action transition-colors groep-muis:bg-action-hover">
             <ArrowIcon className="size-4" strokeWidth={2.25} />
           </span>
         )}

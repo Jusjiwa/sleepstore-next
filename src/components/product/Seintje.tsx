@@ -61,7 +61,7 @@ export function Seintje({
     <div data-hj-suppress="" className="grid gap-3">
       <VoorraadRegel voorraad="uitverkocht" />
       {uitslag === "gelukt" ? (
-        <p role="status" className="letter-knop flex gap-2">
+        <p role="status" className="verschijn letter-knop flex gap-2">
           <GeluktIcon className="mt-0.5 size-5 text-bottle" />
           Gelukt. Je krijgt een WhatsApp bericht zodra dit product weer op voorraad is.
         </p>

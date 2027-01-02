@@ -21,7 +21,7 @@ export function Film({ adres, poster, duur, titel, demo }: { adres: string | nul
         <>
           {/* De hele foto is aan te tikken; het rondje laat zien dat het een film is. */}
           <button type="button" onClick={() => setGetikt(true)} aria-label={`Film afspelen: ${titel}`} className="group absolute inset-0 focus-visible:-outline-offset-4">
-            <span className="absolute bottom-4 left-4 grid size-11 place-items-center rounded-full bg-white/30 text-white backdrop-blur-xl transition-[background-color,scale] duration-(--duration-press) ease-out group-active:scale-95 groep-muis:bg-white/45 md:bottom-6 md:left-6 md:size-16">
+            <span className="absolute bottom-4 left-4 grid size-11 place-items-center rounded-full bg-white/30 text-white backdrop-blur-xl indruk-groep groep-muis:bg-white/45 md:bottom-6 md:left-6 md:size-16">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5.5 md:size-7">
                 <path d="M6 4.5v15a1.2 1.2 0 0 0 1.8 1l12.5-7.5a1.2 1.2 0 0 0 0-2L7.8 3.5a1.2 1.2 0 0 0-1.8 1z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
               </svg>

@@ -67,7 +67,7 @@ export const ArrowIcon = icon(ArrowRight);
 /** "Ga naar" op een klikbare kaart: zwart rondje met wit pijltje. De kaart zelf is de link (class group). */
 export const ArrowBadge = ({ className = "" }: P) => (
   <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white ${className}`}>
-    <ArrowIcon className="h-5 w-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
+    <ArrowIcon className="h-5 w-5" />
   </span>
 );
 export const CloseIcon = icon(X);

@@ -485,7 +485,8 @@ export function InlogVenster({ open, onSluit, klaar, ...rest }: InlogProps & { o
         {toonKlaar ? (
           klaar.inhoud
         ) : (
-          <div className="grid gap-4">
+          // Een volgende stap vaagt kort in; de kop en de focus wisselen meteen.
+          <div key={kop} className="verschijn grid gap-4">
             {stap.regel && <p className="letter-tekst text-muted">{stap.regel}</p>}
             {stap.formulier}
             {stap.onder}

@@ -28,7 +28,7 @@ export function WhatsAppKnop({
   const stijl = `knop bg-whatsapp text-white ${hoogte} ${vol ? "w-full" : ""} ${className}`;
   const inhoud = (
     <>
-      {bezig ? <SpinnerIcon className="size-5 animate-spin motion-reduce:animate-none" /> : <WhatsAppTijdelijkIcon className="size-5" />}
+      {bezig ? <SpinnerIcon className="size-5 animate-draai" /> : <WhatsAppTijdelijkIcon className="size-5" />}
       {tekst}
     </>
   );

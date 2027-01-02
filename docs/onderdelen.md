@@ -45,7 +45,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Kleurbolletjes` | `kleuren: Kleur[]` (op een kaart, niet te kiezen) |
 | `Slider` (c) | `label`, `vorm?: "tegels"\|"recensies"`, `kop?`, `className?`, `rijClassName?`, `children` |
 | `Paneel` (c) | `open`, `onSluit`, `label`, `plek?: "midden"\|"zij"`, `smal?`, `kop?`, `children` |
-| `VarkenRondje`, `Spaarvarken` (c) | `className?`; `klein?` |
+| `VarkenRondje`, `Spaarvarken` (c) | `className?` |
 
 ## Blokken (`src/components/blokken`)
 

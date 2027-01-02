@@ -62,7 +62,8 @@ export function Koopdeel({
   const id = useId();
   const knop = useRef<HTMLButtonElement>(null);
   const lijst = useRef<HTMLSelectElement>(null);
-  const [voorbij, setVoorbij] = useState(false);
+  // undefined: nog niet voorbij geweest, dan hoeft de balk (en zijn foto) er ook nog niet te zijn.
+  const [voorbij, setVoorbij] = useState<boolean>();
   const { groepen, varianten } = product;
   const variant = gekozen(varianten, keuze);
   const cents = variant?.cents ?? laagste(varianten, keuze) ?? laagste(varianten, {}) ?? 0;
@@ -76,11 +77,12 @@ export function Koopdeel({
   useEffect(() => {
     const el = knop.current;
     if (!el || !balk) return;
-    const kijker = new IntersectionObserver(([e]) => setVoorbij(!e.isIntersecting && e.boundingClientRect.top < 0));
+    // Alles onder het scherm telt als "nog niet voorbij". Dan meldt de browser het ook als je er in een keer overheen springt.
+    const kijker = new IntersectionObserver(([e]) => setVoorbij((was) => (!e.isIntersecting && e.boundingClientRect.top < 0) || (was && false)), { rootMargin: "0px 0px 100000px" });
     kijker.observe(el);
     return () => {
       kijker.disconnect();
-      setVoorbij(false);
+      setVoorbij(undefined);
     };
   }, [balk, uitverkocht]);
 
@@ -186,7 +188,7 @@ export function Koopdeel({
           </>
         )}
       </div>
-      {balk && voorbij && !uitverkocht && !product.ontwerp && <Bestelbalk naam={naam} keuze={groepen.flatMap((g) => (g.soort === "aantal" ? g.opties.find((o) => o.naam === keuze[g.naam])?.toon : undefined) ?? keuze[g.naam] ?? []).join(", ")} cents={cents} foto={variant?.foto ?? product.foto} onBestel={bestel} />}
+      {balk && voorbij !== undefined && !uitverkocht && !product.ontwerp && <Bestelbalk zicht={voorbij} naam={naam} keuze={groepen.flatMap((g) => (g.soort === "aantal" ? g.opties.find((o) => o.naam === keuze[g.naam])?.toon : undefined) ?? keuze[g.naam] ?? []).join(", ")} cents={cents} foto={variant?.foto ?? product.foto} onBestel={bestel} />}
     </div>
   );
 }

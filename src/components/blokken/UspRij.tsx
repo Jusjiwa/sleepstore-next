@@ -32,14 +32,14 @@ export function UspRij() {
   );
 }
 
-/** Telefoon: balk van 36 onder de kop. Elke regel staat 3,5 seconde stil en schuift dan naar boven weg. */
+/** Telefoon: balk van 36 onder de kop. Elke regel staat 3,3 seconde stil en vervaagt dan naar de volgende (globals.css, usp-rol). */
 export function UspRegel() {
   return (
     <div className="usp-regel h-9 overflow-hidden md:hidden">
       <ul className="usp-rol grid h-full">
         {[<RecensieScore key="score" plek="telefoonregel" />, ...USPS].map((usp, i) => (
           // Een negatieve vertraging: elke regel begint alvast op zijn eigen plek in de ronde van vier.
-          <li key={i} style={{ animationDelay: i ? `${(i - 4) * 3.9}s` : undefined }} className="col-start-1 row-start-1 grid h-9 place-items-center">
+          <li key={i} style={{ animationDelay: i ? `calc(var(--duration-usp) * ${(i - 4) / 4})` : undefined }} className="col-start-1 row-start-1 grid h-9 place-items-center">
             {i === 0 ? (
               usp
             ) : (
