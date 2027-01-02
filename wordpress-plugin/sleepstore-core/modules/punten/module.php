@@ -78,9 +78,9 @@ final class SSC_Points {
         return SleepStore_Core::is_kassa($o) && in_array($o->get_meta('_ssc_linked'), ['auto', 'phone', 'mail', 'order'], true);
     }
 
-    /** Staat aan tot de winkel het uitzet: voorlopige keuze, de eigenaar beslist voordat punten aan gaat (2 januari 2027). */
+    /** Standaard uit. Besluit eigenaar: winkelaankopen sparen als de medewerker de klant koppelt. */
     private static function shop_on(): bool {
-        return get_option('ssc_points_shop', 'yes') === 'yes';
+        return get_option('ssc_points_shop') === 'yes';
     }
 
     public static function set_shop(bool $on): string {

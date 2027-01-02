@@ -192,9 +192,6 @@ $buy = function (array $b, bool $kassa = true, string $status = 'completed') { $
 $at = fn(int $id) => wc_get_order($id)->get_customer_id();
 $good = ['last_name' => 'Berg', 'phone' => '868 0777'];
 delete_option('ssc_points_shop');
-$first = $buy($good); T::same('standaard ook punten', [$k, 50], [$at($first), $sum($k)]);
-SSC_Points::set_shop(false); SSC_Points::flush(); T::same('uitgezet: weer weg', 0, $sum($k));
-wc_get_order($first)->delete(true); SSC_Points::flush();
 $one = $buy($good); T::same('nummer en achternaam kloppen', $k, $at($one));
 T::same('nog geen punten zonder keuze van de winkel', 0, $sum($k));
 T::same('andere achternaam', 0, $at($buy(['last_name' => 'Jansen'] + $good)));
