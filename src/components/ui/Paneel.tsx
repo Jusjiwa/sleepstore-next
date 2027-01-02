@@ -14,7 +14,7 @@ export function Paneel({ open, onSluit, label, plek = "midden", smal = false, ko
   const dialoog = useRef<HTMLDialogElement>(null);
   const [gebruikt, setGebruikt] = useState(false);
   if (open && !gebruikt) setGebruikt(true);
-  useVeegDicht(dialoog, gebruikt);
+  const voorOpenen = useVeegDicht(dialoog, gebruikt);
 
   useEffect(() => {
     const el = dialoog.current;
@@ -23,10 +23,11 @@ export function Paneel({ open, onSluit, label, plek = "midden", smal = false, ko
       // De kop scrolt op desktop mee weg; het paneel begint waar hij op dit moment eindigt.
       if (plek === "zij") el.style.setProperty("--boven", `${Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0)}px`);
       delete el.dataset.maaktPlaats;
+      voorOpenen.current();
       el.showModal();
     }
     if (!open && el.open) el.close();
-  }, [open, gebruikt, plek]);
+  }, [open, gebruikt, plek, voorOpenen]);
 
   if (!gebruikt) return null;
   const zij = plek === "zij";

@@ -125,6 +125,7 @@
   --duration-blad: 500ms; /* paneel vanaf een schermrand; deze curve is na 150 ms al voor driekwart klaar */
   --duration-blad-uit: 400ms;
   --duration-slider: 300ms;
+  --duration-kaart: 200ms; /* dekking van een kaart naast de rij */
   --duration-hup: 450ms;
   --duration-usp: 15.6s; /* vier regels van 3,3 s stil en 0,6 s wisselen */
   --duration-zweef: 3.2s; /* los product boven zijn schaduw */
@@ -616,19 +617,8 @@ body:has([data-buybar]) .site-footer {
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
-/* Mandje: hupje met hengsels die openklappen, een keer per hover. Zonder muis een keer per tik (data-hup, lib/beweging.ts):
-   :active is na een tik al weg voordat het hupje klaar is. */
-@media (hover: hover) and (pointer: fine) {
-  .mandje:hover .mandje-teken {
-    animation: mandje-hup var(--duration-hup) var(--ease-hup);
-  }
-  .mandje:hover .mandje-links {
-    animation: mandje-links var(--duration-hup) var(--ease-out);
-  }
-  .mandje:hover .mandje-rechts {
-    animation: mandje-rechts var(--duration-hup) var(--ease-out);
-  }
-}
+/* Mandje: hupje met hengsels die openklappen, een keer per aanwijzen of per tik. Het script zet data-hup (lib/beweging.ts): :hover en
+   :active kunnen al weg zijn voordat het hupje klaar is, en dan knipt het af. */
 .mandje[data-hup] .mandje-teken {
   animation: mandje-hup var(--duration-hup) var(--ease-hup);
 }
@@ -703,8 +693,21 @@ body:has([data-buybar]) .site-footer {
     transform: none;
   }
 }
-.usp-rol:hover > li {
+@media (hover: hover) and (pointer: fine) {
+  .usp-regel:hover .usp-rol > li {
+    animation-play-state: paused;
+  }
+}
+/* Stilgezet met een tik (UspStil.tsx). De knop ligt onder de regels: die laten de tik door, een link erin niet. */
+.stilknop[aria-pressed="true"] + .usp-rol > li {
   animation-play-state: paused;
+}
+.usp-rol {
+  position: relative;
+  pointer-events: none;
+  & a {
+    pointer-events: auto;
+  }
 }
 /* Met het toetsenbord op de link: dan staat die regel er, en de rest wacht. */
 .usp-rol:has(:focus-visible) > li {
@@ -793,11 +796,11 @@ body:has([data-buybar]) .site-footer {
   border-radius: 0.75rem;
 }
 .rij > li > * {
-  transition: opacity var(--duration-menu) ease;
+  transition: opacity var(--duration-kaart) ease;
 }
 /* Een kaart die in beeld komt houdt zijn witte ondergrond tot hij helemaal dekt, anders schijnt het gekleurde vlak erdoor. */
 .rij > li[data-buiten="false"] {
-  transition: background-color var(--duration-menu) step-end;
+  transition: background-color var(--duration-kaart) step-end;
 }
 /* Elke rij die je met de muis sleept (components/ui/useSleepRij.ts). */
 [data-sleept="true"] {
@@ -825,7 +828,7 @@ body:has([data-buybar]) .site-footer {
   }
 }
 .rij img {
-  transition: opacity var(--duration-menu) ease;
+  transition: opacity var(--duration-kaart) ease;
 }
 .rij > li[data-buiten="true"]:not(:focus-within) {
   @apply kaart-licht;
@@ -1089,6 +1092,11 @@ dialog.paneel[data-maakt-plaats]:not([open]) {
 dialog.paneel[data-maakt-plaats]:not([open])::backdrop {
   transition-duration: var(--in, var(--duration-blad));
 }
+/* Geen dubbeltik om in te zoomen: dan is een veeg meteen een veeg. De inhoud moet zelf omhoog en omlaag kunnen blijven scrollen, dus
+   die richting kan hier niet uit; de veeg omlaag houdt useVeegDicht.ts tegen. */
+dialog.paneel {
+  touch-action: manipulation;
+}
 /* Onder je vinger volgt het blad zonder overgang; net losgelaten en niet ver genoeg: snel terug (useVeegDicht.ts). */
 dialog.paneel[data-veegt] {
   transition: none;
@@ -1140,13 +1148,14 @@ html:has(dialog.scherm[open], dialog.paneel[open]) {
 }
 
 /* MINDER BEWEGING (prefers-reduced-motion). De enige plek met deze regel; het script leest de tijd hieruit. Niets verplaatst,
-   groeit of blijft doorlopen. Een venster, de bestelbalk en een melding vagen kort in, zodat duidelijk blijft dat er iets
+   groeit of blijft doorlopen, op het rondje van een knop die bezig is na: stilgezet lijkt die vastgelopen. Een venster, de bestelbalk en een melding vagen kort in, zodat duidelijk blijft dat er iets
    verschijnt; kleur bij hover blijft. Het megamenu staat er meteen (besluit van Justin). Wat je zelf sleept blijft je vinger
    volgen. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --druk: 1;
     --duration-slider: 0ms;
+    --duration-hup: 0ms;
   }
   dialog.scherm,
   dialog.paneel,
@@ -1177,9 +1186,12 @@ html:has(dialog.scherm[open], dialog.paneel[open]) {
   .pig .coin,
   .zweef,
   .zweef-schaduw,
-  .usp-rol > li,
-  .animate-draai {
+  .usp-rol > li {
     animation: none !important;
+  }
+  /* Er beweegt niets, dus valt er ook niets stil te zetten. */
+  .stilknop {
+    display: none;
   }
   .usp-rol > li:not(:first-child) {
     display: none;

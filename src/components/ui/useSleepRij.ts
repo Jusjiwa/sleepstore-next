@@ -25,10 +25,15 @@ interface Sleep {
 }
 
 export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) {
-  const beweging = useRef(0);
+  /** Het schuiven dat nu loopt: waar hij heen gaat en hoe je hem stopt. */
+  const onderweg = useRef<{ doel: number; breekAf: () => void } | null>(null);
+  const breekAf = () => {
+    onderweg.current?.breekAf();
+    onderweg.current = null;
+  };
   const sleep = useRef<Sleep | null>(null);
   const negeerKlik = useRef(false);
-  useEffect(() => () => cancelAnimationFrame(beweging.current), []);
+  useEffect(() => () => onderweg.current?.breekAf(), []);
   // Kan de rij schuiven en zit er niets in waar Tab stopt, dan stopt Tab op de rij zelf: daarna werken de pijltjes. Een rij met een
   // eigen tabindex en een rij die op dit scherm helemaal past blijven zoals ze zijn.
   useEffect(() => {
@@ -48,9 +53,10 @@ export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) 
   const naar = (doel: number, direct = false) => {
     const el = rijRef.current;
     if (!el) return;
-    cancelAnimationFrame(beweging.current);
+    breekAf();
     const einde = Math.max(0, Math.min(doel, el.scrollWidth - el.clientWidth));
     const klaar = () => {
+      onderweg.current = null;
       el.scrollLeft = einde;
       el.style.scrollSnapType = "";
     };
@@ -64,13 +70,20 @@ export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) 
       const deel = klok.effect?.getComputedTiming().progress;
       if (deel == null) return klaar();
       el.scrollLeft = van + (einde - van) * deel;
-      beweging.current = requestAnimationFrame(stap);
+      beeld = requestAnimationFrame(stap);
     };
-    beweging.current = requestAnimationFrame(stap);
+    let beeld = requestAnimationFrame(stap);
+    onderweg.current = {
+      doel: einde,
+      breekAf: () => {
+        cancelAnimationFrame(beeld);
+        klok.cancel();
+      },
+    };
   };
   /** Wie tijdens het schuiven zelf veegt of scrolt, wint. */
   const stop = () => {
-    cancelAnimationFrame(beweging.current);
+    breekAf();
     rijRef.current?.style.removeProperty("scroll-snap-type");
   };
 
@@ -82,7 +95,8 @@ export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) 
   };
   const dichtstbij = (gewenst: number) => plekken().reduce((beste, p) => (Math.abs(p - gewenst) < Math.abs(beste - gewenst) ? p : beste));
   const verder = (richting: 1 | -1, direct = false) => {
-    const nu = rijRef.current!.scrollLeft;
+    // Nog onderweg: de volgende is die na de kaart waar hij heen gaat. Zo telt elke klik.
+    const nu = onderweg.current?.doel ?? rijRef.current!.scrollLeft;
     const p = plekken();
     naar(richting === 1 ? (p.find((x) => x > nu + SPEELRUIMTE) ?? Infinity) : (p.findLast((x) => x < nu - SPEELRUIMTE) ?? 0), direct);
   };
@@ -117,7 +131,7 @@ export function useSleepRij<E extends HTMLElement>(rijRef: RefObject<E | null>) 
         if (vanIetsAnders(e)) return;
         if (e.pointerType !== "mouse") return stop();
         if (e.button !== 0) return;
-        cancelAnimationFrame(beweging.current); // een rij die nog schuift staat meteen stil onder de muis
+        breekAf(); // een rij die nog schuift staat meteen stil onder de muis
         sleep.current = { x: e.clientX, scroll: e.currentTarget.scrollLeft, actief: false, t: e.timeStamp, vorigeX: e.clientX, snelheid: 0 };
       },
       onPointerMove: (e: PointerEvent<E>) => {

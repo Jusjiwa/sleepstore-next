@@ -16,7 +16,7 @@ export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]
   const router = useRouter();
   const dialoog = useRef<HTMLDialogElement>(null);
   const mandOpen = open && !toegevoegd;
-  useVeegDicht(dialoog, true);
+  const voorOpenen = useVeegDicht(dialoog, true);
   // Al bij "Toegevoegd": dan staat "Past hier goed bij" er meteen als de mand opengaat.
   const { info, mislukt } = useMandinfo(lines, open);
   // Wat intussen in de mand ligt valt meteen weg, ook voordat de nieuwe keuze er is.
@@ -25,9 +25,12 @@ export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]
   useEffect(() => {
     const el = dialoog.current;
     if (!el) return;
-    if (mandOpen && !el.open) el.showModal();
+    if (mandOpen && !el.open) {
+      voorOpenen.current();
+      el.showModal();
+    }
     if (!mandOpen && el.open) el.close();
-  }, [mandOpen]);
+  }, [mandOpen, voorOpenen]);
 
   useEffect(() => {
     if (mandOpen && info) meldGetoond("cart", info.aanraders.map((a) => ({ from: a.van, to: a.naar })));

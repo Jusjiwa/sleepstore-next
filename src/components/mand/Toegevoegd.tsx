@@ -35,7 +35,15 @@ export function Toegevoegd({ open, regels, onMand, onSluit }: { open: boolean; /
         ))}
       </ul>
       <div className="mt-6 grid gap-2">
-        <Knop vol onClick={onMand}>
+        <Knop
+          vol
+          onClick={(e) => {
+            // Op de telefoon komt de mand op dezelfde plek: dit blad vervaagt dan in plaats van weg te schuiven (globals.css). Op desktop staat hij
+            // in het midden, en gaat dit paneel gewoon terug naar rechts.
+            if (!matchMedia("(min-width: 48rem)").matches) e.currentTarget.closest("dialog")!.dataset.maaktPlaats = "";
+            onMand();
+          }}
+        >
           Naar winkelmand
         </Knop>
         <Knop soort="tweede" vol onClick={onSluit}>

@@ -5,6 +5,8 @@ import type { Munt } from "@/lib/view/munt";
 import { Heading } from "../Heading";
 import { CheckIcon, CopyIcon } from "../Icons";
 
+const GEKOPIEERD = 2500; // ms dat er "Gekopieerd" staat
+
 /** Zet tekst op het klembord. "gelukt" staat er 2,5 seconden; "mislukt" blijft staan, want dan moet de klant het zelf doen. */
 export function useKopieer(): { stand: "rust" | "gelukt" | "mislukt"; kopieer: (tekst: string) => Promise<void>; rust: () => void } {
   const [stand, setStand] = useState<"rust" | "gelukt" | "mislukt">("rust");
@@ -18,7 +20,7 @@ export function useKopieer(): { stand: "rust" | "gelukt" | "mislukt"; kopieer: (
       return setStand("mislukt");
     }
     setStand("gelukt");
-    klok.current = setTimeout(() => setStand("rust"), 2500);
+    klok.current = setTimeout(() => setStand("rust"), GEKOPIEERD);
   };
   return { stand, kopieer, rust: () => setStand("rust") };
 }

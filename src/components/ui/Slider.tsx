@@ -36,14 +36,17 @@ export function Slider({
     const el = rijRef.current;
     if (!el) return;
     const rest = parseFloat(getComputedStyle(el).paddingLeft);
-    for (const li of el.children as Iterable<HTMLElement>) {
-      const links = li.offsetLeft - el.scrollLeft;
-      const binnen = links >= rest - SPEELRUIMTE && links + li.offsetWidth <= el.clientWidth - rest + SPEELRUIMTE;
-      li.dataset.buiten = String(!binnen);
-    }
-    el.dataset.klaar = "true";
-    const begin = el.scrollLeft <= SPEELRUIMTE;
-    const eind = el.scrollLeft >= el.scrollWidth - el.clientWidth - SPEELRUIMTE;
+    // Eerst alles lezen, dan pas schrijven en alleen wat verandert: dit loopt bij elk beeldje van het schuiven.
+    const { scrollLeft, clientWidth, scrollWidth } = el;
+    const kaarten = Array.from(el.children) as HTMLElement[];
+    const buiten = kaarten.map((li) => {
+      const links = li.offsetLeft - scrollLeft;
+      return String(links < rest - SPEELRUIMTE || links + li.offsetWidth > clientWidth - rest + SPEELRUIMTE);
+    });
+    kaarten.forEach((li, i) => li.dataset.buiten !== buiten[i] && (li.dataset.buiten = buiten[i]));
+    if (!el.dataset.klaar) el.dataset.klaar = "true";
+    const begin = scrollLeft <= SPEELRUIMTE;
+    const eind = scrollLeft >= scrollWidth - clientWidth - SPEELRUIMTE;
     setStand((s) => (s.klaar && s.begin === begin && s.eind === eind ? s : { klaar: true, begin, eind }));
   }, []);
 

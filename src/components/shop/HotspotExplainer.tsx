@@ -3,12 +3,13 @@
 // Een tik op een punt opent de bijbehorende uitleg; een uitklapper openen licht het punt op de foto op.
 // Niets loopt vanzelf door: een uitklapper die uit zichzelf opent verschuift de tekst die iemand aan het lezen is.
 // Herbruikbaar: geef een foto en een set punten mee (zie config/extras.ts). Overgenomen van de december site.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import type { LocalImage } from "@/config/extras";
 import type { HotspotSet } from "@/lib/hotspots";
 import { ChevronIcon } from "../Icons";
 import { Heading } from "@/components/Heading";
+import { StilKnop } from "../ui/StilKnop";
 
 /**
  * Genummerd rondje: blauw als het punt gekozen is (blauw = selectie), anders donker. Op de foto 32 px; in de lijst
@@ -45,7 +46,9 @@ export function HotspotExplainer({
   const [active, setActive] = useState<string | null>(set.items[0]?.id ?? null);
   const zweeft = !!tilt || !!shadow;
   const [inView, setInView] = useState(false);
+  const [stil, setStil] = useState(false);
   const root = useRef<HTMLElement>(null);
+  const groep = useId();
 
   useEffect(() => {
     const el = root.current;
@@ -60,7 +63,7 @@ export function HotspotExplainer({
   const visible = (100 - crop.top - crop.bottom) / 100;
 
   return (
-    <section ref={root} aria-labelledby="binnenin" data-zicht={inView} className="inhoud sectie">
+    <section ref={root} aria-labelledby="binnenin" data-zicht={inView && !stil} className="inhoud sectie">
       <div className="mx-auto max-w-[62ch] text-center">
         <Heading as="h2" id="binnenin" className="letter-sectie">
           {set.title}
@@ -98,6 +101,7 @@ export function HotspotExplainer({
           >
           <div className="absolute left-0 w-full" style={{ aspectRatio: `${image.width} / ${image.height}`, top: `${-crop.top / visible}%`, transform: tilt ? `rotate(${tilt.rotate}deg) scale(${tilt.scale})` : undefined }}>
             <Image src={image.src} width={image.width} height={image.height} alt={image.alt} sizes="(min-width: 1024px) 820px, 100vw" className="h-full w-full object-cover mix-blend-multiply" />
+            {zweeft && <StilKnop stil={stil} onWissel={() => setStil(!stil)} />}
             {set.items.map((item, i) => (
               // Tikvlak van 44 px (ook als het product kleiner staat) rond een rondje van 32 px, gecentreerd op het punt.
               <button
@@ -125,6 +129,8 @@ export function HotspotExplainer({
           {set.items.map((item, i) => (
             <details
               key={item.id}
+              // De browser sluit de vorige in dezelfde stap als hij deze opent: samen zijn ze dan nooit hoger dan nodig.
+              name={groep}
               open={active === item.id}
               className="border-b border-haar"
               // Eén tegelijk open: wat de bezoeker opent wordt het gekozen punt; sluit hij het, dan is er geen gekozen punt.
