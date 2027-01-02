@@ -60,6 +60,7 @@ final class SSC_Points {
         $paid = $o->get_date_paid();
         if (!$paid || !$o->has_status(['processing', 'completed']) || $o->get_currency() !== 'USD') return 0;
         if ($paid->getTimestamp() < (int) get_option('ssc_points_start')) return 0;
+        if (self::unconfirmed($o) && get_option('ssc_points_shop') !== 'yes') return 0;
         $goods = 0;
         foreach ($o->get_items() as $i) $goods += self::cents((float) $i->get_total() + (float) $i->get_total_tax());
         $back = 0;
@@ -70,6 +71,18 @@ final class SSC_Points {
             $back += max(0, self::cents($r->get_amount()) - $other);
         }
         return intdiv(max(0, $goods - $back), 100);
+    }
+
+    /** Winkelaankoop die vanzelf bij het account kwam. Besloten is alleen: sparen als de medewerker de klant koppelt. Vandaar de keuze op de tab. */
+    private static function unconfirmed(WC_Order $o): bool {
+        return SleepStore_Core::is_kassa($o) && in_array($o->get_meta('_ssc_linked'), ['auto', 'phone', 'mail', 'order'], true);
+    }
+
+    public static function set_shop(bool $on): string {
+        update_option('ssc_points_shop', $on ? 'yes' : 'no');
+        $ids = wc_get_orders(['type' => 'shop_order', 'meta_key' => '_ssc_linked', 'date_created' => '>' . strtotime('-' . self::MONTHS . ' months'), 'limit' => -1, 'return' => 'ids']);
+        foreach ($ids as $id) self::touch($id);
+        return $on ? 'Winkelaankopen die vanzelf zijn gekoppeld, sparen nu ook punten.' : 'Winkelaankopen sparen alleen als de medewerker de klant aan de bon zet.';
     }
 
     /** Medewerkers sparen niet: die zouden zichzelf aan elke bon kunnen koppelen. */
@@ -457,6 +470,8 @@ final class SSC_Points {
         } else {
             echo SSC_Module::form('points_manual', '<input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><label>Klant (nummer, mail of klantnummer) <input type="text" name="who" required></label><label>Punten, met een min ervoor om af te halen <input name="points" type="number" required></label><label>Reden <input type="text" name="note" required></label>', 'Boeken', true);
         }
+        SSC_Module::split('Aankopen in de winkel', 'Zet de medewerker de klant aan de bon, dan spaart die altijd. Koppelt SleepStore de aankoop zelf aan het account, op nummer en achternaam, dan kies je hier of dat ook telt.');
+        echo SSC_Module::form('points_shop', '<label><input type="checkbox" name="on" value="1"' . checked(get_option('ssc_points_shop'), 'yes', false) . '> Ook punten voor aankopen die vanzelf zijn gekoppeld</label>', 'Opslaan');
         SSC_Module::split('Laatste boekingen');
         self::ledger(0);
         $odd = $wpdb->get_results($wpdb->prepare('SELECT user_id, COUNT(*) n FROM ' . self::t() . " WHERE type='earned' AND created>%d GROUP BY user_id HAVING n>=%d ORDER BY n DESC LIMIT 20", time() - 30 * DAY_IN_SECONDS, self::SUSPICIOUS));
@@ -502,6 +517,7 @@ final class SSC_Points {
         SSC_Module::route('GET', '/me/points', fn($req) => self::overview(SleepStore_Core::require_customer($req)->ID));
         SSC_Module::route('POST', '/me/points/redeem', fn($req) => self::redeem(SleepStore_Core::require_customer($req)->ID, (string) $req->get_param('key')));
         SSC_Module::section('punten', '', [self::class, 'admin']);
+        SSC_Module::action('points_shop', fn(array $p) => self::set_shop(!empty($p['on'])));
         SSC_Module::action('points_manual', fn(array $p) => self::manual(SSC_Module::text($p['who'] ?? '', 100), (int) ($p['points'] ?? 0), SSC_Module::text($p['note'] ?? '', 190), get_current_user_id(), SSC_Module::text($p['key'] ?? '', 36)));
     }
 }

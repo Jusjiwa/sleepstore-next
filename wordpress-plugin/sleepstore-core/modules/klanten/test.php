@@ -184,3 +184,25 @@ foreach (['ssc_seen_site', 'ssc_seen_kassa', 'ssc_seen_dagtaak'] as $k) delete_o
 SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 wp_set_current_user(0);
 SSC_Store::save(['code_hour' => 3]);
+
+// Winkelaankopen vanzelf bij het account
+$k = T::customer(); wp_update_user(['ID' => $k, 'last_name' => 'van der Berg']); SSC_Login::attach_phone($k, '5978680777', 'new');
+$buy = function (array $b, bool $kassa = true, string $status = 'completed') { $o = new WC_Order(); if ($kassa) $o->set_created_via('sleepstore-pos'); $o->add_product(T::product('50'), 1); $o->calculate_totals(); $o->save();
+    $o->set_address($b + ['first_name' => 'A'], 'billing'); $o->set_status($status); $o->save(); SSC_Help::flush_shop(); SSC_Points::flush(); return $o->get_id(); };
+$at = fn(int $id) => wc_get_order($id)->get_customer_id();
+$good = ['last_name' => 'Berg', 'phone' => '868 0777'];
+update_option('ssc_points_shop', 'no');
+$one = $buy($good); T::same('nummer en achternaam kloppen', $k, $at($one));
+T::same('nog geen punten zonder keuze van de winkel', 0, $sum($k));
+T::same('andere achternaam', 0, $at($buy(['last_name' => 'Jansen'] + $good)));
+T::same('geen achternaam', 0, $at($buy(['last_name' => ''] + $good)));
+T::same('ander mailadres', 0, $at($buy($good + ['email' => 'iemand@example.test'])));
+T::same('eigen mailadres', $k, $at($buy($good + ['email' => strtoupper(get_userdata($k)->user_email)])));
+T::same('onbekend nummer', 0, $at($buy(['phone' => '868 0778'] + $good)));
+T::same('online als gast blijft bij de eigen regels', 0, $at($buy($good, false)));
+SSC_Help::move_order($one, 0, 'verkeerde klant', $staff); $o = wc_get_order($one); $o->save(); SSC_Help::flush_shop();
+T::same('losgemaakt blijft los', 0, $at($one));
+SSC_Help::move_order($one, $k, 'toch goed', $staff); SSC_Points::flush();
+T::same('door de winkel gekoppeld: wel punten', 50, $sum($k));
+SSC_Points::set_shop(true); SSC_Points::flush(); T::same('keuze aan: ook de andere', 100, $sum($k));
+SSC_Points::set_shop(false); SSC_Points::flush(); T::same('keuze uit', 50, $sum($k));
