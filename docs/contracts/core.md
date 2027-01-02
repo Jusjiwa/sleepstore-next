@@ -122,6 +122,7 @@ voor een nieuwe code zien.
 | `_ssh_fbp`, `_ssh_fbc`, `_ssh_client_ip`, `_ssh_user_agent` | Alleen bij `granted` |
 | `_wc_order_attribution_session_entry` | Adres waar de klant binnenkwam |
 | `_ssc_offers` **nieuw** | `yes` als de klant "Stuur mij aanbiedingen per e-mail" aanvinkte. Anders weglaten. Nooit vooraf aangevinkt. Is de klant ingelogd en is het hetzelfde mailadres, dan zet Core `mailMarketing` aan. Bij een gast blijft het alleen op de bestelling staan |
+| `_ssh_currency` **nieuw** | `SRD`, `USD` of `EUR`: de munt die de klant koos. Komt terug als `currency` in `/payment/view`. Alleen voor het scherm, de bestelling blijft in dollars |
 | `_ssc_points_use` **nieuw** | Zie hieronder. Alleen als de klant punten gebruikt |
 
 Maak hem aan met status `pending`, `payment_method: "bacs"`, `set_paid: false`. Nooit `coupon_lines` meesturen. Controleer `total` en zet hem daarna op

@@ -3,7 +3,7 @@
 Tussen de site (sleepstore-next) en SleepStore Core (`modules/betaalbewijs`, `modules/annuleren`). Versie 2, 2 januari 2027.
 De regels zijn van Justin (2 januari). Wijzigen doe je hier eerst, daarna in de code.
 
-**Nieuw in versie 2:** `productId` en `variationId` per regel, `points` en `account`; een bestelling die aan de kassa is betaald toont `paid`; de
+**Nieuw in versie 2:** `productId` en `variationId` per regel, `points`, `account` en `currency`; een bestelling die aan de kassa is betaald toont `paid`; de
 laatste dag telt helemaal mee; na terughalen 3 dagen voor een bewijs; de grens van 5 bewijzen geldt per afzender.
 
 ## Wie is de baas over wat
@@ -81,6 +81,7 @@ Staat de module uit, dan bestaan de routes niet en geeft WordPress `404 rest_no_
   "shipping": "10.00",
   "points": null,                        // null | { "used": 300, "discount": "15.00" }: dollars, al verwerkt in lines en amounts
   "account": true,                       // de bestelling hoort bij een account
+  "currency": "SRD",                     // SRD | USD | EUR, gekozen bij het bestellen (meta _ssh_currency), of null. Alleen welke munt eerst staat
   "payerCode": "9f2c…",                  // null = toon "Laat iemand anders betalen" niet
   "soldOut": [],                         // namen van wat er niet meer is, bij soldout en bij terughalen
   "restore": null,                       // null | { "can": true, "until": "2027-01-16" }

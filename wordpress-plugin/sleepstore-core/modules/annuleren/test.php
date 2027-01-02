@@ -62,6 +62,13 @@ foreach ($safe as $what => $id) T::same("$what blijft", [$was[$what], false], [$
 T::same('en krijgt geen bericht', [], T::$sent);
 $drop(...array_values($safe));
 
+// Kopie van de winkel: alleen bestellingen van proefnummers, en in de echte winkel iedereen
+$c1 = $make(6); $c2 = $make(6, [], 'on-hold', null, '8777002');
+$copy = fn(string $live) => json_decode(T::parallel(1, "define('SLEEPSTORE_WA_ONLY', '8777002'); add_filter('ssc_is_live', '$live'); add_filter('ssc_order_held', '__return_true'); echo wp_json_encode(array_map(function (\$id) { \$m = new ReflectionMethod('SSC_Expire', 'counts'); \$m->setAccessible(true); return \$m->invoke(null, wc_get_order(\$id)); }, [$c1, $c2]));")[0]);
+T::same('kopie: alleen het proefnummer', [false, true], $copy('__return_false'));
+T::same('echte winkel: allebei', [true, true], $copy('__return_true'));
+$drop($c1, $c2);
+
 // Alleen meekijken
 SSC_Store::save(['expire_live' => false]);
 $b = $make(9); T::$sent = [];
@@ -167,6 +174,8 @@ $buy = function () use ($u, $noon, $D) {
 };
 $left = function () use ($u) { SSC_Points::flush(); return SSC_Points::usable($u); };
 $w = $buy(); $steps = [$left()];
+$o = $get($w); $o->update_meta_data('_ssh_currency', 'SRD'); $o->save();
+T::same('betaalscherm: punten, account en munt', [['used' => 200, 'discount' => '10.00'], true, 'SRD'], [($v = $post('/payment/view', $w)->get_data())['points'], $v['account'], $v['currency']]);
 $expire($w); $steps[] = $left();
 $post('/payment/restore', $w); $steps[] = $left();
 $up($w, 'punten'); $steps[] = $left();

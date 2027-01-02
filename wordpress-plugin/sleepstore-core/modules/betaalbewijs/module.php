@@ -159,6 +159,7 @@ final class SSC_Proof {
             'shipping' => $money((float) $o->get_shipping_total() + (float) $o->get_shipping_tax()),
             'points' => self::points($o),
             'account' => $o->get_customer_id() > 0,
+            'currency' => in_array($cur = $o->get_meta('_ssh_currency'), ['SRD', 'USD', 'EUR'], true) ? $cur : null,
             'payerCode' => $state === 'open' && !$live ? self::payer_code($o) : null,
             'soldOut' => in_array($state, ['soldout', 'cancelled'], true) ? $short : [],
             'restore' => $state === 'cancelled' ? apply_filters('ssc_order_restore', null, $o, $short) : null,

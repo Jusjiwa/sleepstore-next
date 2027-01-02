@@ -53,6 +53,7 @@ foreach (['andere bron' => ['_ssh_source' => 'sleepstore_december_v1'], 'kassa' 
 $v = $view($o);
 T::same('bedragen één keer omgerekend', ['usd' => '96.00', 'srd' => 3744, 'eur' => 85], $v['amounts']);
 T::same('open', ['open', false, true, 'pickup', [['name' => 'Hotel Verenkussen', 'qty' => 2, 'total' => '96.00', 'productId' => $v['lines'][0]['productId'], 'variationId' => 0]], '0.00', [], null, false], [$v['state'], $v['payer'], $v['canUpload'], $v['fulfilment'], $v['lines'], $v['shipping'], $v['soldOut'], $v['restore'], $v['restoring']]);
+T::same('geen punten, geen account, munt onbekend', [null, false, null], [$v['points'], $v['account'], $v['currency']]);
 T::ok('tekst voor WhatsApp met code', preg_match('/#' . $o->get_order_number() . ', code [A-Z2-9]{4}\.$/', $v['whatsapp']['text']) === 1 && $v['whatsapp']['number'] === null);
 $p = $view($o, true);
 T::same('de betaler krijgt alleen dit', ['state', 'payer', 'number', 'amounts', 'proofs', 'canUpload', 'whatsapp'], array_keys($p));

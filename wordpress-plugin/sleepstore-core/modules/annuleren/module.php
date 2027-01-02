@@ -61,6 +61,8 @@ final class SSC_Expire {
     private static function counts(WC_Order $o): bool {
         $from = (int) get_option('ssc_expire_from');
         if (!self::on() || !$from || !SSC_Proof::ours($o) || SleepStore_Core::is_kassa($o) || !$o->has_status(['pending', 'on-hold']) || self::created($o) < $from) return false;
+        // Op een kopie van de winkel alleen bestellingen van proefnummers, zodat we daar kunnen testen zonder echte klanten te raken.
+        if (!SleepStore_Core::is_live() && !SSC_WhatsApp::may_send(SSC_Phone::normalize((string) $o->get_billing_phone())['digits'] ?? '')) return false;
         foreach ($o->get_items() as $i) if (($p = $i->get_product()) && $p->is_on_backorder($i->get_quantity())) return false;
         return true;
     }
@@ -301,7 +303,7 @@ final class SSC_Expire {
     public static function page(): void {
         $live = self::live();
         $from = (int) get_option('ssc_expire_from');
-        echo '<p class="ssc-melding">' . ($live ? 'Staat aan. Zonder betaalbewijs krijgt de klant op dag 6 een herinnering. Is er na dag 7 nog niets, dan vervalt de bestelling.' : 'Kijkt alleen mee sinds ' . esc_html(SSC_Module::day($from ?: time())) . '. Klanten krijgen niets en er vervalt niets. Hieronder zie je wat er zou gebeuren.') . '</p>';
+        echo '<p class="ssc-melding">' . ($live ? 'Staat aan. Zonder betaalbewijs krijgt de klant op dag 6 een herinnering. Is er na dag 7 nog niets, dan vervalt de bestelling.' : 'Kijkt alleen mee sinds ' . esc_html(SSC_Module::day($from ?: time())) . '. Klanten krijgen niets en er vervalt niets. Hieronder zie je wat er zou gebeuren.') . (SleepStore_Core::is_live() ? '' : ' Dit is niet de echte winkel: alleen bestellingen van proefnummers doen mee.') . '</p>';
         $rows = [];
         foreach (self::open(time() - (self::LIST - 1) * DAY_IN_SECONDS) as $id) {
             $o = wc_get_order($id);
