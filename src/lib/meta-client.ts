@@ -5,6 +5,7 @@
 // Meta (server) dezelfde gebeurtenis kan ontdubbelen. Die serverkoppeling is in deze versie nog niet overgezet.
 import type { CartLine } from "./cart";
 import { gaEvent } from "./ga-client";
+import { nieuwId } from "./nieuw-id";
 
 declare global {
   interface Window {
@@ -60,7 +61,6 @@ export function trackPageView(path: string) {
   window.fbq("track", "PageView");
 }
 
-export const newEventId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const recent = new Map<string, number>();
 
 const GA_NAMES = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout" } as const;
@@ -93,7 +93,7 @@ export function trackCommerce(name: keyof typeof GA_NAMES, lines: Pick<CartLine,
       currency: "USD",
       value,
     },
-    { eventID: newEventId() },
+    { eventID: nieuwId() },
   );
 }
 
@@ -102,5 +102,5 @@ export function trackOrderSubmitted(order: { orderNumber: string; totalCents: nu
   // Ook in Google Analytics een eigen gebeurtenis en geen "purchase": de bestelling is nog niet betaald.
   gaEvent("order_submitted", { currency: "USD", value: order.totalCents / 100, transaction_id: order.orderNumber });
   if (!canTrack()) return;
-  window.fbq?.("trackCustom", "OrderSubmitted", { currency: "USD", value: order.totalCents / 100, order_id: order.orderNumber }, { eventID: newEventId() });
+  window.fbq?.("trackCustom", "OrderSubmitted", { currency: "USD", value: order.totalCents / 100, order_id: order.orderNumber }, { eventID: nieuwId() });
 }

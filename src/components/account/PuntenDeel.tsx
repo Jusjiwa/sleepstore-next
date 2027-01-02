@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { wisselIn } from "@/app/(prive)/account/acties";
 import { CodesKaart, GeschiedenisKaart, PuntenKaart, type PuntenKaartProps, type PuntenMutatie, type Winkelcode } from "./Punten";
+import { nieuwId } from "@/lib/nieuw-id";
 import { laadOpnieuw } from "./sessie";
 
 export function PuntenDeel({ stand, codes: beginCodes, regels: beginRegels }: { stand: Omit<PuntenKaartProps, "onInwissel" | "onKlaar">; codes: Winkelcode[]; regels: PuntenMutatie[] }) {
@@ -13,7 +14,7 @@ export function PuntenDeel({ stand, codes: beginCodes, regels: beginRegels }: { 
   /** Blijft staan tot het gelukt is: viel de verbinding weg na het inwisselen, dan komt dezelfde code terug. */
   const sleutel = useRef<string>(null);
   const wissel = async () => {
-    sleutel.current ??= crypto.randomUUID();
+    sleutel.current ??= nieuwId();
     const r = await wisselIn(sleutel.current);
     if (!r.ok) {
       if (r.code === "ssc_session") laadOpnieuw();

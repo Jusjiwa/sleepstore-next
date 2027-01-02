@@ -72,7 +72,7 @@ export function Afrekenen({
   punten?: PointsOffer | null;
   /** Wat we van de ingelogde klant al weten. Telefoon met landcode, of zoals hij hem ooit schreef. */
   klant?: Partial<Gegevens> & { adres?: Adres };
-  /** Eerder ingevuld in dit tabblad. */
+  /** Eerder getypt in dit tabblad. */
   bewaard?: Partial<Invoer> | null;
   onInvoer?: (invoer: Invoer) => void;
   /** Boven het formulier, bijvoorbeeld dat dit een demo is. */
@@ -96,10 +96,9 @@ export function Afrekenen({
   const formulier = useRef<HTMLFormElement>(null);
   const naarFout = useRef(false);
   const onderweg = useRef(false);
-  const [invoer, setInvoer] = useState<Invoer>(() => {
-    const b = { ...LEEG, ...bewaard };
-    return { ...b, gegevens: vulAan({ ...LEEG.gegevens, ...b.gegevens }, klant), adres: vulAan({ ...LEEG.adres, ...b.adres }, klant?.adres) };
-  });
+  /** Alleen wat de klant zelf typte en koos: dit gaat naar onInvoer. Wat de winkel al van hem wist blijft in het geheugen. */
+  const [getypt, setGetypt] = useState<Invoer>(() => ({ ...LEEG, ...bewaard, gegevens: { ...LEEG.gegevens, ...bewaard?.gegevens }, adres: { ...LEEG.adres, ...bewaard?.adres } }));
+  const [invoer, setInvoer] = useState<Invoer>(() => ({ ...getypt, gegevens: vulAan(getypt.gegevens, klant), adres: vulAan(getypt.adres, klant?.adres) }));
   // Logt de klant hier in, dan vullen we zijn lege velden in. Het telefoonveld begint dan opnieuw met dat nummer.
   const [bekend, setBekend] = useState(klant);
   const [telefoonVersie, setTelefoonVersie] = useState(0);
@@ -120,7 +119,7 @@ export function Afrekenen({
   const [tegen, setTegen] = useState<(Tegenslag & { bij: string }) | null>(null);
   const [bezig, setBezig] = useState(false);
 
-  useEffect(() => onInvoer?.(invoer), [invoer, onInvoer]);
+  useEffect(() => onInvoer?.(getypt), [getypt, onInvoer]);
 
   const { gegevens, adres, aanbiedingen } = invoer;
   const reken = metKoers(koers);
@@ -144,9 +143,13 @@ export function Afrekenen({
   // Eén dollartotaal, daarna pas één keer omrekenen naar elke munt.
   const totaal = inMunten(totaalCents, koers);
 
-  const wijzig = (deel: Partial<Invoer>) => setInvoer((i) => ({ ...i, ...deel }));
+  const pas = (hoe: (i: Invoer) => Invoer) => {
+    setInvoer(hoe);
+    setGetypt(hoe);
+  };
+  const wijzig = (deel: Partial<Invoer>) => pas((i) => ({ ...i, ...deel }));
   const zet = (veld: keyof Gegevens) => (waarde: string) => {
-    setInvoer((i) => ({ ...i, gegevens: { ...i.gegevens, [veld]: waarde } }));
+    pas((i) => ({ ...i, gegevens: { ...i.gegevens, [veld]: waarde } }));
     // Een fout gaat weg zodra hij is opgelost, niet pas bij de volgende poging.
     if (fouten[veld] && !veldFout[veld](waarde)) setFouten((f) => ({ ...f, [veld]: undefined }));
   };
@@ -257,7 +260,7 @@ export function Afrekenen({
             {betaalwijze === "overboeken" && punten && <PuntenGebruiken punten={punten.usable} inzet={inzet} korting={reken(pointsDiscountCents(punten, inzet)).srd} gebruikt={puntenAan} onWissel={setGebruikt} />}
           </Besteloverzicht>
         </div>
-        <form ref={formulier} noValidate onSubmit={verstuur} className="grid min-w-0 content-start gap-10 kop:col-start-1 kop:row-span-2 kop:row-start-1">
+        <form ref={formulier} data-hj-suppress="" noValidate onSubmit={verstuur} className="grid min-w-0 content-start gap-10 kop:col-start-1 kop:row-span-2 kop:row-start-1">
           <Ontvangstkeuze
             gekozen={ontvangst}
             onKies={(o) => {
@@ -269,7 +272,8 @@ export function Afrekenen({
             reken={reken}
             adres={adres}
             onAdres={(a) => {
-              wijzig({ adres: a });
+              const veld = a.straat === adres.straat ? "wijk" : "straat";
+              pas((i) => ({ ...i, adres: { ...i.adres, [veld]: a[veld] } }));
               if (!straatFout(a.straat)) setFouten((f) => ({ ...f, straat: undefined }));
             }}
             onVerlaat={() => verlaten("straat")}
@@ -312,9 +316,10 @@ export function Afrekenen({
                       )}
                       {tegen.bestelling && (
                         <p className="-mb-2 flex flex-wrap gap-x-6 text-ink">
-                          <a href={tegen.bestelling} className="streep inline-flex min-h-11 items-center">
+                          {/* Geen link: in het adres staat de sleutel van de bestelling, en op deze pagina draaien meetscripts mee. */}
+                          <button type="button" onClick={() => location.assign(tegen.bestelling!)} className="streep min-h-11">
                             Bekijk je bestelling
-                          </a>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
