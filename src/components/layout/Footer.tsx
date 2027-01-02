@@ -1,66 +1,112 @@
 import Link from "next/link";
-import { CATEGORIES } from "@/config/structure";
-import { SITE } from "@/config/site";
-import { FacebookIcon, InstagramIcon, MailIcon, PinIcon, TikTokIcon, WhatsAppIcon } from "../Icons";
+import type { ReactNode } from "react";
+import { SITE, whatsappHelpUrl } from "@/config/site";
+import { LINKS, voorladen } from "@/lib/view/links";
+import { FOOTER_KOLOMMEN } from "@/lib/view/menu";
+import { BerichtIcon, ChevronIcon, FacebookIcon, InstagramIcon, MailIcon, PhoneIcon, TikTokIcon } from "../Icons";
+import { Logo } from "./Header";
 
-const SOCIAL_ICON = { Facebook: FacebookIcon, Instagram: InstagramIcon, TikTok: TikTokIcon } as const;
+const SOCIAAL = { Facebook: FacebookIcon, Instagram: InstagramIcon, TikTok: TikTokIcon } as const;
+// Regels staan 36 uit elkaar; het aanraakvlak vult die ruimte helemaal op.
+const regel = "letter-tekst flex min-h-11 items-center kop:min-h-9 muis:streep";
 
-import { ACCOUNTS_ENABLED } from "@/lib/flags";
+const Contact = ({ href, teken, children }: { href: string; teken: ReactNode; children: ReactNode }) => (
+  <li>
+    <a href={href} className="letter-knop flex min-h-11 items-center gap-4 kop:min-h-10">
+      <span className="text-muted">{teken}</span>
+      <span className="streep">{children}</span>
+    </a>
+  </li>
+);
+
+/** Kolom op desktop, uitklaprij op de telefoon. De inhoud staat twee keer in de pagina; een van de twee is echt weg. */
+function Kolom({ kop, children }: { kop: string; children: ReactNode }) {
+  return (
+    <>
+      <details className="border-b border-line kop:hidden">
+        <summary className="letter-knop flex h-14 items-center justify-between">
+          {kop}
+          <ChevronIcon className="chev size-5" />
+        </summary>
+        <div className="pb-4">{children}</div>
+      </details>
+      <div className="max-kop:hidden">
+        <p className="letter-knop mb-2.5">{kop}</p>
+        {children}
+      </div>
+    </>
+  );
+}
 
 export function Footer() {
+  const { address } = SITE;
   return (
-    <footer className="site-footer mt-24 bg-sand text-lg">
-      <div className="shell grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
-        <div>
-          <p className="font-display text-2xl">SleepStore</p>
-          <p className="mt-3 flex gap-2">
-            <PinIcon className="mt-1 h-5 w-5" />
-            <a href={SITE.mapsUrl} className="underline-offset-4 hover:underline">
-              {SITE.address.line1}, {SITE.address.line2}, {SITE.address.city}
-            </a>
-          </p>
-          <p className="mt-2 text-muted">{SITE.hours}</p>
-        </div>
-        <nav aria-label="Winkel">
-          <p className="font-bold">Winkel</p>
-          <ul className="mt-2 grid gap-1">
-            {CATEGORIES.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/${c.slug}`} className="inline-flex min-h-11 items-center hover:underline">
-                  {c.title}
-                </Link>
-              </li>
+    <footer className="site-footer border-t border-line bg-sand">
+      <div className="inhoud pb-8 pt-10 kop:pt-16">
+        <div className="grid gap-8 kop:flex kop:justify-between kop:gap-8 vol:justify-start vol:gap-20">
+          <div>
+            <Logo className="h-9 w-35.75 kop:h-10.25 kop:w-40.75" />
+            <p className="letter-titel mt-8">Hulp nodig?</p>
+            <p className="letter-tekst mt-1 whitespace-nowrap text-muted">Onze klantenservice helpt je graag.</p>
+            <ul className="mt-2">
+              <Contact href={`tel:${SITE.phone.tel}`} teken={<PhoneIcon className="size-6" />}>
+                {SITE.phone.display.replace("-", " ")}
+              </Contact>
+              <Contact href={`mailto:${SITE.email}`} teken={<MailIcon className="size-6" />}>
+                {SITE.email}
+              </Contact>
+              <Contact href={whatsappHelpUrl()} teken={<BerichtIcon className="size-6" />}>
+                WhatsApp ons
+              </Contact>
+            </ul>
+          </div>
+          <div className="max-kop:border-t max-kop:border-line kop:contents">
+            {FOOTER_KOLOMMEN.map(({ kop, links }) => (
+              <Kolom key={kop} kop={kop}>
+                <ul>
+                  {links.map((l) => (
+                    <li key={l.naam}>
+                      <Link href={l.href} prefetch={voorladen(l.href)} className={regel}>
+                        {l.naam}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Kolom>
             ))}
-          </ul>
-        </nav>
-        <div>
-          <p className="font-bold">Contact</p>
-          <ul className="mt-2 grid gap-1">
-            <li>
-              <a href={SITE.whatsapp.url} className="inline-flex min-h-11 items-center gap-2 hover:underline">
-                <WhatsAppIcon className="h-5 w-5" /> WhatsApp {SITE.whatsapp.display}
-              </a>
-            </li>
-            <li>
-              <a href={`mailto:${SITE.email}`} className="inline-flex min-h-11 items-center gap-2 hover:underline">
-                <MailIcon className="h-5 w-5" /> {SITE.email}
-              </a>
-            </li>
-            {ACCOUNTS_ENABLED && (
-              <li>
-                <Link href="/account" className="inline-flex min-h-11 items-center hover:underline">
-                  Mijn account
-                </Link>
-              </li>
-            )}
-          </ul>
-          <ul className="mt-4 flex gap-2">
+            <Kolom kop="Bezoek ons">
+              <address className="letter-tekst grid gap-3 not-italic kop:pt-1.5">
+                <a href={SITE.mapsUrl} className="muis:streep">
+                  {address.line1}
+                  <br />
+                  {address.line2}, {address.city}
+                </a>
+                <p>
+                  Maandag t/m zaterdag
+                  <br />
+                  09:00 tot 21:00
+                </p>
+              </address>
+            </Kolom>
+          </div>
+        </div>
+        <div className="mt-8 flex flex-col-reverse gap-6 kop:mt-16 kop:flex-row kop:items-center kop:justify-between kop:border-t kop:border-line kop:pt-8">
+          <p className="letter-klein font-gewoon text-muted">
+            © 2027 {SITE.legalName}
+            <span className="max-kop:hidden"> · </span>
+            <br className="kop:hidden" />
+            <Link href={LINKS.voorwaarden} prefetch={voorladen(LINKS.voorwaarden)} className="streep relative after:absolute after:inset-x-0 after:-inset-y-3">
+              Algemene voorwaarden
+            </Link>{" "}
+            zijn van toepassing.
+          </p>
+          <ul className="-ml-2.5 flex kop:-mr-2.5">
             {SITE.socials.map((s) => {
-              const Icon = SOCIAL_ICON[s.name];
+              const Teken = SOCIAAL[s.name];
               return (
                 <li key={s.name}>
-                  <a href={s.url} aria-label={s.name} className="grid h-11 w-11 place-items-center rounded-full bg-paper hover:bg-ink hover:text-paper">
-                    <Icon className="h-5 w-5" />
+                  <a href={s.url} aria-label={s.name} className="grid size-11 place-items-center focus-visible:rounded-full">
+                    <Teken className="size-6" />
                   </a>
                 </li>
               );
@@ -68,9 +114,6 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <p className="shell border-t border-line py-6 text-base text-muted">
-        © {SITE.legalName} · Prijzen in USD, omgerekend naar SRD en EUR · Betalen via bankoverschrijving of in de winkel
-      </p>
     </footer>
   );
 }

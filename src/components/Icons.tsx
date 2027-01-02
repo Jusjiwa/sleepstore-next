@@ -11,12 +11,15 @@ import {
   Clock,
   Copy,
   Feather,
+  Globe,
   Flower2,
   GermOff,
   Info,
   Layers,
   LoaderCircle,
   Mail,
+  MessageCircle,
+  CircleAlert,
   MapPin,
   Minus,
   MoveVertical,
@@ -24,18 +27,15 @@ import {
   Play,
   Plus,
   Ruler,
-  ShoppingBag,
   Store,
   Star,
   ThermometerSnowflake,
-  Truck,
   Volume2,
   VolumeX,
   Wind,
   X,
   ChevronRight as LChevronRight,
   ChevronLeft as LChevronLeft,
-  Menu as LMenu,
   Search as LSearch,
   UserRound as LUser,
   Gift as LGift,
@@ -62,7 +62,6 @@ export const ArrowBadge = ({ className = "" }: P) => (
   </span>
 );
 export const CloseIcon = icon(X);
-export const BagIcon = icon(ShoppingBag);
 export const MinusIcon = icon(Minus);
 export const PlusIcon = icon(Plus);
 export const CopyIcon = icon(Copy);
@@ -81,7 +80,6 @@ export const AdjustIcon = icon(MoveVertical);
 export const AllergyIcon = icon(GermOff);
 export const InfoIcon = icon(Info);
 export const ClockIcon = icon(Clock);
-export const TruckIcon = icon(Truck);
 export const HouseIcon = icon(House);
 export const StoreIcon = icon(Store);
 export const BankIcon = icon(Landmark);
@@ -119,7 +117,12 @@ export const TikTokIcon = ({ className = "h-5 w-5" }: P) => (
 );
 
 // Kop van de site: menu, account en terug.
-export const MenuIcon = icon(LMenu);
+/** Drie lijnen van 18 breed met 6 ertussen, zoals getekend; het menuteken van Lucide is hoger. */
+export const MenuIcon = ({ className = "h-6 w-6", strokeWidth = 1.8 }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" aria-hidden="true" className={`shrink-0 ${className}`}>
+    <path d="M3.9 6h16.2M3.9 12h16.2M3.9 18h16.2" />
+  </svg>
+);
 export const UserIcon = icon(LUser);
 export const ChevronRightIcon = icon(LChevronRight);
 export const ChevronLeftIcon = icon(LChevronLeft);
@@ -128,3 +131,44 @@ export const ShieldIcon = icon(LShield);
 export const CardIcon = icon(LCard);
 
 export const SearchIcon = icon(LSearch);
+
+export const BerichtIcon = icon(MessageCircle);
+export const FoutIcon = icon(CircleAlert);
+
+/** Het winkelmandje (shopping-basket uit Lucide), met losse hengsels: die klappen open in het hupje (globals.css). */
+export const MandjeIcon = ({ className = "h-6 w-6", strokeWidth = 1.8 }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`mandje-teken shrink-0 ${className}`}>
+    <path d="m15 11-1 9M2 11h20m-18.5 0 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M4.5 15.5h15M9 11l1 9" />
+    <path className="mandje-links" d="m5 11 4-7" />
+    <path className="mandje-rechts" d="m19 11-4-7" />
+  </svg>
+);
+
+/** De gele ster van het cijfer. */
+export const SterIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 text-action ${className}`}>
+    <path fill="currentColor" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" />
+  </svg>
+);
+
+/**
+ * TIJDELIJK teken voor de WhatsApp knop: een tekstballon met een hoorn, zelf getekend. Het officiele witte teken komt
+ * hier zodra de eigenaar het downloaden goedkeurt. Vervang alleen dit onderdeel; de knop hoeft niet te veranderen.
+ */
+export const WhatsAppTijdelijkIcon = ({ className = "h-5 w-5" }: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`shrink-0 ${className}`}>
+    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+    <path d="M9 8.5c-.6.9-.3 2.3 1.4 4.1s3.2 2.1 4.1 1.5" strokeWidth={2.25} />
+  </svg>
+);
+
+/** Google in zijn vier eigen kleuren, voor de bron van een recensie. */
+export const GoogleIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="10 10 20 20" aria-hidden="true" className={`shrink-0 ${className}`}>
+    <path fill="#4285F4" d="M29.6 20.2273C29.6 19.5182 29.5364 18.8364 29.4182 18.1818H20V22.05H25.3818C25.15 23.3 24.4455 24.3591 23.3864 25.0682V27.5773H26.6182C28.5091 25.8364 29.6 23.2727 29.6 20.2273Z" />
+    <path fill="#34A853" d="M20 30C22.7 30 24.9636 29.1045 26.6181 27.5773L23.3863 25.0682C22.4909 25.6682 21.3454 26.0227 20 26.0227C17.3954 26.0227 15.1909 24.2636 14.4045 21.9H11.0636V24.4909C12.7091 27.7591 16.0909 30 20 30Z" />
+    <path fill="#FBBC04" d="M14.4045 21.9C14.2045 21.3 14.0909 20.6591 14.0909 20C14.0909 19.3409 14.2045 18.7 14.4045 18.1V15.5091H11.0636C10.3864 16.8591 10 18.3864 10 20C10 21.6136 10.3864 23.1409 11.0636 24.4909L14.4045 21.9Z" />
+    <path fill="#E94235" d="M20 13.9773C21.4681 13.9773 22.7863 14.4818 23.8227 15.4727L26.6909 12.6045C24.9591 10.9909 22.6954 10 20 10C16.0909 10 12.7091 12.2409 11.0636 15.5091L14.4045 18.1C15.1909 15.7364 17.3954 13.9773 20 13.9773Z" />
+  </svg>
+);
+export const WebsiteIcon = icon(Globe);

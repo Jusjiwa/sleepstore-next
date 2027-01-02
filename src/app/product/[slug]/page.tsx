@@ -92,7 +92,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
     <>
       <ProductJsonLd name={displayName} description={intro || family.tagline} image={product.images[0]?.src ?? null} path={`/product/${product.slug}`} lowCents={Math.min(...prices)} highCents={Math.max(...prices)} />
       <ViewContent productId={product.id} name={displayName} priceCents={Math.min(...prices)} />
-      <div className="shell pt-4 lg:pt-6">
+      {/* data-productpagina: verbergt de regel met recensies en USP's onder de kop (globals.css). */}
+      <div data-productpagina className="shell pt-4 lg:pt-6">
         <Breadcrumb items={[{ href: `/${category.slug}`, label: category.title }, ...(type ? [{ href: `/${category.slug}/${type.slug}`, label: type.title.replace(/ hoeslakens$/, "") }] : []), { label: displayName }]} />
       </div>
       <div className="shell grid gap-6 pt-4 lg:grid-cols-[55fr_45fr] lg:gap-14 lg:pt-6">

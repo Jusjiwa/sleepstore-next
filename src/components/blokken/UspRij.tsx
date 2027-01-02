@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { CheckIcon } from "../Icons";
+import { RecensieScore } from "./RecensieScore";
+
+const USPS: ReactNode[] = [
+  <>
+    Beddengoed voor de <b>tropen</b>
+  </>,
+  <>
+    <b>Dutch Caribbean Bedding</b> partner
+  </>,
+  <>
+    Voor <b>thuis én zakelijk</b> gebruik
+  </>,
+];
+const vet = "text-muted [&_b]:font-semibold [&_b]:text-ink";
+
+/** Desktop: een regel onder de hero. Past hij niet naast de recensies, dan komen de drie punten eronder. */
+export function UspRij() {
+  return (
+    <div className="inhoud flex flex-wrap items-center justify-between gap-x-5.5 gap-y-2 pt-3 max-md:hidden">
+      <RecensieScore plek="regel" />
+      <ul className={`flex flex-wrap gap-x-5.5 text-knop font-medium ${vet}`}>
+        {USPS.map((usp, i) => (
+          <li key={i} className="flex items-center gap-1.5">
+            <CheckIcon className="size-4.5 text-bottle" />
+            <span>{usp}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Telefoon: balk van 36 onder de kop. Elke regel staat 3,5 seconde stil en schuift dan naar boven weg. */
+export function UspRegel() {
+  return (
+    <div className="usp-regel h-9 overflow-hidden md:hidden">
+      <ul className="usp-rol grid h-full">
+        {[<RecensieScore key="score" plek="telefoonregel" />, ...USPS].map((usp, i) => (
+          // Een negatieve vertraging: elke regel begint alvast op zijn eigen plek in de ronde van vier.
+          <li key={i} style={{ animationDelay: i ? `${(i - 4) * 3.9}s` : undefined }} className="col-start-1 row-start-1 grid h-9 place-items-center">
+            {i === 0 ? (
+              usp
+            ) : (
+              <p className={`letter-klein flex items-center gap-1.5 whitespace-nowrap ${vet}`}>
+                <CheckIcon className="size-3.5 text-bottle" />
+                <span>{usp}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
