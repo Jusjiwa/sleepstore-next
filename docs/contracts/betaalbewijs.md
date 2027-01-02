@@ -1,7 +1,10 @@
 # Contract: betaalscherm en betaalbewijs
 
-Tussen de site (sleepstore-next) en SleepStore Core (`modules/betaalbewijs`, `modules/annuleren`). Versie 1, 2 januari 2027.
+Tussen de site (sleepstore-next) en SleepStore Core (`modules/betaalbewijs`, `modules/annuleren`). Versie 2, 2 januari 2027.
 De regels zijn van Justin (2 januari). Wijzigen doe je hier eerst, daarna in de code.
+
+**Nieuw in versie 2:** `productId` en `variationId` per regel, `points` en `account`; een bestelling die aan de kassa is betaald toont `paid`; de
+laatste dag telt helemaal mee; na terughalen 3 dagen voor een bewijs; de grens van 5 bewijzen geldt per afzender.
 
 ## Wie is de baas over wat
 
@@ -38,6 +41,10 @@ Elke route wil weten om welke bestelling het gaat en wie het vraagt:
 ```
 
 Klopt het paar niet, is de bestelling niet van de nieuwe site, of is de link verlopen: altijd hetzelfde antwoord, `404 ssc_not_found`.
+Maakt niet uit hoe er is betaald: aan de kassa betaald geeft gewoon `state: "paid"`.
+
+Core telt foute pogingen niet, want die ziet alleen het adres van de site. **De site remt dus zelf**: `rateLimit` per IP op elke route hieronder, en
+bij `404 ssc_not_found` strenger (bijvoorbeeld 10 per uur).
 
 | Route | Wie | Wat |
 |---|---|---|
@@ -70,8 +77,10 @@ Staat de module uit, dan bestaan de routes niet en geeft WordPress `404 rest_no_
   // Alleen voor de klant; ontbreekt bij de betaallink:
   "createdAt": "2027-01-02T10:00:00+00:00",
   "fulfilment": "pickup",                // pickup | delivery
-  "lines": [{ "name": "Hotel Verenkussen", "qty": 2, "total": "96.00" }],   // dollars, inclusief BTW
+  "lines": [{ "name": "Hotel Verenkussen", "qty": 2, "total": "96.00", "productId": 31, "variationId": 0 }],   // dollars, inclusief BTW en na korting; 0 = geen variatie
   "shipping": "10.00",
+  "points": null,                        // null | { "used": 300, "discount": "15.00" }: dollars, al verwerkt in lines en amounts
+  "account": true,                       // de bestelling hoort bij een account
   "payerCode": "9f2c…",                  // null = toon "Laat iemand anders betalen" niet
   "soldOut": [],                         // namen van wat er niet meer is, bij soldout en bij terughalen
   "restore": null,                       // null | { "can": true, "until": "2027-01-16" }
@@ -88,7 +97,7 @@ Nooit in dit antwoord: naam, adres, telefoon, mail, de reden van afkeuren door e
 | `open` | Nog niet betaald, alles leverbaar of er is al een bewijs | Bedrag, bankgegevens, uploadvak. "Betaal binnen 3 dagen, dan houden we je bestelling voor je vast." | Bedrag, bankgegevens, bestelnummer, uploadvak |
 | `soldout` | Nog niet betaald, geen bewijs, en iets is intussen op | Geen bankgegevens. Wat er op is, hoe je ons bereikt, en het uploadvak voor wie al had betaald | "Maak niets meer over." met het uploadvak |
 | `paid` | Een medewerker bevestigde de betaling | "Betaling ontvangen" met de bestelling. Geen bankgegevens, geen bewijzen (`proofs` is leeg) | "Deze bestelling is al betaald. Maak niets meer over." |
-| `cancelled` | Vervallen of geannuleerd | Geen bankgegevens. "Bestelling terughalen" als `restore.can`, en het uploadvak bij "Ik heb al betaald" | "Deze bestelling is vervallen. Maak niets meer over." met het uploadvak |
+| `cancelled` | Vervallen, geannuleerd of terugbetaald (dan zonder uploadvak: `canUpload` is onwaar) | Geen bankgegevens. "Bestelling terughalen" als `restore.can`, en het uploadvak bij "Ik heb al betaald" | "Deze bestelling is vervallen. Maak niets meer over." met het uploadvak |
 
 - Bankgegevens staan er alleen bij `open`. Dat is de enige regel die de site daarvoor nodig heeft.
 - `soldout` is een voorstel dat Justin nog niet zag. Terugdraaien kan in Core, de site hoeft dan niets te wijzigen.
@@ -107,8 +116,9 @@ De klant leest 3 dagen. Het systeem is ruimer, en dat staat nergens op het scher
 |---|---|
 | 3 | Betaaltermijn die de klant leest: vaste tekst op de site. Geen aftelklok. `SITE.paymentWindowHours` en `src/lib/deadline.ts` vervallen |
 | 6 | Zonder bewijs: herinnering aan de klant. Is iets op, dan een bericht dat het is uitverkocht |
-| 7 | Zonder bewijs: vanzelf geannuleerd, met bericht. Gaat de herinnering later uit, dan schuift dit mee |
-| 14 | Tot en met deze dag kan de klant hem terughalen (7 dagen na het annuleren, `restore.until`) |
+| 7 | Laatste dag, genoemd in de herinnering. Hij telt helemaal mee. Ging de herinnering later uit, dan schuift dit mee |
+| 8 | In de ochtend, zonder bewijs: vanzelf geannuleerd, met bericht |
+| 15 | Tot en met deze dag kan de klant hem terughalen (7 dagen na het annuleren, `restore.until`). Daarna heeft hij 3 dagen om een bewijs te sturen |
 | 30 | Na de betaling of na het annuleren: de link geeft `404 ssc_not_found`. Daarna alleen nog ingelogd in Mijn account |
 
 Dagen tellen in Surinaamse tijd. Een onbetaalde bestelling waar een bewijs op wacht, vervalt nooit.
@@ -130,7 +140,7 @@ Staat de klant aan de kassa, dan wacht de klok 24 uur: zie `kassa-bestellingen.m
 - `token` is het bewijs dat deze browser de bon stuurde. Bewaar hem in `sessionStorage`, samen met `proof.id`. Daarmee kan de klant vervangen of
   weghalen. Het voorbeeld in beeld komt uit de browser zelf (`URL.createObjectURL`), niet van Core.
 - Opent de klant de link later opnieuw, dan is er geen token en geen voorbeeld: toon "Ontvangen op 4 januari, 11:05".
-- Hooguit 5 bewijzen per bestelling. Na een fout blijft het uploadvak staan; opnieuw proberen maakt nooit een dubbele.
+- Hooguit 5 bewijzen per bestelling van de klant en 5 van de betaler; wat is afgekeurd telt niet mee. Na een fout blijft het uploadvak staan; opnieuw proberen maakt nooit een dubbele.
 - `restored: true`: dit bewijs maakte een teruggehaalde bestelling weer actief.
 - Zet op de route van de site `sameOrigin`, `rateLimit` (20 per uur per IP) en `maxDuration` 30. Geef `core()` voor deze route 25 seconden.
 
@@ -144,7 +154,8 @@ Een ingelogde klant kan zonder token vervangen en weghalen: stuur dan `customer`
 ## POST /payment/restore
 
 Verzoek: alleen order en key. Antwoord: hetzelfde als `/payment/view`, nu met `state: "open"` en `restoring: true`. De prijs en de koers blijven die van
-de bestelling. In WooCommerce blijft hij geannuleerd tot er een bewijs is. Er wordt niets apart gelegd: artikelen staan pas vast na betaling.
+de bestelling. In WooCommerce blijft hij geannuleerd tot er een bewijs is; komt dat niet binnen 3 dagen, dan is het
+voorbij en kan het niet nog eens. Raakt er intussen iets op, dan wordt het `soldout`. Er wordt niets apart gelegd: artikelen staan pas vast na betaling.
 
 ## GET /me/proofs/:id
 

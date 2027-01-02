@@ -40,7 +40,7 @@ bestelling van de site is: bij elke andere doet Core niets.
 { "employee": "Naomi", "reopen": false }      // employee verplicht, hooguit 40 tekens
 // antwoord 200
 { "site": true, "reopened": false, "proof": null, "expired": false, "soldOut": [] }
-{ "site": false }                             // geen onbetaalde overboeking van de nieuwe site: ga gewoon door
+{ "site": false }                             // geen bestelling van de nieuwe site: ga gewoon door
 ```
 
 - Na een 200 vervalt de bestelling 24 uur niet en krijgt de klant geen herinnering. Het loopt via hetzelfde slot als annuleren en uploaden,
@@ -51,7 +51,7 @@ bestelling van de site is: bij elke andere doet Core niets.
 
 | Code | Status | Wat de kassa doet |
 |---|---|---|
-| `ssc_paid` | 409 | Al betaald. Niet afrekenen |
+| `ssc_paid` | 409 | Al betaald, op de bank of aan een kassa. Niet afrekenen |
 | `ssc_expired` | 409 | Vanzelf vervallen. Vraag "Deze bestelling is vervallen. Weer openen?" en roep bij ja opnieuw aan met `reopen: true`. `data.proof` en `data.soldOut` staan erbij |
 | `ssc_cancelled` | 409 | Geannuleerd door een medewerker, of terugbetaald. Gaat niet weer open: nieuwe bon |
 | `ssc_restore_points` | 409 | Vervallen, en de klant gebruikte zijn punten intussen ergens anders voor. Nieuwe bon |

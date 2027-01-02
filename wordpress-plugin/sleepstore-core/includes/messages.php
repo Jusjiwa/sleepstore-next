@@ -197,7 +197,7 @@ final class SSC_Messages {
     private static function pdf(WC_Order $o): array {
         $doc = function_exists('wcpdf_get_document') ? wcpdf_get_document('invoice', $o, true) : null;
         $pdf = $doc ? (string) $doc->get_pdf() : '';
-        if (!str_starts_with($pdf, '%PDF')) throw new SSC_Error('ssc_no_pdf', 'De factuur kon niet worden gemaakt.');
+        if (!str_starts_with($pdf, '%PDF')) throw new SSC_Error('ssc_no_pdf', 'De factuur kon niet worden gemaakt.', 422);
         return ['name' => sanitize_file_name($doc->get_filename()), 'data' => $pdf];
     }
 
@@ -228,6 +228,11 @@ final class SSC_Messages {
      */
     public static function by_staff(WC_Order $o, string $kind, string $key, string $staff, bool $again, string $sure = ''): void {
         if (!wp_is_uuid($key) || $staff === '') throw new SSC_Error('ssc_fields', 'Ververs de pagina en probeer het opnieuw.', 400);
+        // Eén tegelijk per bestelling, anders sturen twee medewerkers op hetzelfde moment allebei.
+        SSC_Store::lock("message:{$o->get_id()}", fn() => self::by_staff_locked($o, $kind, $key, $staff, $again, $sure));
+    }
+
+    private static function by_staff_locked(WC_Order $o, string $kind, string $key, string $staff, bool $again, string $sure): void {
         global $wpdb;
         $t = SSC_Store::t('message');
         $dedupe = "$kind:{$o->get_id()}:" . str_replace('-', '', $key);
@@ -240,7 +245,7 @@ final class SSC_Messages {
         // Een typefout in het nummer mag een naam en adres niet bij een vreemde brengen.
         if (self::needs_check($o, $kind, $phone) && $sure !== $phone) throw new SSC_Error('ssc_sure', 'Kijk eerst het nummer op de bestelling na met de klant en vink dat aan. Op de PDF staan naam en adres.', 409);
         $user = (int) $o->get_customer_id();
-        if ($kind === 'review_ask' && (!self::confirmed($o, $phone) || !SSC_Store::customer($user)->wa_ok)) throw new SSC_Error('ssc_consent', 'Deze klant gaf geen toestemming voor dit soort berichten. Je kunt het wel zelf vragen, met de knop Open WhatsApp.', 403);
+        if (!self::consent($o, $kind, $phone)) throw new SSC_Error('ssc_consent', 'Deze klant gaf geen toestemming voor dit soort berichten. Je kunt het wel zelf vragen, met de knop Open WhatsApp.', 403);
         $last = self::last($o, $kind);
         if ($last && !$again) throw new SSC_Error('ssc_again', 'Dit bericht ging al weg op ' . SSC_Module::date($last) . '. Nog een keer sturen?', 409, ['last' => gmdate('c', $last)]);
         $today = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE staff<>'' AND status<>'error' AND created>%d AND dedupe LIKE %s", time() - DAY_IN_SECONDS, '%:' . $o->get_id() . ':%'));
@@ -260,6 +265,11 @@ final class SSC_Messages {
         }
         if ($kind === 'review_ask') update_user_meta($user, '_ssc_review_asked', time());
         SSC_Store::log('staff_message', '#' . $o->get_order_number(), $user, self::KINDS[$kind][0] . ", $staff", get_current_user_id());
+    }
+
+    /** Om een recensie vragen mag alleen vanzelf of via ons nummer als de klant daar ja op zei. */
+    private static function consent(WC_Order $o, string $kind, string $phone): bool {
+        return $kind !== 'review_ask' || (self::confirmed($o, $phone) && SSC_Store::customer((int) $o->get_customer_id())->wa_ok);
     }
 
     private static function content(WC_Order $o, string $kind): array {
@@ -375,7 +385,7 @@ final class SSC_Messages {
         foreach (self::choices($o) as $k => $label) {
             $last = self::last($o, $k);
             $file = in_array($k, ['invoice', 'receipt'], true);
-            $choices[] = ['kind' => $k, 'label' => $label, 'text' => self::text($o, $k), 'file' => $file, 'check' => $phone !== '' && self::needs_check($o, $k, $phone), 'last' => $last ? gmdate('c', $last) : null, 'link' => $file || $phone === '' ? null : self::by_hand($o, $k, $phone)];
+            $choices[] = ['kind' => $k, 'label' => $label, 'text' => self::text($o, $k), 'canSend' => self::consent($o, $k, $phone), 'file' => $file, 'check' => $phone !== '' && self::needs_check($o, $k, $phone), 'last' => $last ? gmdate('c', $last) : null, 'link' => $file || $phone === '' ? null : self::by_hand($o, $k, $phone)];
         }
         return [
             'on' => SSC_WhatsApp::mode() !== 'off',
@@ -422,7 +432,7 @@ final class SSC_Messages {
                 $html = '<p class="ssc-tekst">' . nl2br(esc_html(self::text($o, $k))) . '</p>';
                 $last = self::last($o, $k);
                 if ($last) $html .= '<p><strong>Al gestuurd op ' . esc_html(SSC_Module::date($last)) . '.</strong></p>';
-                if (!$off) $html .= SSC_Module::form('message_send', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><input type="hidden" name="again" value="' . ($last ? 1 : 0) . '">'
+                if (!$off && self::consent($o, $k, $phone)) $html .= SSC_Module::form('message_send', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="key" value="' . esc_attr(wp_generate_uuid4()) . '"><input type="hidden" name="again" value="' . ($last ? 1 : 0) . '">'
                     . (self::needs_check($o, $k, $phone) ? '<label><input type="checkbox" name="sure" value="' . $phone . '" required> Ik heb het nummer ' . esc_html(SSC_Phone::display($phone)) . ' nagekeken met de klant. Op de PDF staan naam en adres.</label>' : ''), $last ? 'Nog een keer versturen' : 'Versturen', true);
                 if (!$file) $html .= '<p><a href="' . esc_attr(self::by_hand($o, $k, $phone)) . '" target="_blank" rel="noopener">Open WhatsApp</a> en stuur het zelf, vanaf je eigen nummer.</p>';
                 [$button, $pop] = SSC_Module::popup_parts($label, $label, $html, 'button');

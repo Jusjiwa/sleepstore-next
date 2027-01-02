@@ -54,6 +54,16 @@ $hook([$pic('bestelling 99999999', '31612345679')]);
 T::same('een nummer dat niet bestaat geeft hetzelfde antwoord', $r, $run('31612345679'));
 $hook([$pic("{$id($o)} code AAAA", '31612345677')]); $run('31612345677');
 T::same('verkeerde code', [], $ours($o));
+// Codes raden: hooguit 3 per keer, en na 5 foute is het klaar voor die dag
+$clear(); $z = $make('on-hold'); $code = SSC_Proof::short_code($z); $g = '31612345676';
+$hook([$pic("{$id($z)} code AAAA code BBBB code CCCC code $code", $g)]); $run($g);
+T::same('vierde code telt niet', [], $ours($z));
+for ($i = 0; $i < 4; $i++) { $hook([$pic("{$id($z)} code AAA" . 'BCDE'[$i], $g)]); $run($g); }
+$hook([$pic("{$id($z)} code $code", $g)]); $r = $run($g);
+T::same('na 5 foute codes ook de goede niet meer: een medewerker kijkt ernaar', [[], true], [$ours($z), str_contains($r[0] ?? '', 'zoeken er de bestelling bij')]);
+$hook([$pic("{$id($z)} code $code", '31612345675')]); $run('31612345675');
+T::same('een ander heeft daar geen last van', ['whatsapp'], $ours($z));
+$z->delete(true);
 $clear();
 $hook([$pic("bestelling {$id($o)}")]); $run();
 T::same('zelfde, maar van het nummer op de bestelling', ['whatsapp'], $ours($o));
@@ -113,7 +123,7 @@ T::ok('al betaald: blijft op de lijst', $wait() === 1 && !$ours($o) && str_conta
 wp_set_current_user($staff); $clear(); $o = $make('on-hold'); $phone($o, '8999999');
 $hook([$pic("van mijn zus <b>{$id($o)}</b>", '31612345678'), $pic('', '31612345678', $pdf())]); $run('31612345678');
 ob_start(); SSC_Proof_Inbox::page(); $html = ob_get_clean();
-T::ok('lijst met afzender, tekst en voorstel', str_contains($html, '+31612345678') && str_contains($html, 'van mijn zus') && str_contains($html, 'Misschien bestelling ' . $id($o)) && str_contains($html, 'Pdf openen') && !str_contains($html, '<b>'));
+T::ok('lijst met afzender, tekst en voorstel', str_contains($html, '+31612345678') && str_contains($html, 'van mijn zus') && str_contains($html, 'Misschien bestelling ' . $id($o)) && str_contains($html, 'Pdf downloaden') && !str_contains($html, '<b>'));
 T::ok('bovenaan te zien', (bool) preg_grep('/2 betaalbewijzen via WhatsApp/', array_column(apply_filters('ssc_todo', []), 0)));
 [$x, $y] = array_map('intval', $wpdb->get_col('SELECT id FROM ' . SSC_Store::t('inbox') . " WHERE file<>'' ORDER BY id"));
 T::throws('bestaat niet', 'ssc_order', fn() => SSC_Proof_Inbox::staff_link($x, 999999, $staff));

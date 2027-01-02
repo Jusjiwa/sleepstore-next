@@ -39,13 +39,13 @@ T::same('dag 6: herinnering', [$a], SSC_Expire::run($noon + $D)['reminded']);
 T::same('met de dag waarop hij vervalt', [['payment_reminder', SSC_Module::day($noon + 2 * $D)]], array_map(fn($m) => [$m[1], $m[2][1]], T::$sent));
 T::same('de winkel hoort het in één mail', ['1 onbetaalde bestelling vervalt binnenkort'], $mails);
 T::same('een uur later niet nog eens', [[], 1], [SSC_Expire::run($noon + $D + 3600)['reminded'], count(T::$sent)]);
-T::same('dag 7 in de ochtend, nog geen 24 uur: niet', 'on-hold', [SSC_Expire::run($noon + 2 * $D - 3600), $st($a)][1]);
+T::same('dag 7 telt helemaal mee', ['on-hold', 'on-hold'], [[SSC_Expire::run($noon + 2 * $D), $st($a)][1], [SSC_Expire::run($noon + 2 * $D + 7 * 3600), $st($a)][1]]);
 $mails = []; $before = wc_get_product(array_values($get($a)->get_items())[0]->get_product_id())->get_stock_quantity();
-T::same('dag 7: vervallen', [[$a], 'cancelled', 'expired'], [SSC_Expire::run($noon + 2 * $D)['cancelled'], $st($a), $get($a)->get_meta('_ssh_cancel_reason')]);
+T::same('de ochtend erna: vervallen', [[$a], 'cancelled', 'expired'], [SSC_Expire::run($noon + 3 * $D - 2 * 3600)['cancelled'], $st($a), $get($a)->get_meta('_ssh_cancel_reason')]);
 T::ok('geen mail van WooCommerce aan de klant', !preg_grep('/annul|cancel/i', array_filter($mails, fn($m) => !str_contains($m, '[')))); // de winkel krijgt hem wel
 $jobs();
 T::same('bericht aan de klant, één keer', ['payment_reminder', 'order_cancelled'], $kinds());
-T::same('daarna gebeurt er niets meer', [[], 2], [SSC_Expire::run($noon + 3 * $D)['cancelled'], count(T::$sent)]);
+T::same('daarna gebeurt er niets meer', [[], 2], [SSC_Expire::run($noon + 4 * $D)['cancelled'], count(T::$sent)]);
 
 // Wie nooit mag vervallen
 $pre = T::product('48', ['manage_stock' => true, 'stock_quantity' => 0, 'backorders' => 'notify']);
@@ -68,7 +68,7 @@ $b = $make(9); T::$sent = [];
 T::same('meekijken: zegt wat er zou gebeuren en doet niets', [[$b], [], 'on-hold', [], '', false], [($r = SSC_Expire::run($noon))['would'], $r['reminded'], $st($b), T::$sent, $get($b)->get_meta('_ssc_reminded_at'), SSC_Expire::will_expire($get($b))]);
 SSC_Store::save(['expire_live' => true]);
 T::same('aangezet op dag 9: eerst herinneren', [[$b], []], [($r = SSC_Expire::run($noon))['reminded'], $r['cancelled']]);
-T::same('en pas na 24 uur vervallen', [[], [$b]], [SSC_Expire::run($noon + $D - 60)['cancelled'], SSC_Expire::run($noon + $D)['cancelled']]);
+T::same('de dag erna nog niet, daarna wel', [[], [$b]], [SSC_Expire::run($noon + $D)['cancelled'], SSC_Expire::run($noon + 2 * $D)['cancelled']]);
 
 // Bewijs, afkeuren en weghalen
 $jobs(); $c = $make(6); SSC_Expire::run($noon); T::$sent = [];
@@ -77,7 +77,7 @@ T::same('bewijs na de herinnering houdt hem vast', 'on-hold', [SSC_Expire::run($
 SSC_Proof::reject($p['proof']['id'], 'amount', $staff);
 $jobs();
 T::same('afgekeurd: bericht met de reden', [['proof_rejected', 'het bedrag klopt niet']], array_map(fn($m) => [$m[1], $m[2][1]], T::$sent));
-T::same('en minstens 3 dagen de tijd, met een nieuwe herinnering', [[], [$c], [], [$c]], [SSC_Expire::run($noon + $D)['reminded'], SSC_Expire::run($noon + 2 * $D)['reminded'], SSC_Expire::run($noon + 2 * $D + 3600)['cancelled'], SSC_Expire::run($noon + 3 * $D)['cancelled']]);
+T::same('en minstens 3 dagen de tijd, met een nieuwe herinnering', [[], [$c], [], [$c]], [SSC_Expire::run($noon + $D)['reminded'], SSC_Expire::run($noon + 2 * $D)['reminded'], SSC_Expire::run($noon + 3 * $D)['cancelled'], SSC_Expire::run($noon + 4 * $D)['cancelled']]);
 $d = $make(6); SSC_Expire::run($noon);
 $p = $up($d)->get_data(); $post('/payment/proof/remove', $d, ['proof' => $p['proof']['id'], 'token' => $p['token']]);
 T::same('zelf weggehaald: eerst weer een herinnering', [[$d], []], [($r = SSC_Expire::run($noon + 3 * $D))['reminded'], $r['cancelled']]);
@@ -125,6 +125,19 @@ $row = SSC_Proof::of($k); SSC_Proof::reject((int) end($row)->id, 'missing', $sta
 SSC_Store::run('UPDATE ' . SSC_Store::t('proof') . ' SET checked=%d WHERE order_id=%d', $noon - 9 * $D, $k);
 T::ok('bewijs afgekeurd: vervalt weer', $expire($k));
 T::same('een tweede keer terughalen kan niet', [null, '409 ssc_restore_late'], [$post('/payment/view', $k)->get_data()['restore'], $code($post('/payment/restore', $k))]);
+
+// Na het terughalen 3 dagen om een bewijs te sturen
+$late = $make(8); $expire($late); $post('/payment/restore', $late);
+$o = $get($late); $o->update_meta_data('_ssh_restored', (string) (time() - 3 * $D - 60)); $o->save();
+T::same('na 3 dagen zonder bewijs is terughalen voorbij', [false, null, false, 'cancelled'], [($v = $post('/payment/view', $late)->get_data())['restoring'], $v['restore'], $up($late, 'na 3 dagen')->get_data()['restored'], $st($late)]);
+$drop($late);
+
+// Een medewerker zet hem op betaald terwijl de uurtaak hem al bekeek
+$pay = $make(8, ['_ssc_reminded_at' => (string) ($noon - 2 * $D)]); $seen = 0;
+$paid = function ($held, $o) use ($pay, &$seen) { if ($o->get_id() === $pay && ++$seen === 2) SSC_Store::fresh_order($pay)->update_status('processing'); return $held; };
+add_filter('ssc_order_held', $paid, 10, 2);
+T::same('net betaald: blijft betaald, geen bericht', [[], 'processing', []], [SSC_Expire::run($noon)['cancelled'], $st($pay), as_get_scheduled_actions(['hook' => 'ssc_notify', 'status' => 'pending'])]);
+remove_filter('ssc_order_held', $paid); $drop($pay);
 
 $close = function (int $id, int $ago) use ($D) { $o = wc_get_order($id); $o->update_meta_data('_ssc_closed_at', (string) (time() - $ago * $D)); $o->save(); };
 $l = $make(8); $expire($l); $close($l, 7);
@@ -223,8 +236,12 @@ T::same('weer open', [true, false, 'on-hold', ''], [($r = $hold($s2, ['reopen' =
 T::same('zonder mail aan de klant', [], preg_grep('/ontvangen|received/i', $mails));
 T::same('nog eens: al open', ['200 goed', false], [$code($r = $hold($s2, ['reopen' => true])), $r->get_data()['reopened']]);
 $old($s2);
-T::same('niet betaald: eerst een herinnering, daarna vervallen', [[$s2], [$s2]], [SSC_Expire::run($noon)['reminded'], SSC_Expire::run($noon + $D)['cancelled']]);
+T::same('niet betaald: eerst een herinnering, daarna vervallen', [[$s2], [$s2]], [SSC_Expire::run($noon)['reminded'], SSC_Expire::run($noon + 2 * $D)['cancelled']]);
 T::same('de klant kan die niet nog eens terughalen', null, $post('/payment/view', $s2)->get_data()['restore']);
+// Aan de kassa betaald: andere betaalwijze, en het betaalscherm blijft werken
+$till = $make(8); $hold($till); $o = $get($till); $o->set_payment_method('pos'); $o->update_meta_data('_sspos_transaction_id', wp_generate_uuid4()); $o->save(); $o->update_status('completed');
+T::same('aan de kassa betaald: betaling ontvangen', ['200 goed', 'paid', false, '409 ssc_paid', '409 ssc_proof_closed'], [$code($r = $post('/payment/view', $till)), $r->get_data()['state'], $r->get_data()['canUpload'], $code($hold($till)), $code($up($till, 'kassa betaald'))]);
+$drop($till);
 $s3 = $make(8, [], 'cancelled');
 T::same('door een medewerker geannuleerd: blijft dicht', ['409 ssc_cancelled', 'cancelled'], [$code($hold($s3, ['reopen' => true])), $st($s3)]);
 
@@ -254,6 +271,23 @@ T::ok('bovenaan te zien', (bool) preg_grep('/vervalt binnenkort/', array_column(
 $q = $make(8); $o = $get($q); $o->update_meta_data('_ssc_reminded_at', (string) ($noon - 2 * $D)); $o->save();
 $out = T::parallel(4, "if (getmypid() % 2) echo count(SSC_Expire::run($noon)['cancelled']); else SSC_Expire::run($noon);");
 T::same('vier keer tegelijk: één annulering', ['cancelled', 1], [$st($q), count(array_filter(wc_get_order_notes(['order_id' => $q]), fn($x) => str_contains($x->content, 'Vanzelf vervallen')))]);
+
+// De vorige ronde loopt nog: stil overslaan. En de module uit en aan: weer alleen meekijken, met een nieuwe startdatum
+$busy = T::parallel(2, "if (getmypid() % 2 === 0) usleep(300000); try { do_action('ssc_expire'); echo 'goed'; } catch (Throwable \$e) { echo \$e->getMessage(); }");
+T::same('twee rondes tegelijk', ['goed', 'goed'], $busy);
+$slot = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+$slot->get_var($slot->prepare('SELECT GET_LOCK(%s, 5)', 'ssc_' . md5(DB_NAME . $wpdb->prefix . 'expire')));
+try { do_action('ssc_expire'); $r = 'stil'; } catch (Throwable $e) { $r = $e->getMessage(); }
+T::same('slot bezet', 'stil', $r); $slot->close();
+$mods = (array) SSC_Store::setting('modules');
+SSC_Store::save(['modules' => ['punten' => false] + $mods]);
+T::same('een andere module uit: blijft aan', [true, true], [SSC_Store::setting('expire_live'), (bool) get_option('ssc_expire_from')]);
+foreach (['annuleren', 'betaalbewijs'] as $m) {
+    SSC_Store::save(['modules' => $mods, 'expire_live' => true]); update_option('ssc_expire_from', 5);
+    SSC_Store::save(['modules' => [$m => false] + $mods]);
+    T::same("$m uit: terug naar meekijken", [false, false], [SSC_Store::setting('expire_live'), get_option('ssc_expire_from')]);
+}
+SSC_Store::save(['modules' => $mods]);
 
 foreach ($wpdb->get_col('SELECT file FROM ' . SSC_Store::t('proof')) as $file) SSC_Proof_File::delete($file);
 remove_filter('pre_wp_mail', $spy, 20);

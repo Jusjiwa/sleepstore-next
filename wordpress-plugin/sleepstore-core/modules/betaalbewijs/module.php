@@ -17,7 +17,7 @@ require_once __DIR__ . '/whatsapp.php';
 
 final class SSC_Proof {
     const SOURCE = 'sleepstore_next';
-    const MAX = 5;            // bewijzen per bestelling
+    const MAX = 5;            // bewijzen per bestelling en per afzender; afgekeurd telt niet mee
     const LINK_DAYS = 30;     // zo lang werkt de link nog na betalen of vervallen
     const REASONS = ['unreadable' => 'Niet te lezen', 'amount' => 'Het bedrag klopt niet', 'missing' => 'Geld niet ontvangen'];
     const WHY = ['unreadable' => 'we kunnen het niet lezen', 'amount' => 'het bedrag klopt niet', 'missing' => 'we hebben het geld nog niet ontvangen']; // voor de klant
@@ -30,11 +30,18 @@ final class SSC_Proof {
 
     // Welke bestelling, en wie vraagt het
 
+    /** Bestelling van de nieuwe site. Aan de kassa betaald hoort er ook bij: dan verandert de betaalwijze. */
     public static function ours($o): bool {
-        return $o instanceof WC_Order && $o->get_meta('_ssh_source') === self::SOURCE && $o->get_payment_method() === 'bacs'
+        return $o instanceof WC_Order && $o->get_meta('_ssh_source') === self::SOURCE && ($o->get_payment_method() === 'bacs' || !self::unpaid($o))
             && !$o->has_status(['trash', 'checkout-draft', 'auto-draft'])
             // Door de site zelf teruggedraaid bij het afrekenen: de klant heeft deze bestelling nooit gezien.
             && !str_starts_with((string) $o->get_meta('_ssh_cancel_reason'), 'total_mismatch');
+    }
+
+    /** Bestelling bij een getypt nummer. WooCommerce zoekt op id; klopt dat niet met het bestelnummer, dan liever niets dan een andere klant. */
+    public static function by_number(int $number): ?WC_Order {
+        $o = SSC_Store::fresh_order($number);
+        return self::ours($o) && (string) $o->get_order_number() === (string) $number ? $o : null;
     }
 
     /** Code in de betaallink voor iemand anders. */
@@ -117,6 +124,11 @@ final class SSC_Proof {
             + ($p->status === 'rejected' ? ['reason' => $p->reason] : []);
     }
 
+    /** Zit deze afzender aan zijn maximum? Apart geteld, zodat wie alleen de betaallink heeft de klant niet kan buitensluiten. */
+    private static function full(array $all, string $via, int $minus = 0): bool {
+        return count(array_filter($all, fn($p) => $p->via === $via && $p->status !== 'rejected')) - $minus >= self::MAX;
+    }
+
     // Betaalscherm
 
     public static function view(WC_Order $o, string $who): array {
@@ -136,20 +148,28 @@ final class SSC_Proof {
             'number' => (string) $o->get_order_number(),
             'amounts' => ['usd' => $money($o->get_total()), 'srd' => $rate['srd'] ?? null, 'eur' => $rate['eur'] ?? null],
             'proofs' => array_map(fn($p) => self::row($p, $who), array_values($seen)),
-            'canUpload' => $state !== 'paid' && !$refunded && count($all) < self::MAX && SSC_Proof_File::dir() !== null,
+            'canUpload' => $state !== 'paid' && !$refunded && !self::full($all, $who) && SSC_Proof_File::dir() !== null,
             'whatsapp' => $ask ? ['number' => SSC_WhatsApp::own_number() ?: null, 'text' => 'Hier is mijn betaalbewijs voor bestelling #' . $o->get_order_number() . ', code ' . self::short_code($o) . '.'] : null,
         ];
         if ($who === 'betaler') return $out;
         return $out + [
             'createdAt' => $o->get_date_created() ? gmdate('c', $o->get_date_created()->getTimestamp()) : null,
             'fulfilment' => SSC_WhatsApp::fulfilment($o) ?: 'pickup',
-            'lines' => array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => $money((float) $i->get_total() + (float) $i->get_total_tax())], $o->get_items())),
+            'lines' => array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => $money((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items())),
             'shipping' => $money((float) $o->get_shipping_total() + (float) $o->get_shipping_tax()),
+            'points' => self::points($o),
+            'account' => $o->get_customer_id() > 0,
             'payerCode' => $state === 'open' && !$live ? self::payer_code($o) : null,
             'soldOut' => in_array($state, ['soldout', 'cancelled'], true) ? $short : [],
             'restore' => $state === 'cancelled' ? apply_filters('ssc_order_restore', null, $o, $short) : null,
             'restoring' => $restoring && $state !== 'paid',
         ];
+    }
+
+    /** Korting met spaarpunten, zoals ook de kassa hem krijgt. */
+    private static function points(WC_Order $o): ?array {
+        $p = apply_filters('ssc_kassa_view', [], $o)['points'] ?? null;
+        return $p ? ['used' => $p['used'], 'discount' => number_format((float) $p['discount'], 2, '.', '')] : null;
     }
 
     /** De klant is ingelogd en dit is zijn bestelling: dan kan hij zijn bewijs ook zonder token beheren. */
@@ -195,7 +215,7 @@ final class SSC_Proof {
             foreach ($all as $p) if ($p->hash === $hash && $p->via === $via && $p->status !== 'rejected') return [$p, false, false];
             $old = $replaces ? $replaces($o) : null;
             if ($old && $old->status === 'rejected') $old = null; // blijft staan: daarop is al gereageerd
-            if (!$staff && count($all) - ($old ? 1 : 0) >= self::MAX) throw new SSC_Error('ssc_proof_max', 'Er hangen al ' . self::MAX . ' bewijzen bij deze bestelling. Stuur ons een bericht via WhatsApp.', 409);
+            if (!$staff && self::full($all, $via, $old ? 1 : 0)) throw new SSC_Error('ssc_proof_max', 'Er hangen al ' . self::MAX . ' bewijzen bij deze bestelling. Stuur ons een bericht via WhatsApp.', 409);
             $file = SSC_Proof_File::store($data);
             try {
                 SSC_Store::run('INSERT INTO ' . self::t() . " (order_id, via, status, reason, file, mime, bytes, hash, staff_id, created) VALUES (%d,%s,'new','',%s,%s,%d,%s,%d,%d)", $order_id, $via, $file, $mime, strlen($data), $hash, $staff, time());
@@ -264,7 +284,8 @@ final class SSC_Proof {
         nocache_headers();
         header('Content-Type: ' . ($pdf ? 'application/pdf' : 'image/jpeg'));
         header('Content-Length: ' . strlen($data));
-        header('Content-Disposition: inline; filename="betaalbewijs-' . (int) $p->order_id . ($pdf ? '.pdf' : '.jpg') . '"');
+        // Een pdf kan links naar elders bevatten: niet openen op het adres van de winkel.
+        header('Content-Disposition: ' . ($pdf ? 'attachment' : 'inline') . '; filename="betaalbewijs-' . (int) $p->order_id . ($pdf ? '.pdf' : '.jpg') . '"');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: no-referrer');
         if (!$pdf) header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
@@ -315,14 +336,23 @@ final class SSC_Proof {
     /** Hoort bij een andere bestelling. De klant van die bestelling ziet dat er een bewijs is, niet het bestand. */
     public static function move(int $id, int $to, int $staff): string {
         $p = self::staff_proof($id);
+        $from = (int) $p->order_id;
+        $to = self::by_number($to)?->get_id() ?? throw new SSC_Error('ssc_order', 'Deze bestelling van de nieuwe site bestaat niet.');
+        $ids = [$from, $to];
+        sort($ids); // altijd in dezelfde volgorde, anders wachten twee medewerkers op elkaar
+        return SSC_Store::lock("proof:$ids[0]", fn() => SSC_Store::lock("proof:$ids[1]", fn() => self::moved($p, $from, $to, $staff)));
+    }
+
+    private static function moved(object $p, int $from, int $to, int $staff): string {
         $new = self::staff_order($to);
-        $old = wc_get_order((int) $p->order_id);
-        if ($new->get_id() === (int) $p->order_id) throw new SSC_Error('ssc_order', 'Het bewijs hangt al aan deze bestelling.');
+        $old = SSC_Store::fresh_order($from);
+        if ($to === $from) throw new SSC_Error('ssc_order', 'Het bewijs hangt al aan deze bestelling.');
         if ($new->is_paid() || $new->has_status('refunded')) throw new SSC_Error('ssc_order', 'Die bestelling is al betaald.');
-        if (!SSC_Store::run('UPDATE ' . self::t() . " SET order_id=%d, via='winkel', status='new', reason='', checked=0, staff_id=%d WHERE id=%d AND status<>'ok'", $new->get_id(), $staff, $p->id)) throw new SSC_Error('ssc_checked', 'Dit bewijs is al gecontroleerd.');
+        if (!SSC_Store::run('UPDATE ' . self::t() . " SET order_id=%d, via='winkel', status='new', reason='', checked=0, staff_id=%d WHERE id=%d AND order_id=%d AND status<>'ok'", $to, $staff, $p->id, $from)) throw new SSC_Error('ssc_checked', 'Dit bewijs is al gecontroleerd. Ververs de pagina.');
         if ($old instanceof WC_Order) $old->add_order_note('Betaalbewijs verplaatst naar bestelling ' . $new->get_order_number() . '.', 0, true);
         $new->add_order_note('Betaalbewijs verplaatst van een andere bestelling. <a href="' . esc_url(self::file_url((int) $p->id)) . '">Bekijk het bewijs</a>', 0, true);
         self::log('proof_moved', $new, $staff);
+        apply_filters('ssc_proof_added', false, $new, self::get((int) $p->id)); // de klok van die bestelling staat nu stil
         return 'Verplaatst naar bestelling ' . $new->get_order_number() . '.';
     }
 
@@ -394,7 +424,7 @@ final class SSC_Proof {
                 ['html' => self::link($o->get_edit_order_url(), (string) $o->get_order_number()) . '<p>' . esc_html(trim($o->get_formatted_billing_full_name())) . '</p>'],
                 ['html' => esc_html(self::amount($o)) . ($about ? '<p><strong>' . esc_html(implode('. ', $about)) . '</strong></p>' : '')],
                 ['html' => esc_html(SSC_Module::date((int) $p->created)) . '<p>' . esc_html(self::VIA[$p->via] ?? $p->via) . '</p>'],
-                ['html' => self::link(self::file_url((int) $p->id), $p->mime === 'application/pdf' ? 'Pdf openen' : 'Bekijken', true)],
+                ['html' => self::link(self::file_url((int) $p->id), $p->mime === 'application/pdf' ? 'Pdf downloaden' : 'Bekijken', true)],
                 ['html' => $p->status === 'new' ? '<div class="ssc-knoppen">' . $buttons . '</div>' . $popups : esc_html(self::STATUS[$p->status] . ($p->reason ? ': ' . strtolower(self::REASONS[$p->reason] ?? '') : ''))],
             ];
         };
@@ -418,7 +448,7 @@ final class SSC_Proof {
         foreach ($all as $p) {
             [$buttons, $pop] = self::buttons($p, $o, true);
             $popups .= $pop;
-            echo '<li><strong>' . self::link(self::file_url((int) $p->id), $p->mime === 'application/pdf' ? 'Pdf openen' : 'Foto bekijken', true) . '</strong> <span>' . esc_html(self::STATUS[$p->status] . ', ' . (self::VIA[$p->via] ?? '') . ', ' . SSC_Module::date((int) $p->created)) . '</span><div class="ssc-knoppen">' . $buttons . '</div></li>';
+            echo '<li><strong>' . self::link(self::file_url((int) $p->id), $p->mime === 'application/pdf' ? 'Pdf downloaden' : 'Foto bekijken', true) . '</strong> <span>' . esc_html(self::STATUS[$p->status] . ', ' . (self::VIA[$p->via] ?? '') . ', ' . SSC_Module::date((int) $p->created)) . '</span><div class="ssc-knoppen">' . $buttons . '</div></li>';
         }
         if ($all) echo '</ul>';
         if (!$o->is_paid() && !$o->has_status('refunded') && SSC_Proof_File::dir()) {

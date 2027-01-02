@@ -1,11 +1,12 @@
 # Contract: WhatsApp berichten met de hand vanuit de kassa
 
-Tussen de kassa (sleepstore-pos) en SleepStore Core (`includes/messages.php`, `modules/kassa`). Versie 2, 2 januari 2027.
+Tussen de kassa (sleepstore-pos) en SleepStore Core (`includes/messages.php`, `modules/kassa`). Versie 3, 2 januari 2027.
 Afrekenen van een bestelling van de site staat in `kassa-bestellingen.md`.
 Hetzelfde verzenden zit al in WordPress bij elke bestelling; de kassa gebruikt dezelfde functies. Er is dus één plek voor teksten, regels en geschiedenis.
 
 **Een bericht sturen of opnieuw sturen verandert nooit een betaling, voorraad of status.** Daar is een test voor in Core.
 
+**Nieuw in versie 3:** `canSend` per keuze, en `ssc_busy`.
 **Nieuw in versie 2:** `data.retry` bij `ssc_send`, de keuze `order_soldout`, en de kopjes Wachten, Privacy en Aan de kassa betaald.
 
 ## Toegang
@@ -39,6 +40,7 @@ Werkt voor elke bestelling in WooCommerce: nieuwe site, december site, kassa en 
       "kind": "order_received",
       "label": "Hoe je betaalt",
       "text": "We hebben je bestelling 12345 ontvangen. …",   // zoals de klant hem krijgt
+      "canSend": true,                   // false: de klant gaf geen toestemming. Toon alleen de link, geen knop Versturen
       "file": false,                     // true: er gaat een PDF mee
       "check": false,                    // true: eerst het nummer nakijken met de klant, zie sure
       "last": "2027-01-04T14:05:00+00:00",  // laatst verstuurd, ook automatisch; null = nog nooit
@@ -98,7 +100,7 @@ wil niemand.
 | `invoice` | Factuur als PDF | Betaald, niet van de kassa | Factuur |
 | `receipt` | Kassabon als PDF | Betaald, van de kassa | Kassabon |
 | `order_cancelled` | Bestelling geannuleerd | Nieuwe site, vanzelf vervallen | Andere ordercommunicatie |
-| `review_ask` | Vraag om recensie | Afgerond, klant gaf toestemming | Andere ordercommunicatie |
+| `review_ask` | Vraag om recensie | Afgerond. Versturen kan alleen met toestemming (`canSend`) | Andere ordercommunicatie |
 
 - De kassa toont wat in `choices` staat en kent deze lijst dus niet zelf. Een nieuw bericht in Core verschijnt vanzelf.
 - In `history` kan ook `proof_rejected` staan. Dat gaat alleen automatisch.
@@ -133,6 +135,7 @@ Kijk naar `code`, niet naar de status: 404 en 409 betekenen meer dan één ding.
 | `ssc_phone` | 422 | Naar dit nummer kan geen WhatsApp |
 | `ssc_consent` | 403 | Klant gaf geen toestemming voor dit soort bericht |
 | `ssc_no_pdf` | 422 | De PDF kon niet worden gemaakt |
+| `ssc_busy` | 503 | Er gaat net een bericht weg over deze bestelling. Zo nog eens, met dezelfde `key` |
 | `ssc_limit` | 429 | Te veel berichten voor deze bestelling (10 per dag), of de maandlimiet is bereikt |
 | `ssc_off` | 503 | WhatsApp versturen staat uit: gebruik `link` |
 | `ssc_send` | 502 | `data.retry` waar: geen antwoord, nog eens proberen met dezelfde `key`. Onwaar: geweigerd, nog eens heeft geen zin |

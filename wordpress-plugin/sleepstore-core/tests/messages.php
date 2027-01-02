@@ -157,6 +157,11 @@ T::same('factuur aan onbevestigd nummer', ['409 ssc_sure', '200 goed'], [$code($
 for ($i = 0; $i < SSC_Messages::PER_DAY - 2; $i++) $tap($new, 'order_received', ['again' => true]);
 T::same('hooguit 10 per dag per bestelling', ['429 ssc_limit', 10], [$code($tap($new, 'order_received', ['again' => true])), count(array_filter(T::$sent, fn($m) => $m[1] === 'order_received'))]);
 T::same('een andere bestelling kan nog', '200 goed', $code($tap($make('8680101', $u, 'on-hold'), 'order_received')));
+T::same('recensie zonder toestemming: alleen zelf sturen', [false, true], (function () use ($api, $make) { $c = array_column($api("GET", $make('8680103', 0, 'completed')->get_id())->get_data()["choices"], null, 'kind')['review_ask']; return [$c['canSend'], str_starts_with((string) $c['link'], 'https://wa.me/')]; })());
+$GLOBALS['ssc_pdf'] = 'kapot'; T::same('kapotte factuur', '422 ssc_no_pdf', $code($tap($done, 'invoice'))); unset($GLOBALS['ssc_pdf']);
+$two = $make('8680101', $u, 'on-hold');
+$out = T::parallel(4, "try { SSC_Messages::by_staff(wc_get_order({$two->get_id()}), 'order_received', wp_generate_uuid4(), 'Naomi', false); echo 'weg'; } catch (SSC_Error \$e) { echo \$e->slug; }"); sort($out);
+T::same('vier medewerkers tegelijk: één bericht', ['ssc_again', 'ssc_again', 'ssc_again', 'weg'], $out);
 T::same('onbekend soort recensie zonder account', '403 ssc_consent', $code($tap($make('8680103', 0, 'completed'), 'review_ask')));
 
 // Kassabon bij een aankoop in de winkel, factuur bij de rest
