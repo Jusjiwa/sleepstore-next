@@ -160,6 +160,7 @@ $q = $make(8); $o = $get($q); $o->update_meta_data('_ssc_reminded_at', (string) 
 $out = T::parallel(4, "if (getmypid() % 2) echo count(SSC_Expire::run($noon)['cancelled']); else SSC_Expire::run($noon);");
 T::same('vier keer tegelijk: één annulering', ['cancelled', 1], [$st($q), count(array_filter(wc_get_order_notes(['order_id' => $q]), fn($x) => str_contains($x->content, 'Vanzelf vervallen')))]);
 
+foreach ($wpdb->get_col('SELECT file FROM ' . SSC_Store::t('proof')) as $file) SSC_Proof_File::delete($file);
 remove_filter('pre_wp_mail', $spy, 20);
 as_unschedule_all_actions('ssc_notify');
 SSC_Store::save(['expire_live' => false]);

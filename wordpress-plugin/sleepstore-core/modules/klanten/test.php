@@ -176,7 +176,7 @@ $pos('/wc-sspos/v1/orders', 201);
 T::ok('contact met de kassa', (bool) get_option('ssc_seen_kassa'));
 update_option('ssc_seen_site', time() - 2 * DAY_IN_SECONDS); update_option('ssc_seen_dagtaak', time() - 3 * DAY_IN_SECONDS);
 foreach (['wa', 'wa', 'mail'] as $c) $wpdb->insert(SSC_Store::t('message'), ['channel' => $c, 'kind' => 'code', 'target' => '5978999999', 'status' => 'error', 'error' => 131026, 'created' => time()]);
-foreach (['site heeft al 2 dagen geen contact', '2 WhatsApp berichten kwamen', '1 mail met', 'dagelijkse controle'] as $t) T::ok("melding: $t", str_contains($titles(), $t));
+foreach (['site heeft al 2 dagen geen contact', '2 WhatsApp berichten kwamen', '1 mail aan een klant', 'dagelijkse controle'] as $t) T::ok("melding: $t", str_contains($titles(), $t));
 T::ok('reden bij WhatsApp', str_contains($tab('whatsapp'), 'Fout 131026 van Meta'));
 delete_transient('ssc_err_' . md5('x.php:1')); SSC_Admin::failed('x.php:1'); SSC_Admin::failed('x.php:1');
 T::ok('zelfde fout telt één keer', str_contains($titles(), 'Er was 1 onverwachte fout'));

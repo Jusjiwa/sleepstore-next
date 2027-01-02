@@ -151,7 +151,7 @@ final class SSC_Expire {
             return $o->get_order_number() . ', ' . trim($o->get_formatted_billing_full_name()) . ', $' . number_format((float) $o->get_total(), 2, ',', '.') . ', vervalt op ' . self::last_day($o);
         }, $ids);
         SSC_Messages::mail_shop(count($ids) === 1 ? '1 onbetaalde bestelling vervalt binnenkort' : count($ids) . ' onbetaalde bestellingen vervallen binnenkort',
-            "Deze klanten kregen vandaag een herinnering. Kijk nog even op de bank of er iets binnen is.\n\n" . implode("\n", $lines) . "\n\nWil je er een laten staan? Kies dan bij de bestelling: Niet vanzelf laten vervallen.\n\n" . SSC_Admin::url('betaalbewijs'));
+            "Deze klanten kregen vandaag een herinnering. Kijk nog even op de bank of er iets binnen is.\n\n" . implode("\n", $lines) . "\n\nWil je er een laten staan? Kies dan bij de bestelling: Niet laten vervallen.\n\n" . SSC_Admin::url('betaalbewijs'));
     }
 
     // Terughalen
@@ -244,7 +244,7 @@ final class SSC_Expire {
 
     private static function keep_form(WC_Order $o): string {
         $kept = (bool) $o->get_meta('_ssc_keep') || (bool) $o->get_meta('_ssc_unreachable');
-        return SSC_Module::form('expire_keep', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="keep" value="' . ($kept ? 0 : 1) . '">', $kept ? 'Weer laten meelopen' : 'Laten staan');
+        return SSC_Module::form('expire_keep', '<input type="hidden" name="order" value="' . $o->get_id() . '"><input type="hidden" name="keep" value="' . ($kept ? 0 : 1) . '">', $kept ? 'Weer laten vervallen' : 'Niet laten vervallen');
     }
 
     public static function page(): void {
@@ -292,7 +292,7 @@ final class SSC_Expire {
         add_filter('woocommerce_email_enabled_customer_cancelled_order', fn($on, $o) => $on && !($o instanceof WC_Order && $o->get_meta('_ssh_cancel_reason') === self::REASON), 10, 2);
         add_filter('woocommerce_email_enabled_customer_on_hold_order', fn($on) => $on && !self::$quiet);
         SSC_Module::route('POST', '/payment/restore', [self::class, 'restore']);
-        SSC_Module::section('betaalbewijs', 'Nog niet betaald', [self::class, 'page']);
+        add_action('init', fn() => SSC_Module::section('betaalbewijs', 'Nog niet betaald', [self::class, 'page'])); // onder wat er te controleren valt
         add_action('ssc_proof_box', [self::class, 'box_line']);
         SSC_Module::action('expire_keep', fn($in) => self::keep(absint($in['order'] ?? 0), ($in['keep'] ?? '') === '1', get_current_user_id()));
         SSC_Module::action('expire_live', function ($in) {
