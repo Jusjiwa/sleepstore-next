@@ -60,6 +60,16 @@ describe("actuele voorraad", () => {
     expect(products.map((p) => p.id)).toEqual([7431]);
     expect(products[0].variations.some((v) => v.id === 7434)).toBe(true);
     for (const fout of ["", "1", "abc", "7431,", Array(31).fill("7431").join(",")]) expect((await get(fout)).status, fout).toBe(400);
+    expect((await get("7431&nu=1")).status).toBe(400);
+  });
+  it("heeft één adres per antwoord: een andere volgorde of een dubbel nummer gaat daarheen", async () => {
+    vi.stubEnv("DEMO_MODE", "true");
+    resetEnv();
+    for (const ids of ["23160,7431", "7431,23160,7431"]) {
+      const res = await get(ids);
+      expect([res.status, res.headers.get("location")]).toEqual([308, "/api/voorraad?ids=7431,23160"]);
+    }
+    expect((await get("7431,23160")).status).toBe(200);
   });
   it("vraagt het live aan de winkel, en zegt het als die zwijgt", async () => {
     for (const [k, v] of Object.entries({ DEMO_MODE: "false", WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: "x".repeat(32) })) vi.stubEnv(k, v);
