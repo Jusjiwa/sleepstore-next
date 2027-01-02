@@ -21,7 +21,7 @@ final class SSC_Messages {
         'invoice' => ['Factuur', 'Alleen met de hand, vanuit de bestelling, met de PDF erbij.', 'Hier is je factuur van bestelling {1}. Vragen? Bel 468 000.'],
         'receipt' => ['Kassabon', 'Alleen met de hand, voor een aankoop in de winkel, met de PDF erbij.', 'Hier is de bon van je aankoop {1} bij SleepStore. Vragen? Bel 468 000.'],
         'payment_reminder' => ['Herinnering betaalbewijs', 'Een dag voor een onbetaalde bestelling vervalt.', "We hebben nog geen betaalbewijs voor je bestelling {1}. Zonder betaalbewijs vervalt hij op {2}.\n\nHeb je betaald? Open dan je bestelling en stuur je betaalbewijs."],
-        'order_soldout' => ['Uitverkocht voor betaling', 'In plaats van de herinnering, als iets intussen op is.', "Niet alles uit je bestelling {1} is nog op voorraad. Betaal daarom niet meer.\n\nHeb je al betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000."],
+        'order_soldout' => ['Uitverkocht voor betaling', 'In plaats van de herinnering, als iets intussen op is. Ook met de hand.', "Niet alles uit je bestelling {1} is nog op voorraad. Betaal daarom niet meer.\n\nHeb je al betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000."],
         'order_cancelled' => ['Bestelling vervallen', 'Als een bestelling vanzelf vervalt.', "Je bestelling {1} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.\n\nHeb je wel betaald of wil je alsnog betalen? Open dan je bestelling."],
         'proof_rejected' => ['Betaalbewijs klopt niet', 'Als een medewerker een betaalbewijs afkeurt.', "We konden je betaalbewijs voor bestelling {1} niet goedkeuren: {2}.\n\nOpen je bestelling en stuur een nieuw betaalbewijs. Vragen? Bel 468 000."],
         'back_in_stock' => ['Weer op voorraad', 'Eén keer, naar wie zich voor een product aanmeldde.', "Goed nieuws: {1} is weer op voorraad. Je vroeg ons om een bericht zodra het binnen was.\n\nWe houden niets vast tot je bestelt, dus wacht niet te lang als je het graag wilt hebben."],
@@ -168,8 +168,12 @@ final class SSC_Messages {
         $paid = $o->is_paid();
         $how = SSC_WhatsApp::fulfilment($o);
         $list = [];
-        if ($site && $o->has_status(['pending', 'on-hold'])) $list['order_received'] = 'Hoe je betaalt';
-        if (SSC_Expire::will_expire($o)) $list['payment_reminder'] = 'Vraag om het betaalbewijs';
+        $waits = $site && $o->has_status(['pending', 'on-hold']);
+        // Is iets op, dan nooit meer vragen om te betalen. Wie al een bewijs stuurde, bel je.
+        $short = $waits && SSC_Store::enabled('annuleren') && !SSC_Proof::live($o->get_id()) && SSC_Stock::short($o);
+        if ($short) $list['order_soldout'] = 'Niet alles is er nog';
+        elseif ($waits) $list['order_received'] = 'Hoe je betaalt';
+        if (!$short && SSC_Expire::will_expire($o)) $list['payment_reminder'] = 'Vraag om het betaalbewijs';
         if ($site && $paid && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
         if ($how !== '' && $paid) $list['order_ready'] = $how === 'delivery' ? 'We bezorgen zaterdag' : 'Klaar om op te halen';
         if (function_exists('wcpdf_get_document') && $paid) $list += SleepStore_Core::is_kassa($o) ? ['receipt' => 'Kassabon als PDF'] : ['invoice' => 'Factuur als PDF'];
@@ -252,7 +256,7 @@ final class SSC_Messages {
                 'retry' => 'WhatsApp gaf geen antwoord. Probeer het zo nog eens.',
                 'failed' => 'WhatsApp weigerde dit bericht. De reden staat op de tab WhatsApp.',
                 default => 'Het bericht kon niet worden verstuurd.',
-            }, 502);
+            }, 502, ['retry' => $result === 'retry']);
         }
         if ($kind === 'review_ask') update_user_meta($user, '_ssc_review_asked', time());
         SSC_Store::log('staff_message', '#' . $o->get_order_number(), $user, self::KINDS[$kind][0] . ", $staff", get_current_user_id());

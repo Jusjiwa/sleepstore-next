@@ -116,6 +116,19 @@ T::same('stop en aanmeldingen', ['5978680111'], $wpdb->get_col('SELECT phone FRO
 SSC_Store::save(['send' => [], 'stock_send' => true, 'review_ask' => false]);
 SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 
+// Betaald aan de kassa en meteen mee: geen "We maken je bestelling klaar". Nog te bezorgen: wel
+SSC_Store::save(['send' => ['order_paid']]);
+$auto = function (string $status, array $meta) use ($make, $u) {
+    as_unschedule_all_actions('ssc_order_message');
+    $o = $make('8680101', $u, 'on-hold'); foreach ($meta as $k => $v) $o->update_meta_data($k, $v);
+    $o->set_date_paid(time()); $o->set_status($status); $o->save();
+    return count(as_get_scheduled_actions(['hook' => 'ssc_order_message', 'status' => 'pending']));
+};
+$pos = ['_sspos_transaction_id' => wp_generate_uuid4()];
+T::same('bericht na betalen: kassa en mee, kassa en bezorgen, bank', [0, 1, 1], [$auto('completed', $pos), $auto('processing', $pos), $auto('completed', [])]);
+as_unschedule_all_actions('ssc_order_message');
+SSC_Store::save(['send' => []]);
+
 // Vanuit de kassa
 $api = function (string $m, $id, ?array $body = null) { $q = new WP_REST_Request($m, "/wc-sleepstore/v1/orders/$id/messages"); if ($body !== null) { $q->set_body(wp_json_encode($body)); $q->set_header('Content-Type', 'application/json'); } return rest_do_request($q); };
 $tap = fn(WC_Order $o, string $kind, array $more = []) => $api('POST', $o->get_id(), $more + ['kind' => $kind, 'key' => wp_generate_uuid4(), 'employee' => 'Naomi']);
@@ -168,14 +181,20 @@ foreach ([['on-hold', false], ['processing', false], ['completed', false], ['com
     }
 }
 
+// Iets is op: nooit meer vragen om te betalen
+$gone = $make('8680101', $u, 'on-hold'); $gone->add_product(T::product('48', ['manage_stock' => true, 'stock_quantity' => 0]), 1); $gone->save(); $gone->get_data_store()->set_stock_reduced($gone->get_id(), false);
+T::same('uitverkocht', [['order_soldout'], '200 goed'], [array_keys(SSC_Messages::choices($gone)), $code($tap($gone, 'order_soldout'))]);
+
 // WhatsApp weigert of geeft geen antwoord
 $answer = ['ok' => false, 'code' => 'network'];
 $fake = function () use (&$answer) { return $answer; };
 add_filter('ssc_fake_result', $fake);
 $o = $make('8680101', $u, 'on-hold');
 $key = wp_generate_uuid4();
-T::same('geen antwoord', '502 ssc_send', $code($tap($o, 'order_received', ['key' => $key])));
+T::same('geen antwoord', ['502 ssc_send', true], [$code($r = $tap($o, 'order_received', ['key' => $key])), $r->get_data()['data']['retry']]);
 T::same('mislukt telt niet als gestuurd', null, $api('GET', $o->get_id())->get_data()['choices'][0]['last']);
+$answer = ['ok' => false, 'code' => 'http_400'];
+T::same('geweigerd: nog eens heeft geen zin', false, $tap($o, 'order_received', ['key' => $key])->get_data()['data']['retry']);
 $answer = ['ok' => true, 'id' => 'fake.goed'];
 T::same('zelfde venster lukt daarna', '200 goed', $code($tap($o, 'order_received', ['key' => $key])));
 

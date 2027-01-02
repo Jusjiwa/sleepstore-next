@@ -91,6 +91,16 @@ final class SSC_Proof {
         return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . self::t() . " WHERE order_id=%d AND status<>'rejected' LIMIT 1", $order_id));
     }
 
+    /** Kort, voor de kassa: is er een bewijs en klopte het? Nooit het bestand. 'maybe' ligt nog onder "Nog te koppelen". */
+    public static function summary(WC_Order $o): ?array {
+        if (!SSC_Store::enabled('betaalbewijs')) return null;
+        $all = self::of($o->get_id());
+        $live = array_filter($all, fn($p) => $p->status !== 'rejected');
+        if (!$live && SSC_Proof_Inbox::maybe($o)) return ['status' => 'maybe', 'at' => null];
+        $p = end($live) ?: end($all);
+        return $p ? ['status' => $p->status, 'at' => gmdate('c', (int) $p->created)] : null;
+    }
+
     /** Waarom het laatste bewijs is afgekeurd, in woorden voor de klant. */
     public static function why(WC_Order $o): string {
         $bad = array_filter(self::of($o->get_id()), fn($p) => $p->status === 'rejected');
@@ -352,7 +362,8 @@ final class SSC_Proof {
         $list = [];
         if ($p->status === 'new') {
             $short = SSC_Stock::short($o);
-            $warn = ($o->has_status('cancelled') ? ' Let op: deze bestelling was geannuleerd en wordt weer actief.' : '') . ($short ? ' Niet meer op voorraad: ' . implode(', ', $short) . '.' : '');
+            $warn = ($o->has_status('cancelled') ? ' Let op: deze bestelling was geannuleerd en wordt weer actief.' : '') . ($short ? ' Niet meer op voorraad: ' . implode(', ', $short) . '.' : '')
+                . (SSC_Expire::at_till($o) ? ' De klant was vandaag ook aan de kassa. Vraag eerst of er daar al is betaald.' : '');
             if (!$o->is_paid()) $list[] = SSC_Module::popup_parts('Geld is binnen', "Bestelling $nr betaald?", SSC_Module::form('proof_paid', '<input type="hidden" name="order" value="' . $o->get_id() . '">', 'Ja, zet op betaald', true), 'button', 'Kijk op de bank of het hele bedrag er staat: ' . self::amount($o) . ".$warn");
             $radio = '';
             foreach (self::REASONS as $k => $label) $radio .= '<label><input type="radio" name="reason" value="' . $k . '" required> ' . esc_html($label) . '</label>';

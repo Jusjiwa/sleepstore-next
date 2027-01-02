@@ -196,6 +196,7 @@ De site stuurt zelf **nooit** `Purchase`, ook niet op de bedankpagina. `content_
 | `POST /customers/:id/points/redeem` | `{ key, employee? }` | Code van 5 dollar plus saldo, zie Spaarpunten. `ssc_points` 409 |
 | `POST /stock-alert` | `{ productId, variationId?, phone, consent: true }` | `{ ok: true }` |
 | `GET` en `POST /orders/:id/messages` | | Zie `kassa-berichten.md` |
+| `POST /orders/:id/hold` | `{ employee, reopen? }` | Bestelling van de site aan de kassa, zie `kassa-bestellingen.md`. Ook het veld `sleepstore` bij `GET /wc/v3/orders/:id` |
 
 Wat de kassa moet aanpassen:
 

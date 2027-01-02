@@ -13,6 +13,8 @@ export function Heading({
   id,
   className = "",
   lines,
+  ruim = false,
+  style,
   children,
 }: {
   as?: "h1" | "h2" | "h3";
@@ -20,13 +22,16 @@ export function Heading({
   className?: string;
   /** Vaste regels in plaats van doorlopende tekst, bijvoorbeeld het merk boven de productnaam. */
   lines?: readonly string[];
+  /** Mag op een telefoon meer dan twee regels nemen en houdt dan de gewone maat. Alleen waar het ontwerp dat zo tekent. */
+  ruim?: boolean;
+  style?: CSSProperties;
   /** Alleen tekst (en eventueel ingevoegde waarden): de lengte bepaalt hoe ver de kop op een telefoon verkleint. */
   children?: ReactNode;
 }) {
   const em = twoLineEm(lines ?? textOf(children));
   return (
-    <Tag id={id} className={`fit ${className}`} style={{ "--fit-em": em } as CSSProperties}>
-      <span className="fit-text">
+    <Tag id={id} className={`${ruim ? "" : "fit"} ${className}`} style={{ "--fit-em": em, ...style } as CSSProperties}>
+      <span className={ruim ? "block" : "fit-text"}>
         {lines
           ? lines.map((line) => (
               <span key={line} className="block">

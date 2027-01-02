@@ -112,6 +112,7 @@ De klant leest 3 dagen. Het systeem is ruimer, en dat staat nergens op het scher
 | 30 | Na de betaling of na het annuleren: de link geeft `404 ssc_not_found`. Daarna alleen nog ingelogd in Mijn account |
 
 Dagen tellen in Surinaamse tijd. Een onbetaalde bestelling waar een bewijs op wacht, vervalt nooit.
+Staat de klant aan de kassa, dan wacht de klok 24 uur: zie `kassa-bestellingen.md`.
 
 ## POST /payment/proof
 

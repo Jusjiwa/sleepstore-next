@@ -204,7 +204,7 @@ final class SSC_Claude {
             ] + $reden, ['klant', 'actie', 'reden']],
             'bericht_sturen' => [true, 'WhatsApp sturen', 'Stuurt een bestaand bericht over een bestelling naar de klant, ook de factuur of kassabon als PDF. Welke nu kunnen staat in bestelling_bekijken. Vrije tekst kan niet.', [
                 'bestelling' => $n('Bestelnummer'),
-                'soort' => $s('Welk bericht', ['order_received', 'payment_reminder', 'order_paid', 'order_ready', 'invoice', 'receipt', 'order_cancelled', 'review_ask']),
+                'soort' => $s('Welk bericht', ['order_received', 'payment_reminder', 'order_paid', 'order_ready', 'invoice', 'receipt', 'order_soldout', 'order_cancelled', 'review_ask']),
                 'nagekeken_nummer' => $s('Alleen bij een factuur of kassabon naar een niet bevestigd nummer: het volledige nummer dat de eigenaar met de klant nakeek'),
                 'code' => $go,
             ], ['bestelling', 'soort']],

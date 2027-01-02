@@ -11,58 +11,316 @@
   unicode-range: U+A9;
 }
 
+/*
+ * ONTWERPWAARDEN (Paper, pagina "Design language"; stand 2 januari 2027).
+ * Dit is de enige plek met kleuren, letterstappen, hoeken, schaduwen en beweging. Onderdelen gebruiken alleen deze
+ * namen, nooit een losse kleur of een losse tijd. De schaal voor ruimte is die van Tailwind (1 stap = 4 px) en past
+ * op de vaste stappen 4, 8, 12, 16, 24, 32, 40, 64 en 80. Hoeken: rounded-lg 8, -xl 12, -2xl 16, -3xl 24, -full.
+ */
 @theme {
   --font-sans: "Merkteken", var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-gewoon: var(--font-nunito), ui-sans-serif, system-ui, sans-serif; /* zonder het kleine merkteken: voor de regel met copyright */
   --font-display: "Merkteken", var(--font-tenor), "Century Gothic", "Trebuchet MS", ui-sans-serif, sans-serif;
 
-  /*
-   * Kleurrollen. Elke kleur heeft één taak; gebruik ze niet door elkaar.
-   *   Neutraal  ink, muted, line, edge, field, paper, sand   tekst, randen en vlakken
-   *             Randen van licht naar donker: line (scheidslijn, kaart), edge (keuzetegel en dropdown in rust),
-   *             field (invoerveld, en de hoverstap van edge en line). Inkt is geen randkleur voor opties.
-   *   Geel      action, action-hover                   actie: elke primaire knop, plus het hoeklint (altijd vlak)
-   *   Blauw     selected, selected-tint                keuze en info: gekozen vakje, USP-blok, actieve dot
-   *   Groen     ok                                     bevestiging: op voorraad, inbegrepen
-   *   Rood      accent                                 fout of uitverkocht
-   * Secundaire knoppen zijn altijd een pill met een inktkleurige rand, zonder vulling.
-   */
-
   /* Neutraal */
-  --color-ink: #1f1c18;
-  --color-muted: #5e584f;
-  --color-line: #e6dfd4;
-  /* Rand van keuzetegels, dropdowns en aantalkiezers in rust: zacht, want de inhoud maakt al duidelijk dat je kunt kiezen */
-  --color-edge: #c4bbad;
-  /* Rand van lege invoervelden (minimaal 3:1 contrast op wit) en de hoverstap van zachtere randen */
-  --color-field: #8a8377;
-  --color-paper: #ffffff;
-  --color-sand: #f8f4ee;
-  --color-sand-deep: #efe8dc;
+  --color-paper: #ffffff; /* wit: pagina, kaarten, velden */
+  --color-sand: #f0eee9; /* Cloud Dancer: footer, tegel achter producten */
+  --color-sand-deep: #e6e3dc; /* Cloud Dancer dieper: ingedrukt, uitverkocht mandje, rand grote pijlknop */
+  --color-ink: #1f1c18; /* tekst, iconen, rand tweede knop */
+  --color-muted: #5e584f; /* uitleg en kleine iconen */
+  --color-line: #dedad2; /* lijnen en rand van kaarten */
+  --color-field: #88837a; /* rand van velden en niet gekozen keuzes */
+  --color-edge: #c4bbad; /* rand niet gekozen tegel */
+  --color-veil: #1f1c1880; /* donkere laag achter menu en pop-up */
+  --color-dot-edge: #00000026; /* rand kleurbolletje */
+  --color-vignette: #14100c; /* leesbaarheid van tekst op de hero foto */
 
-  /* Geel: actie. Het geel uit het logo, vlak en altijd met inktkleurige tekst erop. */
-  --color-action: #ffd200;
+  /* Actie en keuze */
+  --color-action: #ffd200; /* geel: bestellen, mandje, sterren */
   --color-action-hover: #f2c400;
-
-  /* Blauw: keuze en info */
-  --color-selected: #4a86c5;
+  --color-selected: #4a86c5; /* blauw: gekozen optie */
   --color-selected-tint: #ebf4fd;
+  --color-facebook: #0866ff; /* alleen het merkteken bij een bron */
+  --color-whatsapp: #128c7e; /* alleen knoppen die iets via WhatsApp doen */
 
-  /* Groen: bevestiging. Rood: fout. */
-  --color-ok: #1e7a3c;
-  --color-accent: #a80f2d;
-  /* Oranje: alleen de pre-order balk wanneer ruim de helft gereserveerd is */
-  --color-warn: #d9730d;
+  /* Meldingen */
+  --color-ok: #1e7a3c; /* gelukt, betaald */
+  --color-accent: #a80f2d; /* fout */
+  --color-bottle: #437d6d; /* Bottle Green: USP vinkjes, op voorraad */
+  --color-oker: #91672f; /* bijna uitverkocht */
+  --color-soldout: #a42a2e; /* Pompeian Red: uitverkocht, kortingspil */
+  --color-warn: #d9730d; /* oude routes: balk bij pre-order */
 
-  --container-shell: 1280px;
+  /* Gekleurde blokken */
+  --color-dcb: #021d74; /* Dutch Caribbean Bedding blauw */
+  --color-dcb-text: #e6e9f7;
+  --color-ginger: #8c4a2f; /* Ginger Bread: sierkussens */
+  --color-mallard: #405e5c; /* Mallard Green: lakensets */
 
-  /* Diepte: altijd met offset en zachte blur, getint vanuit de inktkleur */
-  --shadow-float: 0 10px 30px rgb(31 28 24 / 0.14);
-  --shadow-bar: 0 -6px 24px rgb(31 28 24 / 0.08);
+  /* Letterstappen: maat en regelhoogte. De telefoonmaat heeft -t. De klassen letter-* hieronder kiezen zelf. */
+  --text-hero: 4.5rem;
+  --text-hero--line-height: 4.75rem;
+  --text-hero-t: 2.875rem;
+  --text-hero-t--line-height: 3rem;
+  --text-blok: 4rem;
+  --text-blok--line-height: 4.5rem;
+  --text-blok-t: 2.5rem;
+  --text-blok-t--line-height: 2.75rem;
+  --text-sectie: 2.5rem;
+  --text-sectie--line-height: 3rem;
+  --text-sectie-t: 2rem;
+  --text-sectie-t--line-height: 2.5rem;
+  --text-product: 2.25rem;
+  --text-product--line-height: 2.5rem;
+  --text-product-t: 1.875rem;
+  --text-product-t--line-height: 2.25rem;
+  --text-kaart: 1.75rem;
+  --text-kaart--line-height: 2.25rem;
+  --text-kaart-t: 1.375rem;
+  --text-kaart-t--line-height: 1.75rem;
+  --text-titel: 1.25rem;
+  --text-titel--line-height: 1.75rem;
+  --text-titel-t: 1.125rem;
+  --text-titel-t--line-height: 1.5rem;
+  --text-prijs: 2rem;
+  --text-prijs--line-height: 2rem;
+  --text-prijs-t: 1.625rem;
+  --text-prijs-t--line-height: 1.625rem;
+  --text-tekst: 1.0625rem;
+  --text-tekst--line-height: 1.5rem;
+  --text-knop: 1rem;
+  --text-knop--line-height: 1.5rem;
+  --text-klein: 0.875rem;
+  --text-klein--line-height: 1.25rem;
+  --text-teller: 0.75rem;
+  --text-teller--line-height: 1.125rem;
 
-  /* Eén bewegingskarakter voor de hele site: snel wegstarten, zacht landen */
+  /* Breedtes: inhoud 1240, gekleurde blokken en grote foto's 1320, lopende tekst hooguit 640 */
+  --container-inhoud: 1240px;
+  --container-vlak: 1320px;
+  --container-regel: 640px;
+  --container-shell: 1280px; /* oude routes */
+
+  /* Schaduwen */
+  --shadow-float: 0 10px 30px rgb(31 28 24 / 0.14); /* zwevend menu, zoeken, mand */
+  --shadow-bar: 0 -6px 24px rgb(31 28 24 / 0.08); /* balk onderin */
+  --shadow-recensie: 0 1px 2px #1f1c180d, 0 4px 12px #1f1c1812;
+  --shadow-recensie-hover: 0 1px 2px #1f1c180d, 0 6px 16px #1f1c181c;
+  --shadow-pijl: 0 2px 10px #1f1c181f;
+  --shadow-banner: 0 4px 16px #1f1c181a;
+
+  /* Beweging: curves en tijden uit de tabellen van emil-design-eng en uit Paper. Hover en kleur: gewoon ease. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* binnenkomen en weggaan */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* iets dat in beeld verplaatst */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* paneel van onderen */
+  --ease-hup: cubic-bezier(0.3, 1.5, 0.5, 1); /* mandje */
+  --duration-press: 160ms; /* indrukken */
+  --duration-kleur: 150ms; /* hover en kleur */
+  --duration-menu: 200ms; /* donkere laag en megamenu */
+  --duration-paneel: 250ms; /* pop-up en menu open */
+  --duration-uit: 200ms; /* weggaan, korter dan binnenkomen */
+  --duration-slider: 300ms;
+  --duration-usp: 400ms;
+  --duration-hup: 450ms;
+
+  /* Oude routes: curves onder hun oude naam */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  /* Bladen die van onderaf inschuiven (mobiele popup): de iOS-achtige curve */
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Megamenu en desktopkop vanaf 1100 px. Volle maat (vier kaarten, grote bloktitel) vanaf 1400 px. */
+  --breakpoint-kop: 68.75rem;
+  --breakpoint-vol: 87.5rem;
+}
+
+:root {
+  /* Kant van de pagina: 16 op de telefoon, 32 vanaf 768, 40 vanaf 1440. */
+  --marge: 1rem;
+  /* Zo ver steekt een gekleurd vlak buiten de inhoud: niets op de telefoon, 24 op een smalle desktop, anders 40. */
+  --uitloop: 0rem;
+  --sectie: 3rem;
+}
+@media (min-width: 48rem) {
+  :root {
+    --marge: 2rem;
+    --uitloop: 1.5rem;
+    --sectie: 5rem;
+  }
+}
+@media (min-width: 75rem) {
+  :root {
+    --uitloop: 2.5rem;
+  }
+}
+@media (min-width: 90rem) {
+  :root {
+    --marge: 2.5rem;
+  }
+}
+
+/* De inhoud: 1240 breed in het midden, met de marge plus de uitloop van een gekleurd vlak ernaast. */
+@utility inhoud {
+  width: 100%;
+  max-width: calc(var(--container-inhoud) + 2 * (var(--marge) + var(--uitloop)));
+  margin-inline: auto;
+  padding-inline: calc(var(--marge) + var(--uitloop));
+}
+/* Een gekleurd vlak, de hero of een grote foto: 1320 breed, dus 40 buiten de inhoud. */
+@utility vlak {
+  width: 100%;
+  max-width: calc(var(--container-vlak) + 2 * var(--marge));
+  margin-inline: auto;
+  padding-inline: var(--marge);
+}
+/* Ruimte boven een sectie: 80 op desktop, 48 op de telefoon. Nooit eronder. */
+@utility sectie {
+  padding-top: var(--sectie);
+}
+
+/* Letterstappen. Titels in Tenor Sans, de rest in Nunito Sans. */
+@utility letter-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero-t);
+  line-height: var(--text-hero-t--line-height);
+  letter-spacing: 0;
+  @media (max-width: 23.375rem) {
+    font-size: 2.625rem;
+  }
+  @media (min-width: 48rem) {
+    /* 72 op 1440, 64 op 1280, 55 op 1100 */
+    font-size: clamp(var(--text-hero-t), 5vw, var(--text-hero));
+    line-height: 1.0556;
+  }
+}
+@utility letter-blok {
+  font-family: var(--font-display);
+  text-wrap: wrap;
+  font-size: var(--text-blok-t);
+  line-height: var(--text-blok-t--line-height);
+  letter-spacing: 0;
+  @media (min-width: 87.5rem) {
+    font-size: var(--text-blok);
+    line-height: var(--text-blok--line-height);
+  }
+}
+@utility letter-sectie {
+  font-family: var(--font-display);
+  text-wrap: wrap;
+  font-size: var(--text-sectie-t);
+  line-height: var(--text-sectie-t--line-height);
+  letter-spacing: 0;
+  @media (max-width: 23.375rem) {
+    font-size: var(--text-product-t);
+    line-height: 2.375rem;
+  }
+  @media (min-width: 48rem) {
+    font-size: var(--text-sectie);
+    line-height: var(--text-sectie--line-height);
+  }
+}
+@utility letter-product {
+  font-family: var(--font-display);
+  text-wrap: wrap;
+  font-size: var(--text-product-t);
+  line-height: var(--text-product-t--line-height);
+  letter-spacing: 0.005em;
+  @media (min-width: 48rem) {
+    font-size: var(--text-product);
+    line-height: var(--text-product--line-height);
+  }
+}
+@utility letter-kaart {
+  font-family: var(--font-display);
+  text-wrap: wrap;
+  font-size: var(--text-kaart-t);
+  line-height: var(--text-kaart-t--line-height);
+  letter-spacing: 0;
+  @media (min-width: 75rem) {
+    font-size: var(--text-kaart);
+    line-height: var(--text-kaart--line-height);
+  }
+}
+@utility letter-titel {
+  font-family: var(--font-display);
+  text-wrap: wrap;
+  font-size: var(--text-titel-t);
+  line-height: var(--text-titel-t--line-height);
+  letter-spacing: 0;
+  @media (min-width: 48rem) {
+    font-size: var(--text-titel);
+    line-height: var(--text-titel--line-height);
+  }
+}
+@utility letter-prijs {
+  font-size: var(--text-prijs-t);
+  line-height: var(--text-prijs-t--line-height);
+  font-weight: 500;
+  @media (min-width: 75rem) {
+    font-size: var(--text-prijs);
+    line-height: var(--text-prijs--line-height);
+  }
+}
+@utility letter-tekst {
+  font-size: var(--text-tekst);
+  line-height: var(--text-tekst--line-height);
+  font-weight: 500;
+}
+@utility letter-knop {
+  font-size: var(--text-knop);
+  line-height: var(--text-knop--line-height);
+  font-weight: 700;
+}
+@utility letter-klein {
+  font-size: var(--text-klein);
+  line-height: var(--text-klein--line-height);
+  font-weight: 500;
+}
+/* Onderstreepte link: lijn 1 dik, 4 eronder. */
+@utility streep {
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+
+/* Knop: pil van 48, op de telefoon 44. Indrukken geeft mee; kleur verandert alleen met een muis. */
+@utility knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.5rem;
+  border-radius: 9999px;
+  text-align: center;
+  font-size: var(--text-knop);
+  line-height: var(--text-knop--line-height);
+  font-weight: 700;
+  transition:
+    background-color var(--duration-kleur) ease,
+    transform var(--duration-press) var(--ease-out);
+  @media (min-width: 48rem) {
+    min-height: 3rem;
+  }
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+  &:focus-visible {
+    border-radius: 9999px;
+  }
+}
+
+/* Aandacht voor muis: alleen waar een echte muis is, anders blijft hover hangen na een tik. */
+@custom-variant muis {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+@custom-variant groep-muis {
+  @media (hover: hover) and (pointer: fine) {
+    &:is(:where(.group):hover *) {
+      @slot;
+    }
+  }
 }
 
 @layer base {
@@ -454,12 +712,6 @@ dialog.popup[open]::backdrop {
   }
 }
 /* Vinkje van een gekozen tegel en van de bevestiging */
-/* Kop die terugkomt bij omhoog scrollen (StickyHeader.tsx): schuift van boven in beeld. */
-@keyframes header-in {
-  from {
-    transform: translateY(-100%);
-  }
-}
 /* Voortgangslijn van "kijk binnenin": vult zich van links naar rechts (alleen transform, dus geen layoutwerk) */
 @keyframes hotspot-progress {
   from {
@@ -476,38 +728,6 @@ dialog.popup[open]::backdrop {
   to {
     transform: scaleX(0.88);
     opacity: 0.6;
-  }
-}
-/* USP-balk op een telefoon en de voordeelkaartjes op de homepage (tot 1024 px): elk punt is een derde van de tijd
-   zichtbaar; in en uit duurt elk een halve seconde. */
-@keyframes usp-rotate {
-  0% {
-    transform: translateY(6px);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  4%,
-  30% {
-    transform: none;
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  33.33%,
-  100% {
-    transform: translateY(-6px);
-    opacity: 0;
-  }
-}
-@keyframes check-in {
-  from {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-}
-@keyframes rise-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
   }
 }
 @keyframes fade-in {
@@ -661,58 +881,6 @@ dialog.popup[open]::backdrop {
   }
 }
 
-/* Hoofdmenu: vult het hele scherm en schuift van onder naar boven (eigenaar, 14 december 2026).
-   Native <dialog>: focus, Escape en het blokkeren van de pagina eronder doet de browser. */
-dialog.menu {
-  margin: 0;
-  width: 100%;
-  max-width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  border: 0;
-  padding: 0;
-  background: var(--color-paper);
-  overflow: hidden;
-  flex-direction: column;
-}
-dialog.menu[open] {
-  display: flex;
-  animation: menu-up 0.5s var(--ease-sheet);
-}
-dialog.menu::backdrop {
-  background: rgb(31 28 24 / 0.45);
-}
-@supports (overlay: auto) {
-  dialog.menu {
-    transition:
-      transform 0.3s var(--ease-out-expo),
-      overlay 0.3s allow-discrete,
-      display 0.3s allow-discrete;
-  }
-  dialog.menu:not([open]) {
-    transform: translateY(100%);
-  }
-}
-@keyframes menu-up {
-  from {
-    transform: translateY(100%);
-  }
-}
-/* De grote categorieën komen kort na het blad binnen, één voor één */
-dialog.menu[open] .menu-item {
-  animation: rise-in 0.5s var(--ease-out-expo) both;
-  animation-delay: calc(0.12s + var(--i, 0) * 0.04s);
-}
-@media (prefers-reduced-motion: reduce) {
-  dialog.menu[open],
-  dialog.menu[open] .menu-item {
-    animation: none;
-  }
-  dialog.menu {
-    transition: none;
-  }
-}
-
 /* Productkaart: de foto zoomt licht in zijn kader bij aanwijzen (alleen met een muis) */
 @media (hover: hover) and (pointer: fine) {
   .card-zoom img {
@@ -755,31 +923,364 @@ dialog.menu[open] .menu-item {
   }
 }
 
-/* Bedwijzer: bij het laden zakken de lagen één voor één op hun plek; een aangewezen laag komt iets omhoog. */
-@keyframes layer-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-36px);
-  }
+/* ------------------------------------------------------------------------------------------------------------------
+ * ONDERDELEN V1. Alleen wat niet met losse klassen kan: overgangen van dialogen, het mandje en de velden.
+ * ---------------------------------------------------------------------------------------------------------------- */
+
+/* Invoerveld (components/ui/Velden.tsx). Buiten een laag, want de focusregel voor oude velden staat daar ook. */
+.veld {
+  width: 100%;
+  height: 3rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--color-paper);
+  padding-inline: 1rem;
+  color: var(--color-ink);
+  font-size: var(--text-tekst);
+  line-height: var(--text-tekst--line-height);
+  font-weight: 500;
+  /* De rand is een binnenschaduw: van 1 naar 2 dik zonder dat de tekst verspringt. */
+  box-shadow: inset 0 0 0 1px var(--color-field);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: box-shadow var(--duration-kleur) ease;
 }
-.bed-layer {
-  transition: transform 0.4s var(--ease-out-expo);
+.veld:focus-visible,
+.veld:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  border-radius: 0.75rem;
 }
+.veld[data-goed="true"]:not(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--color-bottle);
+}
+.veld[aria-invalid="true"],
+.veld[data-fout="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/* Mandje: hupje met hengsels die openklappen. Bij hover en bij een tik; niet bij minder beweging. */
 @media (prefers-reduced-motion: no-preference) {
-  .bed-layer {
-    animation: layer-drop 0.7s var(--ease-out-expo) both;
-    animation-delay: calc(var(--i) * 70ms + 150ms);
-  }
-  @media (hover: hover) {
-    a:hover > .bed-layer,
-    a:focus-visible > .bed-layer {
-      transform: translateY(-9px);
+  @media (hover: hover) and (pointer: fine) {
+    .mandje:hover .mandje-teken,
+    .group:hover .mandje[data-groep] .mandje-teken {
+      animation: mandje-hup var(--duration-hup) var(--ease-hup);
     }
+    .mandje:hover .mandje-links,
+    .group:hover .mandje[data-groep] .mandje-links {
+      animation: mandje-links var(--duration-hup) ease-out;
+    }
+    .mandje:hover .mandje-rechts,
+    .group:hover .mandje[data-groep] .mandje-rechts {
+      animation: mandje-rechts var(--duration-hup) ease-out;
+    }
+  }
+  .mandje:active .mandje-teken {
+    animation: mandje-hup var(--duration-hup) var(--ease-hup);
+  }
+}
+.mandje-links {
+  transform-origin: 5px 11px;
+}
+.mandje-rechts {
+  transform-origin: 19px 11px;
+}
+@keyframes mandje-hup {
+  35% {
+    transform: translateY(-3px);
+  }
+  70% {
+    transform: translateY(1px);
+  }
+}
+@keyframes mandje-links {
+  40% {
+    transform: rotate(-18deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes mandje-rechts {
+  40% {
+    transform: rotate(18deg);
+  }
+  75% {
+    transform: rotate(-5deg);
   }
 }
 
-/* Secties ver onder de vouw pas tekenen als ze in de buurt komen: scheelt werk bij het laden. */
-@utility below-fold {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+/* USP regel op de telefoon: elke regel staat 3,5 s stil en schuift in 0,4 s naar boven weg; vier regels, 15,6 s. */
+.usp-rol > li {
+  animation: usp-rol 15.6s var(--ease-in-out) infinite both;
+}
+@keyframes usp-rol {
+  0%,
+  22.43% {
+    transform: translateY(0);
+    visibility: visible;
+  }
+  25%,
+  25.01% {
+    transform: translateY(-100%);
+    visibility: visible;
+  }
+  25.02% {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+  97.42% {
+    transform: translateY(100%);
+    visibility: hidden;
+  }
+  97.43% {
+    transform: translateY(100%);
+    visibility: visible;
+  }
+  100% {
+    transform: translateY(0);
+    visibility: visible;
+  }
+}
+.usp-rol:hover > li,
+.usp-rol:focus-within > li {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .usp-rol > li {
+    animation: none;
+  }
+  .usp-rol > li:not(:first-child) {
+    display: none;
+  }
+}
+
+/* Megamenu: paneel en donkere laag komen in 200 ms en gaan iets sneller weg. Dicht is display none, zodat de foto's
+   in het menu pas laden als iemand het opent. */
+.mega {
+  transition:
+    opacity var(--duration-menu) var(--ease-out),
+    display var(--duration-menu) allow-discrete;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.mega[hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 150ms;
+}
+
+/* Rij kaarten die je zijwaarts schuift (components/ui/Slider.tsx). De rij loopt door tot de rand van het scherm; wat
+   buiten de inhoud valt is op de telefoon licht, en op desktop pas te zien als de muis erop staat.
+   --kaart en --tegel rekenen met de breedte van de inhoud (.rij-maat). */
+.rij-maat {
+  container-type: inline-size;
+}
+.rij-maat > * {
+  --tussen: 1rem;
+  --kaart: 14.25rem;
+  --tegel: var(--kaart);
+  @media (min-width: 48rem) {
+    --tussen: 1.5rem;
+    --kaart: calc((100cqi - 2 * var(--tussen)) / 3);
+    --tegel: calc(var(--kaart) * 366 / 292);
+  }
+  @media (min-width: 87.5rem) {
+    --kaart: calc((100cqi - 3 * var(--tussen)) / 4);
+  }
+}
+.rij-maat > [data-vorm="recensies"] {
+  --kaart: min(18.75rem, 100cqi);
+  @media (min-width: 48rem) {
+    --tussen: 1.4375rem;
+    --kaart: calc((100cqi - var(--tussen)) / 2);
+  }
+  @media (min-width: 68.75rem) {
+    --kaart: calc((100cqi - 2 * var(--tussen)) / 3);
+  }
+}
+.rij {
+  --rest: max(calc(var(--marge) + var(--uitloop)), calc((100vw - var(--container-inhoud)) / 2));
+  position: relative;
+  display: flex;
+  gap: var(--tussen);
+  margin-inline: calc(-1 * var(--rest));
+  padding-inline: var(--rest);
+  scroll-padding-inline: var(--rest);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.rij::-webkit-scrollbar {
+  display: none;
+}
+.rij > li {
+  flex: none;
+  width: var(--kaart);
+  scroll-snap-align: start;
+  border-radius: 0.75rem;
+}
+.rij > li > * {
+  transition: opacity var(--duration-menu) ease;
+}
+.rij[data-sleept="true"] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.rij:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0.75rem;
+}
+/* Voor het script er is staat de begintoestand al goed: eerste kaart(en) vol, de rest buiten de inhoud. Een lichte
+   kaart krijgt wit achter zich, anders schijnt het gekleurde vlak door de foto heen. */
+.rij:not([data-klaar]) > li:nth-child(n + 2),
+.rij > li[data-buiten="true"] {
+  background: var(--color-paper);
+}
+.rij:not([data-klaar]) > li:nth-child(n + 2) > *,
+.rij > li[data-buiten="true"] > * {
+  opacity: 0.6;
+}
+@media (min-width: 48rem) {
+  .rij:not([data-klaar]) > li:nth-child(-n + 3) > * {
+    opacity: 1;
+  }
+}
+@media (min-width: 87.5rem) {
+  [data-vorm="tegels"] > .rij:not([data-klaar]) > li:nth-child(4) > * {
+    opacity: 1;
+  }
+}
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  .rij:not([data-klaar]) > li:nth-child(n + 4),
+  .rij > li[data-buiten="true"] {
+    background: none;
+  }
+  .rij:not([data-klaar]) > li:nth-child(n + 4) > *,
+  .rij > li[data-buiten="true"] > * {
+    opacity: 0;
+  }
+  .rij-om:hover .rij > li[data-buiten="true"],
+  .rij:focus-visible > li[data-buiten="true"] {
+    background: var(--color-paper);
+  }
+  .rij-om:hover .rij > li[data-buiten="true"] > *,
+  .rij:focus-visible > li[data-buiten="true"] > * {
+    opacity: 0.5;
+  }
+}
+.rij > li:focus-within > * {
+  opacity: 1 !important;
+}
+
+/* De regel met recensies en USP's onder de telefoonkop hoort niet op een productpagina. */
+body:has([data-productpagina]) .usp-regel {
+  display: none;
+}
+
+/* Dialogen: telefoonmenu (volledig scherm) en paneel (recensie, later ook kies je maat). */
+dialog.scherm,
+dialog.paneel {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  transition:
+    opacity var(--duration-uit) var(--ease-out),
+    transform var(--duration-uit) var(--ease-out),
+    overlay var(--duration-uit) allow-discrete,
+    display var(--duration-uit) allow-discrete;
+  opacity: 0;
+}
+dialog.scherm {
+  width: 100%;
+  height: 100dvh;
+  transform: translateY(8px);
+}
+dialog.paneel {
+  width: 100%;
+  max-height: 88dvh;
+  margin-top: auto;
+  border-radius: 1rem 1rem 0 0;
+  transform: translateY(100%);
+}
+@media (min-width: 48rem) {
+  dialog.paneel {
+    width: 40rem;
+    margin: auto;
+    border-radius: 1rem;
+    transform: scale(0.97);
+  }
+}
+dialog.scherm[open],
+dialog.paneel[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--duration-paneel);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+dialog.paneel[open] {
+  transition-timing-function: var(--ease-drawer);
+  @starting-style {
+    transform: translateY(100%);
+  }
+}
+@media (min-width: 48rem) {
+  dialog.paneel[open] {
+    transition-timing-function: var(--ease-out);
+    @starting-style {
+      transform: scale(0.97);
+    }
+  }
+}
+dialog.paneel::backdrop {
+  background: var(--color-veil);
+  opacity: 0;
+  transition:
+    opacity var(--duration-uit) ease,
+    overlay var(--duration-uit) allow-discrete,
+    display var(--duration-uit) allow-discrete;
+}
+dialog.paneel[open]::backdrop {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+html:has(dialog.scherm[open], dialog.paneel[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.scherm,
+  dialog.paneel,
+  dialog.scherm[open],
+  dialog.paneel[open],
+  .mega {
+    transform: none;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Donkere laag over de hero foto, alleen zodat de tekst leesbaar is. Telefoon: van onderen. Desktop: van links.
+   De kleur is --color-vignette, uitgeschreven omdat oudere telefoons geen doorzichtige variant van een variabele kennen. */
+.hero-vignet {
+  background:
+    linear-gradient(0deg, rgb(20 16 12 / 0.85) 0%, rgb(20 16 12 / 0.7) 28%, rgb(20 16 12 / 0.48) 43%, rgb(20 16 12 / 0.16) 53%, rgb(20 16 12 / 0) 62%),
+    radial-gradient(ellipse 80% 80% at 50% 40%, rgb(20 16 12 / 0) 60%, rgb(20 16 12 / 0.3) 100%);
+}
+@media (min-width: 48rem) {
+  .hero-vignet {
+    background:
+      linear-gradient(90deg, rgb(20 16 12 / 0.78) 0%, rgb(20 16 12 / 0.64) 20%, rgb(20 16 12 / 0.4) 34%, rgb(20 16 12 / 0.12) 47%, rgb(20 16 12 / 0) 58%),
+      radial-gradient(ellipse 62% 80% at 58% 45%, rgb(20 16 12 / 0) 55%, rgb(20 16 12 / 0.35) 100%);
+  }
 }
