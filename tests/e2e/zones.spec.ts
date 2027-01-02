@@ -29,14 +29,19 @@ async function niets(page: Page, verzoeken: string[]) {
   expect(await globalen(page), page.url()).toEqual([]);
   expect(verzoeken, page.url()).toEqual([]);
 }
-/** Begint in de winkel. Met METEN=1 moeten daar alle drie de diensten draaien, anders bewijst de rest niets. */
+/** Met METEN=1: welke diensten hier draaien. Alle drie, of zonder Hotjar (die neemt het scherm op). */
+async function diensten(page: Page, verzoeken: string[], hotjar: boolean) {
+  await rust(page);
+  await expect.poll(() => verzoeken.length, page.url()).toBe(hotjar ? 3 : 2);
+  expect(await globalen(page), page.url()).toEqual(["fbq", "_fbq", "gtag", "dataLayer", ...(hotjar ? ["hj", "_hjSettings"] : [])]);
+  expect(verzoeken.some((v) => v.includes("hotjar"))).toBe(hotjar);
+}
+/** Begint in de winkel. Met METEN=1 moeten daar de diensten draaien, anders bewijst de rest niets. */
 async function beginInWinkel(page: Page, adres: string, verzoeken: string[]) {
   await page.goto(adres);
   await rust(page);
-  if (METEN) {
-    await expect.poll(() => verzoeken.length).toBe(3);
-    expect(await globalen(page)).toEqual(["fbq", "_fbq", "gtag", "dataLayer", "hj", "_hjSettings"]);
-  } else {
+  if (METEN) await diensten(page, verzoeken, adres !== "/afrekenen");
+  else {
     expect(await globalen(page)).toEqual([]);
     expect(verzoeken).toEqual([]);
   }
@@ -79,7 +84,7 @@ test("ook niet via een link vanuit de winkel: elke overgang laadt de pagina opni
 test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   const verzoeken = await luister(page);
   await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
-  await page.addInitScript(() => localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/" }])));
+  await page.addInitScript(() => localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/product/hotel-verenkussen" }])));
   await beginInWinkel(page, "/afrekenen", verzoeken);
   // Zolang het formulier kort open staat wacht de site zelf even; zie components/afrekenen/Kassa.tsx.
   await page.getByLabel("Voornaam").fill("Test");
@@ -91,6 +96,52 @@ test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim");
   expect(await nogMerk(page)).toBe(false);
   await niets(page, verzoeken);
+});
+
+test("Hotjar neemt het afrekenen nooit op: niet direct, niet via de winkelmand en niet via de terugknop", async ({ page }) => {
+  test.skip(!METEN, "alleen met npm run test:meten");
+  const verzoeken = await luister(page);
+  await page.addInitScript((regel) => localStorage.setItem("ss_cart_v1", JSON.stringify([regel])), { productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/product/hotel-verenkussen" });
+  const opnieuw = async (hotjar: boolean) => {
+    await diensten(page, verzoeken, hotjar);
+    verzoeken.length = 0;
+  };
+  await page.goto("/afrekenen");
+  await opnieuw(false);
+
+  // Binnen de winkel door naar een andere pagina: daar mag hij wel.
+  await page.locator("footer").getByRole("link", { name: "Veelgestelde vragen" }).locator("visible=true").click();
+  await expect(page).toHaveURL("/veelgestelde-vragen");
+  await expect.poll(() => globalen(page)).toContain("hj");
+  verzoeken.length = 0;
+
+  // De terugknop zou dezelfde pagina met Hotjar laten staan: afrekenen laadt dan zelf opnieuw, en maar één keer.
+  let ladingen = 0;
+  page.on("load", () => void ladingen++);
+  await page.goBack();
+  await expect.poll(() => ladingen).toBe(1);
+  await expect(page).toHaveURL("/afrekenen");
+  await opnieuw(false);
+  expect(ladingen).toBe(1);
+
+  await page.goto("/contact");
+  await opnieuw(true);
+  await page.getByRole("button", { name: /Winkelmand/ }).locator("visible=true").click();
+  await page.getByRole("dialog", { name: "Je winkelmand" }).getByRole("button", { name: "Afrekenen" }).click();
+  await expect(page).toHaveURL("/afrekenen");
+  await opnieuw(false);
+});
+
+test("geen pagina van Mijn account wordt vooraf opgehaald", async ({ page }) => {
+  await luister(page);
+  const vooraf: string[] = [];
+  page.on("request", (r) => void (new URL(r.url()).pathname.startsWith("/account") && vooraf.push(r.url())));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/product/hotel-verenkussen");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForLoadState("networkidle");
+  await rust(page);
+  expect(vooraf).toEqual([]);
 });
 
 // Het script van Meta wordt hier nagebootst en komt pas na de bestelling binnen: het slechtste geval voor de wachtrij.
@@ -111,7 +162,7 @@ test("OrderSubmitted gaat nog weg voordat het betaalscherm laadt, nooit een Purc
     return route.abort();
   });
   await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
-  await page.addInitScript(() => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/" }])));
+  await page.addInitScript(() => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/product/hotel-verenkussen" }])));
   await page.goto("/afrekenen");
   await page.getByLabel("Voornaam").fill("Test");
   await page.getByLabel("Achternaam").fill("Klant");

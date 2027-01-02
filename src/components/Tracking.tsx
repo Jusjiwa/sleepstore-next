@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { loadAnalytics, setAnalytics } from "@/lib/ga-client";
 import { configureTracking, initPixel, loadPixel, trackPageView } from "@/lib/meta-client";
-import { magMeten } from "@/lib/meten";
+import { magMeten, magOpnemen } from "@/lib/meten";
 
 declare global {
   interface Window {
@@ -22,6 +22,8 @@ const whenIdle = (start: () => void) => {
 
 /** Dit tabblad stond op een adres met een sleutel: dan meten we niets meer tot de pagina opnieuw laadt. */
 let gestopt = false;
+/** Hotjar draait op deze pagina, en wij zetten hem aan. Niet window.hj zelf: zet iets anders die naam, dan zou afrekenen blijven herladen. */
+let neemtOp = false;
 
 /** Elke waarde is leeg als dat onderdeel uitstaat. */
 export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: string; hotjarId: string }) {
@@ -46,15 +48,18 @@ export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: s
     });
   }, [gaId, pathname, pixelId]);
 
-  // Hotjar: eenmaal, buiten het kritieke pad. Volgt routewissels zelf.
+  // Hotjar: eenmaal, buiten het kritieke pad. Volgt routewissels zelf, en is daarna niet meer uit te zetten. Komt de klant zo op
+  // een pagina die hij niet mag opnemen (de terugknop naar afrekenen), dan laadt die pagina opnieuw, zonder Hotjar.
   useEffect(() => {
     const id = Number(hotjarId);
     if (!id || gestopt) return;
+    if (!magOpnemen(location.pathname, location.search)) return void (neemtOp && location.reload());
     whenIdle(() => {
-      if (window.hj) return;
+      if (window.hj || !magOpnemen(location.pathname, location.search)) return;
       const hj = function (...args: unknown[]) {
         (hj.q ||= []).push(args);
       } as NonNullable<Window["hj"]>;
+      neemtOp = true;
       window.hj = hj;
       window._hjSettings = { hjid: id, hjsv: 6 };
       const script = document.createElement("script");
@@ -62,7 +67,7 @@ export function Tracking({ pixelId, gaId, hotjarId }: { pixelId: string; gaId: s
       script.src = `https://static.hotjar.com/c/hotjar-${id}.js?sv=6`;
       document.head.appendChild(script);
     });
-  }, [hotjarId]);
+  }, [hotjarId, pathname]);
 
   return null;
 }

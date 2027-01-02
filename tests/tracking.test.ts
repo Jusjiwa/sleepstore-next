@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isGaId, isPixelId, trackingAllowed } from "@/lib/flags";
-import { magMeten } from "@/lib/meten";
+import { magMeten, magOpnemen } from "@/lib/meten";
 import { sizeRows, sizeForWidth } from "@/lib/size-match";
 
 describe("meten staat alleen op productie aan", () => {
@@ -56,5 +56,10 @@ describe("geen adres met een sleutel naar een meetdienst", () => {
     for (const pad of ["/account", "/account/bestellingen/1", "/bestelling/1", "/betalen/1", "/betalen"]) expect(magMeten(pad, ""), pad).toBe(false);
     for (const v of ["?key=wc_order_x", "?KEY=x", "?utm_source=a&code=b", "?token=x", "?login=x&key=y", "?email=x", "?billing_phone=1"]) expect(magMeten("/", v), v).toBe(false);
     expect(magMeten("/betalenmaar", "")).toBe(true);
+  });
+  it("Hotjar neemt afrekenen nooit op, de winkel wel", () => {
+    for (const pad of ["/", "/product/x", "/afrekenentest"]) expect(magOpnemen(pad, ""), pad).toBe(true);
+    for (const pad of ["/afrekenen", "/afrekenen/mand", "/account", "/betalen/1"]) expect(magOpnemen(pad, ""), pad).toBe(false);
+    expect(magOpnemen("/", "?key=wc_order_x")).toBe(false);
   });
 });

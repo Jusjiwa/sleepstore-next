@@ -64,7 +64,7 @@ export function Besteloverzicht({
 }) {
   const korting = reken(kortingCents);
   return (
-    <section aria-label="Je bestelling" className="rounded-xl border border-line p-4 md:p-6 md:pt-5">
+    <section aria-label="Je bestelling" data-hj-suppress="" className="rounded-xl border border-line p-4 md:p-6 md:pt-5">
       <div className="flex min-h-11 items-center justify-between gap-4">
         <Heading className="letter-stap min-w-0 flex-1">Je bestelling</Heading>
         {onWijzig && (

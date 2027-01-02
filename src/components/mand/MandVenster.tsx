@@ -54,7 +54,10 @@ export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]
             onSluit={cart.close}
             onAfrekenen={() => {
               cart.close();
-              router.push("/afrekenen");
+              // Neemt Hotjar al op, dan met een volle lading: op afrekenen mag hij niet draaien (lib/meten.ts).
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+              if (window.hj) location.assign("/afrekenen");
+              else router.push("/afrekenen");
             }}
           />
         </div>

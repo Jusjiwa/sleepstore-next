@@ -4,5 +4,11 @@
 const PRIVE = /^\/(account|bestelling|betalen)(\/|$)/;
 const GEHEIM = /^(key|code|token|login|sig|signature|hash|nonce|_wpnonce|password|wachtwoord|email|e-mail|mail|phone|tel|telefoon|billing_.+)$/i;
 
+/** Waar de klant zijn gegevens invult. De Pixel en Analytics blijven daar wel: InitiateCheckout hoort erbij. */
+const GEEN_OPNAME = /^\/afrekenen(\/|$)/;
+
 /** `vraag` is location.search. Campagnecodes (utm_…, fbclid, gclid) blijven gewoon werken. */
 export const magMeten = (pad: string, vraag: string): boolean => !PRIVE.test(pad) && ![...new URLSearchParams(vraag).keys()].some((k) => GEHEIM.test(k));
+
+/** Hotjar neemt het scherm op, dus die laadt niet op elke pagina waar de andere twee wel mogen. */
+export const magOpnemen = (pad: string, vraag: string): boolean => magMeten(pad, vraag) && !GEEN_OPNAME.test(pad);

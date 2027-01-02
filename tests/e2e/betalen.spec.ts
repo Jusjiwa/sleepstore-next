@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bestelknop, eigenAdres, foto, KUSSEN, melding, naarAfrekenen, PREORDER, vulIn } from "./betaalreis";
+import { bestelknop, eigenAdres, foto, inloggen, KUSSEN, melding, naarAfrekenen, PREORDER, vulIn } from "./betaalreis";
 
 test("afrekenen: foutmeldingen, bezorgen, munt en punten", async ({ page }) => {
   await page.goto("/ontwikkel/afrekenen");
@@ -134,7 +134,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     expect(new URL(verzoek.sourceUrl as string).pathname).toBe("/");
     expect(Number(verzoek.elapsedMs)).toBeGreaterThanOrEqual(3000);
     expect(verzoek).not.toHaveProperty("offers");
-    expect(await page.evaluate(() => [localStorage.getItem("ss_cart_v1"), sessionStorage.getItem("ss_afrekenen_v1"), sessionStorage.getItem("ss_checkout_id_v1")])).toEqual(["[]", null, null]);
+    expect(await page.evaluate(() => [localStorage.getItem("ss_cart_v1"), sessionStorage.getItem("ss_afrekenen_v1"), localStorage.getItem("ss_checkout_id_v1")])).toEqual(["[]", null, null]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 
     // Terug: de mand is leeg, er valt niets nog een keer te bestellen.
@@ -235,7 +235,9 @@ test("elke foutcode van het bestellen heeft een eigen melding, en mand en invoer
   await probeer({ code: "already_placed", message: "Deze bestelling is al geplaatst.", redirect: "/bestelling/12?key=wc_order_x" });
   expect(verzoeken).toHaveLength(aantal + 1);
   expect(verzoeken.at(-1)!.expectedTotalCents).toBe(5000);
-  await expect(melding(page).getByRole("link", { name: "Bekijk je bestelling" })).toHaveAttribute("href", "/bestelling/12?key=wc_order_x");
+  // De knop werkt (zie de test hieronder), maar het adres met de sleutel staat nergens in de pagina: hier draaien meetscripts mee.
+  await expect(melding(page).getByRole("button", { name: "Bekijk je bestelling" })).toBeVisible();
+  expect(await page.content()).not.toContain("wc_order_x");
   expect(new Set(verzoeken.map((v) => v.checkoutId)).size).toBe(1);
   await melding(page).getByRole("button", { name: "Nieuwe bestelling plaatsen" }).click();
   await probeer({ code: "unavailable", message: "Later." });
@@ -243,6 +245,90 @@ test("elke foutcode van het bestellen heeft een eigen melding, en mand en invoer
 
   await expect(page.getByLabel("Voornaam")).toHaveValue("Ana");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1")!).length)).toBe(1);
+});
+
+test("al geplaatst: de knop opent de bestelling, zonder link en zonder sleutel in de pagina", async ({ page }) => {
+  await naarAfrekenen(page);
+  await vulIn(page);
+  await page.route("**/api/checkout", (r) => r.fulfill({ status: 409, json: { ok: false, code: "already_placed", message: "Deze bestelling is al geplaatst.", redirect: "/bestelling/1?demo=open&key=wc_order_x" } }));
+  await bestelknop(page).click();
+  const knop = melding(page).getByRole("button", { name: "Bekijk je bestelling" });
+  await expect(knop).toBeVisible();
+  expect(await page.content()).not.toContain("wc_order_x");
+  await knop.click();
+  await expect(page).toHaveURL("/bestelling/1?demo=open&key=wc_order_x");
+});
+
+test("twee tabbladen met dezelfde mand delen één checkoutId, een andere mand krijgt een nieuw", async ({ page, context }) => {
+  await naarAfrekenen(page);
+  const ids: string[] = [];
+  await context.route("**/api/checkout", (r) => (ids.push(r.request().postDataJSON().checkoutId), r.fulfill({ status: 503, json: { ok: false, code: "unavailable", message: "Later." } })));
+  const tweede = await context.newPage();
+  await tweede.goto("/afrekenen");
+  for (const p of [page, tweede]) {
+    await vulIn(p);
+    await bestelknop(p).click();
+    await expect(melding(p)).toContainText("Later.");
+  }
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).toBe(ids[0]);
+
+  await naarAfrekenen(page, [{ ...KUSSEN, qty: 2 }]);
+  await expect(page.getByLabel("Voornaam")).toHaveValue("Ana");
+  await bestelknop(page).click();
+  await expect(melding(page)).toContainText("Later.");
+  expect(ids).toHaveLength(3);
+  expect(ids[2]).not.toBe(ids[0]);
+});
+
+test("uitloggen wist het afrekenen, en gegevens uit het account komen nooit in de opslag van de browser", async ({ page }) => {
+  await naarAfrekenen(page);
+  await page.goto("/account");
+  await inloggen(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mijn account");
+  await page.goto("/afrekenen");
+  const opslag = () => page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]));
+  const ACCOUNT = /Demo|Klant|000 ?0000|demo@example|Voorbeeldstraat/;
+  // De winkel vult in wat hij weet; de klant typt alleen zijn achternaam anders.
+  await expect(page.getByLabel("E-mailadres")).toHaveValue("demo@example.com");
+  await page.getByLabel("Achternaam").fill("Getypt");
+  await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
+  await expect(page.getByLabel("Straat en huisnummer")).toHaveValue("Voorbeeldstraat 1");
+  await page.getByLabel("Wijk of herkenningspunt (optioneel)").fill("Naast de bakker");
+  await expect.poll(opslag).toContain("Naast de bakker");
+  expect(await opslag()).toContain("Getypt");
+  expect(await opslag()).not.toMatch(ACCOUNT);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Uitloggen" }).locator("visible=true").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inloggen");
+  expect(await opslag()).not.toMatch(/Getypt|bakker|ss_afrekenen|ss_checkout/);
+  await page.goto("/afrekenen");
+  for (const veld of ["Voornaam", "Achternaam", "E-mailadres"]) await expect(page.getByLabel(veld)).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Telefoonnummer" })).toHaveValue("");
+  await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
+  await expect(page.getByLabel("Straat en huisnummer")).toHaveValue("");
+  // Ook niet via de terugknop naar het afrekenen van toen hij nog was ingelogd.
+  for (let i = 0; i < 3; i++) {
+    await page.goBack();
+    expect(await page.locator("input").evaluateAll((v) => v.map((x) => (x as HTMLInputElement).value).join(" "))).not.toMatch(/Getypt|demo@example|Voorbeeldstraat/);
+  }
+});
+
+test("formulier, besteloverzicht en inlogvenster zijn gemarkeerd als niet op te nemen", async ({ page }) => {
+  await naarAfrekenen(page);
+  await expect(page.locator("main form[data-hj-suppress]")).toHaveCount(1);
+  await expect(page.locator("section[aria-label='Je bestelling'][data-hj-suppress]")).toHaveCount(1);
+  await page.getByRole("button", { name: /Log in en spaar/ }).click();
+  const veld = page.getByRole("dialog", { name: "Inloggen" }).getByRole("textbox", { name: "WhatsApp nummer" });
+  await veld.fill("8123456");
+  const gemerkt = (l: typeof veld) => l.evaluate((el) => el.closest("[data-hj-suppress]") !== null);
+  expect(await gemerkt(veld)).toBe(true);
+  await page.getByRole("button", { name: "Stuur code via WhatsApp" }).click();
+  const code = page.getByRole("dialog", { name: "Vul je code in" });
+  expect(await gemerkt(code.locator("input").first())).toBe(true);
+  // Het nummer staat in deze stap als tekst in het venster.
+  expect(await gemerkt(code.getByText(/8123456|812 3456/).first())).toBe(true);
 });
 
 test("de server zelf weigert een oude prijs en een uitverkocht artikel", async ({ page }) => {
@@ -360,6 +446,8 @@ const pdf = (bytes = 200) => Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.al
 test("betaalbewijs: jpg, png, pdf, te groot, vermomd, vervangen en verwijderen via de echte route", async ({ page }) => {
   await eigenAdres(page);
   await page.goto("/bestelling/1?demo=open&munt=SRD");
+  // Zonder heic maakt een iPhone zelf een jpg van de foto, en die kan de browser wel verkleinen.
+  expect(await kiezer(page).getAttribute("accept")).not.toMatch(/hei[cf]/);
   const gestuurd: { lengte: number; type?: string }[] = [];
   page.on("request", (r) => r.url().endsWith("/api/betaling/bewijs") && gestuurd.push({ lengte: Number(r.headers()["content-length"] ?? r.postDataBuffer()?.length ?? 0) }));
   const blok = page.locator("#betaalbewijs");
@@ -405,6 +493,33 @@ test("betaalbewijs: jpg, png, pdf, te groot, vermomd, vervangen en verwijderen v
   await expect(blok.getByRole("button", { name: "Kies een bestand" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je bestelling is ontvangen, maar nog niet betaald.");
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("ss_bewijs")))).toEqual([]);
+});
+
+test("een grote staande foto gaat meteen op maat het geheugen in en blijft recht", async ({ page }) => {
+  await eigenAdres(page);
+  await page.addInitScript(() => {
+    const echt = window.createImageBitmap.bind(window) as (b: ImageBitmapSource, o?: ImageBitmapOptions) => Promise<ImageBitmap>;
+    Object.assign(window, { maten: [], createImageBitmap: async (b: Blob, o?: ImageBitmapOptions) => {
+      const beeld = await echt(b, o);
+      (window as unknown as { maten: number[][] }).maten.push([beeld.width, beeld.height]);
+      return beeld;
+    } });
+  });
+  await page.goto("/bestelling/1?demo=open&munt=SRD");
+  await opgestart(page);
+  const groot = await foto(page, "image/jpeg", 2250, 3000, true);
+  // Zoals een telefoon hem opslaat: liggend, met in de EXIF dat hij een kwartslag gedraaid hoort.
+  const liggend = await foto(page, "image/jpeg", 3000, 2250, true);
+  const exif = Buffer.from("ffe1002245786966000049492a00080000000100120103000100000006000000000000000000", "hex").subarray(0, 36);
+  const gedraaid = Buffer.concat([liggend.subarray(0, 2), exif, liggend.subarray(2)]);
+  for (const buffer of [groot, gedraaid]) {
+    await page.goto("/bestelling/1?demo=open&munt=SRD");
+    await opgestart(page);
+    const verzoek = page.waitForRequest("**/api/betaling/bewijs");
+    await kiezer(page).setInputFiles({ name: "IMG_0002.jpg", mimeType: "image/jpeg", buffer });
+    await verzoek;
+    expect(await page.evaluate(() => (window as unknown as { maten: number[][] }).maten)).toEqual([[1500, 2000]]);
+  }
 });
 
 test("betaalbewijs: na een verbroken verbinding stuurt Opnieuw proberen hetzelfde bestand", async ({ page }) => {
