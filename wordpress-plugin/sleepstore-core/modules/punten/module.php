@@ -99,9 +99,7 @@ final class SSC_Points {
     public static function sync(int $order_id): void {
         self::locked(function () use ($order_id) {
             global $wpdb;
-            clean_post_cache($order_id);
-            $o = wc_get_order($order_id);
-            $o = $o instanceof WC_Order ? $o : null;
+            $o = SSC_Store::fresh_order($order_id);
             $row = $wpdb->get_row($wpdb->prepare('SELECT COUNT(*) n, COALESCE(SUM(points),0) booked, MIN(user_id) user_id, MIN(available_at) available_at FROM ' . self::t() . " WHERE order_id=%d AND type IN ('earned','correction')", $order_id));
             // Eén bestelling hoort bij hooguit één account: de eerste boeking legt dat vast.
             $user = $row->n ? (int) $row->user_id : ($o ? (int) $o->get_customer_id() : 0);

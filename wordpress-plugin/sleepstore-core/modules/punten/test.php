@@ -38,6 +38,11 @@ $o = wc_get_order($o->get_id()); $o->set_status('cancelled'); $o->save(); SSC_Po
 T::same('geannuleerd', 0, $sum($u));
 $o->set_status('completed'); $o->save(); SSC_Points::flush();
 T::same('toch weer betaald', 90, $sum($u));
+wc_get_order($o->get_id()); // dit verzoek kent hem als betaald; een ander annuleert hem nu
+T::parallel(1, "remove_action('shutdown', ['SSC_Points', 'flush'], 5); \$o = wc_get_order({$o->get_id()}); \$o->set_status('cancelled'); \$o->save();");
+SSC_Points::sync($o->get_id());
+T::same('leest de bestelling vers', 0, $sum($u));
+$o = SSC_Store::fresh_order($o->get_id()); $o->set_status('completed'); $o->save(); SSC_Points::flush();
 $o->delete(true); SSC_Points::flush();
 T::same('verwijderd', 0, $sum($u));
 
@@ -179,6 +184,23 @@ T::same('en de punten terug', [384, 0], [$sum($p), $loose()]);
 $wpdb->insert(SSC_Store::t('points'), ['user_id' => $p, 'type' => 'spent', 'points' => -300, 'unique_key' => 'u:weg', 'coupon' => 'spaarpunten', 'note' => '', 'available_at' => time(), 'created' => time() - 1000]);
 T::same('afgebroken poging houdt niets vast', 201, $site($p, [[$pillow, 2]], '300')->get_status());
 T::same('opgeruimd', [84, 0], [$sum($p), $loose()]);
+
+// Samen met vanzelf vervallen en terughalen (modules/annuleren)
+$h = T::customer(); $order($h, [[$pillow, 8]], 20, 'completed'); // 384
+update_option('ssc_expire_from', time() - 30 * DAY_IN_SECONDS);
+SSC_Store::save(['expire_live' => true, 'send' => [], 'month_usd' => 100.0]);
+$id = (int) $site($h, [[$pillow, 2]], '300')->get_data()['id'];
+$noon = intdiv(time() - 3 * HOUR_IN_SECONDS, DAY_IN_SECONDS) * DAY_IN_SECONDS + 15 * HOUR_IN_SECONDS;
+$expire = function (int $id) use ($noon) { $o = wc_get_order($id); $o->set_date_created($noon - 8 * DAY_IN_SECONDS); $o->update_meta_data('_ssc_reminded_at', (string) ($noon - 2 * DAY_IN_SECONDS)); $o->save(); SSC_Expire::run($noon); SSC_Points::flush(); as_unschedule_all_actions('ssc_notify'); return wc_get_order($id)->get_status(); };
+$pay = function (string $path, int $id, array $more = []) { $r = T::site('POST', $path, [], $more + ['order' => $id, 'key' => wc_get_order($id)->get_order_key()]); SSC_Points::flush(); return $r->get_status(); };
+$pdf = ['file' => base64_encode("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")];
+T::same('vervallen: punten terug', ['cancelled', 384], [$expire($id), $sum($h)]);
+T::same('terughalen zonder bewijs kost nog niets', [200, 384], [$pay('/payment/restore', $id), $sum($h)]);
+T::same('met bewijs: weer actief en punten eraf', [201, 'on-hold', 84, 300], [$pay('/payment/proof', $id, $pdf), wc_get_order($id)->get_status(), $sum($h), SSC_Points::used($id)]);
+$id = (int) $site($h2 = (function () use ($order, $pillow) { $c = T::customer(); $order($c, [[$pillow, 8]], 20, 'completed'); return $c; })(), [[$pillow, 2]], '300')->get_data()['id'];
+$expire($id); $site($h2, [[$pillow, 2]], '300');
+T::same('punten intussen gebruikt: niet terug te halen', [409, 84], [$pay('/payment/restore', $id), $sum($h2)]);
+SSC_Store::save(['expire_live' => false]);
 
 // Winkelcode en online
 $q = T::customer(); $order($q, [[$pillow, 5]], 20, 'completed'); // 240
