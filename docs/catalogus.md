@@ -14,7 +14,7 @@ WooCommerce bepaalt welke producten er zijn, wat ze kosten, hoeveel er is en wel
 | `src/lib/catalog/aanbevelingen.ts` | "Past hier goed bij" in de winkelmand |
 | `src/lib/catalog/fotos.ts` | Foto's overslaan, geen dubbele, adres van de winkel |
 | `src/lib/money.ts` | Koers, omrekenen en het bedrag per plek |
-| `src/content/` | Alle teksten: producten, categorieën, vragen, voorwaarden, contact, uitverkocht |
+| `src/content/` | Alle teksten: producten, categorieën, vragen, voorwaarden, contact |
 | `src/lib/seo/` | Titel, omschrijving, vast adres, sitemap en gestructureerde data |
 
 `winkel.ts` en `content/` lees je op de server. Geef aan een client component alleen de velden door die hij nodig heeft; `winkel.ts` zelf kan niet naar de browser (`server-only`; het leest de maten van alle foto's).
@@ -54,12 +54,11 @@ const w = await winkel(); // in de demo ook ontwerpgegevens, in productie nooit
 | Functie | Plek | Voorbeeld |
 | --- | --- | --- |
 | `bedragKaart(cents)` | Kaart en slider | `3.471` |
-| `bedragProduct(cents)` | Productpagina | `{ srd: "3.471", usd: "$89" }` |
 | `bedragMand(cents)` | Winkelmand, afrekenen, lopende tekst | `SRD 3.471 ($89)` |
 | `bespaarTekst(cents, procent)` | Aantalvakje | `Bespaar SRD 468 (10%)` |
-| `totaal(regels, bezorgkosten)` | Totaal | eerst dollars optellen, dan één keer omrekenen |
+| `allCurrencies(cents)` | Totaal | tel eerst de dollars op, reken dan één keer om |
 
-De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). Client componenten hebben een eigen kopie van `money.ts`, op de server en in de browser. Daarvoor is `<Koers>` uit `src/lib/catalog/Koers.tsx`, om alles heen in `Kader.tsx`. Zonder dat rekenen zij met 39 en server componenten met de winkel.
+De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). Client componenten hebben een eigen kopie van `money.ts`, op de server en in de browser. Daarvoor staat `<Koers>` uit `src/lib/catalog/Koers.tsx` om alles heen in `Kader.tsx`.
 
 ### Teksten
 
@@ -70,7 +69,7 @@ De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de 
 | `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP` | De vergelijking op Hoofdkussens en de keuzehulp op Lakensets |
 | `CATEGORIETEKSTEN[slug]` | Kop, regel, vragen en tekstblok. `null` bij categorieën buiten het ontwerp |
 | `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina` | Vragen. Geef `await bezorgen()` mee. Zonder bedrag noemt de echte winkel er geen |
-| `voorwaarden()`, `contact.ts`, `uitverkocht.ts` | Voorwaarden (ook met `await bezorgen()`), contactgegevens en de teksten rond voorraad |
+| `voorwaarden()`, `contact.ts` | Voorwaarden (ook met `await bezorgen()`) en contactgegevens |
 | `PRIVACYBELEID` | Letterlijk van de huidige sleepstore.sr, versie 26 juli 2024. Noemt nog niet: inloggen met een code via WhatsApp, betaalbewijs uploaden, spaarpunten, Meta Pixel en Conversions API, Google Analytics, Hotjar |
 
 Het blok met punten op de foto staat in `src/config/extras.ts` en `src/config/hotspots/`.
@@ -91,16 +90,11 @@ Gecontroleerd op 2 januari 2027: [varianten](https://developers.google.com/searc
 
 ## Aangesloten op de schermen
 
-De schermen lezen de catalogus nu zelf; de voorlopige kopieën in `src/lib/view` zijn weg. Hoe een pagina aan gegevens komt, en wat in ronde 3 van wie is, staat in [structuur.md](structuur.md).
+De schermen lezen de catalogus nu zelf; de voorlopige kopieën in `src/lib/view` zijn weg. Hoe een pagina aan gegevens komt, staat in [structuur.md](structuur.md).
 
 `WinkelKaart` is een `CardProduct`. `maten` is gevuld voor het paneel "Kies je maat" als de maat het enige is wat nog te kiezen valt. Voor het filter op maat is er `filtermaten`. De korte regel van een kussen op de homepage en in het menu is `KUSSENKAARTEN[k.sleutel].kort` (via `korteRegel()` in `src/lib/view/producten.ts`).
 
-Nog te doen:
-
-- `AAN` in `src/config/doorverwijzingen.ts` op `true`, samen met de nieuwe productpagina: de oude leest `?kleur=` niet.
-- De voorraad van dit moment over de pagina leggen: `GET /api/voorraad` en `voorraadNu()`, zie server-api.md.
-- Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voor het meten.
-- `<Koers koers={await koersVoorWeergave()}>` om alles heen in `Kader.tsx`, en `await bezorgen()` doorgeven aan de teksten.
+Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voor het meten.
 
 ## Iets toevoegen
 

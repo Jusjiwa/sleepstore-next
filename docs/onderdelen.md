@@ -9,7 +9,7 @@ erbij staat. Elke toestand staat op `/ontwikkel` (alleen in de demo, nooit op de
 | `/ontwikkel/product` | koopdeel in alle vormen, galerij, seintje, maathulp, alles eronder |
 | `/ontwikkel/categorie` | kop, raster, filters, vragen, lege toestand |
 | `/ontwikkel/winkelmand` | winkelmand, Kies je maat, Toegevoegd, zoeken |
-| `/ontwikkel/afrekenen` | afrekenen, betaalscherm, betaalbewijs, betaler, geannuleerd |
+| `/ontwikkel/afrekenen` | afrekenen, betaalscherm, betaalbewijs, betaler, vervallen |
 | `/ontwikkel/account` | inloggen, punten, codes, bestellingen, gegevens |
 
 `?` achter een prop: mag weg. (c) achter een naam: client onderdeel, dus functies als props kunnen alleen vanuit een ander client
@@ -55,7 +55,8 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `UspRij`, `UspRegel` | geen |
 | `Productblok` | `titel`, `kleur: "dcb"\|"ginger"\|"mallard"`, `producten: CardProduct[]`, `shop: {tekst, href}`, `tekst?`, `beeld?`, `naamregels?`. Leeg bij nul producten |
 | `KaartenRij` | `titel`, `tegels: {naam, href, beeld}[]`, `shop` |
-| `Winkelkaart` | `product: CardProduct`, `naamregels?`, `maat?` (sizes van de foto) |
+| `Winkelkaart` | `product: CardProduct`, `naamregels?`, `maat?` (sizes van de foto), `eerst?` (direct in beeld) |
+| `VoorraadRegel` | `voorraad`: op voorraad, bijna uitverkocht, uitverkocht of nog niet op voorraad (nalevering) |
 | `ProductblokKaart`, `NaamKaart`, `ShopTegel` | `product`, `naamregels?`; `naam`, `href`, `beeld`; `tekst`, `href`, `vulHoogte?` |
 | `MandKnop` (c) | `product`. Zonder keuze meteen in de mand, met alleen `maten` opent Kies je maat, anders naar de productpagina |
 | `Recensieblok` | `recensies: Recensie[]`, `titel?` |
@@ -71,17 +72,17 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `ProductBovenkant` (c) | `product: KoopProduct`, `fotos: Foto[]`, `film?: FilmInGalerij`, `alleFotos?` (hoeslaken), `voorkeur?: Keuze`, `ingelogd?`, `beginNummer?`, `balk?`, `onBestel?(regel)` (standaard in de mand), `onSeintje?(nummer, variant)` (standaard `POST /api/stock-alert`), `children?` (uitklappers onder het koopdeel) |
+| `ProductBovenkant` (c) | `product: KoopProduct`, `fotos: Foto[]`, `fotosPerKleur?`, `film?: FilmInGalerij`, `alleFotos?` (hoeslaken), `vierkant?`, `voorkeur?: Keuze`, `kruimels?`, `paginatitels?`, `metAdres?` (de echte pagina: leest en schrijft het adres, haalt de voorraad van nu en het nummer van wie is ingelogd), `ingelogd?`, `beginNummer?`, `balk?`, `children?` (uitklappers onder het koopdeel) |
 | `KoopProduct` | `naam`, `onderwerp` ("de Jersey hoeslaken"), `ditProduct?`, `groepen: KeuzeGroep[]`, `varianten: Variant[]`, `punten: ProductPunt[]`, `foto\|null`, `spaarpunten?` |
 | `KeuzeGroep` (`src/lib/view/koop.ts`) | `soort: "bolletjes"\|"fotos"\|"lijst"\|"aantal"\|"vakken"`, `naam` (sleutel in `Variant.keuzes`), `opties`; lijst ook `eerstKiezen?`, `hulp?: SizeRow[]`; fotos ook `naamOnder?`; vakken ook `uitleg?` |
 | `Variant` | `productId`, `variationId`, `keuzes`, `cents`, `voorraad`, `foto?`, `href`, `naam?` |
 | `Koopdeel` (c) | `product`, `keuze`, `onKeuze(groep, waarde)`, `onBestel`, `onSeintje`, `ingelogd?`, `beginNummer?`, `balk?` |
-| `Galerij` (c) | `fotos`, `titel`, `film?`, `voorop?`, `alles?` |
+| `Galerij` (c) | `fotos`, `titel`, `film?`, `voorop?`, `alles?`, `vierkant?` |
 | `ProductPunten` | `punten: {icoon, tekst}[]` |
 | `Kleurkeuze`, `Fotokeuze`, `Aantalkeuze`, `Vakkenkeuze`, `Maatlijst` (c) | `groep`, `gekozen`, `onKies`, `uitverkocht(waarde)` en/of `prijs(waarde)`; Maatlijst ook `id`, `hulp?`, `fout?`, `lijst?` |
 | `Maathulp` (c) | `maten: SizeRow[]`, `gekozen?`, `onKies`, `uitverkocht(maat)`, `onderwerp` |
-| `Puntenbalk` (c) | `punten`, `ingelogd?`. Zelfde plek als de voorraadregel, makkelijk te wisselen in `Koopdeel` |
-| `Seintje` (c) | `wat`, `onVerstuur(nummer) => "gelukt"\|"nummer"\|"verbinding"`, `beginNummer?`, `begin?` (controlepagina) |
+| `Puntenbalk` (c) | `punten`, `ingelogd?` (weggelaten: wat deze browser onthield) |
+| `Seintje` (c) | `wat`, `onVerstuur(nummer) => "gelukt"\|"nummer"\|"verbinding"`, `beginNummer?` (mag later komen, vult alleen een leeg veld), `begin?` (controlepagina) |
 | `Bestelbalk` (c) | `naam`, `keuze`, `cents`, `foto`, `onBestel`, `los?` (controlepagina) |
 | `Hulpblok` | `onderwerp` |
 | `Uitklappers` | `items: {titel, inhoud}[]`, `eersteOpen?` |
@@ -95,8 +96,8 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | Onderdeel | Props |
 |---|---|
 | `CategorieKop` | `titel`, `regel?`, `beeld: Beeld\|null`, `nodig?` |
-| `Raster` | `producten: CardProduct[]`, `label`, `smal?` |
-| `FilterRaster` (c) | `producten: FilterProduct[]`, `maten: string[]`, `kleuren: Kleur[]`, `soorten?`, `label`. Alleen Hoeslakens. Leest het adres: zet er `<Suspense fallback={<Raster … />}>` omheen |
+| `Raster` | `producten: CardProduct[]`, `label`, `smal?`, `voorrang?` (eerste foto's direct laden) |
+| `FilterRaster` (c) | `producten: FilterProduct[]`, `maten: string[]`, `kleuren: Kleur[]`, `soorten?`, `label`. Alleen Hoeslakens. Staat zonder keuze vooraf klaar en neemt in de browser over wat er in het adres staat |
 | `VergelijkRaster` / `Vergelijkkaart` | `kaarten`, `label`; `product`, `pluspunten: string[]`, `eigenschappen: Eigenschap[]` |
 | `CategorieVragen` | `vragen`, `stukken: {kop, tekst}[]` |
 | `LegeLijst` | `titel`, `children?` |
@@ -105,11 +106,11 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `LazyCart` (c) | `aanraders?: CardProduct[]`, `ingelogd?`. Staat in `Kader.tsx` en krijgt daar nu nog niets mee (structuur.md, bekende punten, 6) |
-| `Winkelmand` (c) | `regels: CartLine[]`, `aanraders?` (hooguit drie), `ingelogd?`, `titelId?`, `onAantal(sleutel, aantal)`, `onSluit`, `onAfrekenen` |
+| `LazyCart` (c) | geen. Staat in `Kader.tsx`; laadt `MandVenster` zodra de mand nodig is |
+| `Winkelmand` (c) | `regels: CartLine[]`, `aanraders?` (hooguit drie), `ingelogd?` (`null`: nog niet bekend), `regelinfo?` (korting en nalevering per regel), `titelId?`, `onAantal(sleutel, aantal)`, `onSluit`, `onAfrekenen` |
 | `KiesJeMaat` (c) | `open`, `onSluit`, `naam`, `regel?`, `beeld?`, `maten: Maatkeuze[]`, `onKies(regel)` |
 | `Toegevoegd` (c) | `open`, `regels`, `onMand`, `onSluit` |
-| `MandVenster` (c) | `nieuw`, `toegevoegd`, `naarMand`, `aanraders?`, `ingelogd?` |
+| `MandVenster` (c) | `nieuw`, `toegevoegd`, `naarMand`. Haalt aanraders en regelinfo zelf op via `/afrekenen/mand` |
 | `Muntprijs`, `MandFoto` | `cents`, `className?`, `klein?`; `src`, `className` |
 | `Zoekvoorstel` | `bron: ZoekBron`, `tekst` |
 | `ZoekVenster` (c) | `open`, `onSluit`, `id`. Haalt `/zoeken/bron` een keer op |
@@ -119,12 +120,13 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `Afrekenen` (c) | `regels: OverzichtRegel[]`, `bezorgCents\|null`, `ingelogd?`, `saldo?`, `begin?: Partial<Gegevens>`, `recensies?`, `preorder?: {vet, tekst}`, `onInloggen`, `onWijzig`, `onBestel(bestelling) => Promise<string\|null>` (null is gelukt, anders een zin voor de klant) |
+| `Kassa` (c) | `info: CheckoutInfo`, `ingelogd`, `klant`, `recensies`. Koppelt `Afrekenen` aan de mand en `POST /api/checkout` |
+| `Afrekenen` (c) | `regels: OverzichtRegel[]`, `bezorgCents\|null`, `koers?`, `punten?: PointsOffer\|null`, `ingelogd?`, `klant?`, `bewaard?`, `onInvoer?`, `meldingen?`, `recensies?`, `preorder?: {let?: {vet, tekst}}` (zonder `let`: alles is pre-order), `onbekend?`, `dicht?`, `onInloggen`, `onWijzig`, `onNieuw`, `onBestel(bestelling) => Promise<Tegenslag\|null>` (null is gelukt) |
 | `Bestelling` | `gegevens: {voornaam, achternaam, telefoon, email}`, `ontvangst`, `adres\|null`, `munt`, `punten`, `aanbiedingen` |
-| `Besteloverzicht` | `regels`, `ontvangst`, `ontvangstCents\|null`, `kortingCents?`, `totaal: Bedragen`, `munt?`, `onWijzig?`, `children?` |
-| `Ontvangstkeuze` (c) | `gekozen`, `onKies`, `bezorgCents\|null`, `adres`, `onAdres`, `straatFout?` |
+| `Besteloverzicht` | `regels`, `ontvangst`, `ontvangstCents\|null`, `productenCents?`, `kortingCents?`, `kortingVerwerkt?` (de korting zit al in de regels), `totaal: Bedragen`, `munt?`, `reken?`, `onWijzig?`, `children?` |
+| `Ontvangstkeuze` (c) | `gekozen`, `onKies`, `bezorgCents\|null`, `adres`, `onAdres`, `onVerlaat?`, `straatFout?`, `straatGoed?`, `alleenPreorder?`, `reken?` |
 | `Betaalkeuze` (c) | `gekozen: "overboeken"\|"winkel"`, `onKies`, `munt`, `onMunt`, `totaal`, `winkel?: "kan"\|"bezorgen"\|"weg"` |
-| `Inlogbalk`, `PuntenGebruiken` (c) | `punten`, `ingelogd`, `onInloggen`; `punten`, `inzet`, `kortingSrd`, `gebruikt`, `onWissel` |
+| `Inlogbalk`, `PuntenGebruiken` (c) | `punten`, `ingelogd`, `onInloggen`; `punten`, `inzet`, `korting`, `gebruikt`, `onWissel` |
 | `Groep`, `KomLangs` | `kop`, `children`; geen |
 
 `Bedragen` is `{usdCents, srd, eur}` (`src/lib/view/munt.ts`).
@@ -135,16 +137,17 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 
 | Onderdeel | Props |
 |---|---|
-| `Betaalscherm` (c) | `nummer`, `bedragen` (van de server), `beginMunt?`, `ontvangst`, `ontvangstCents`, `kortingCents?`, `regels`, `stand`, `upload`, `betaalUrl\|null`, `punten`, `ingelogd?`, `onAccount?` |
-| `BetaalbewijsUpload` (c) | `stand: BewijsStand`, `onBestand(bestand)`, `onFout("groot"\|"soort"\|"verbinding")`, `onVerwijder?`, `whatsapp\|null` |
+| `BetaalPagina` (c) | `view`, `access`, `currency`, `signedIn`, `regels`. Koppelt de schermen hieronder aan de server |
+| `Betaalscherm` (c) | `nummer`, `bedragen` en `gegevens` (van de server), `beginMunt?`, `ontvangst`, `ontvangstCents`, `kortingCents?`, `regels`, `stand`, `upload`, `betaalPad\|null`, `punten` (0: geen blok), `bijAccount?`, `onAccount?`, `melding?`, `demo?` |
+| `BetaalbewijsUpload` (c) | `stand: BewijsStand`, `onBestand(bestand)`, `onFout("groot"\|"soort"\|"verbinding")`, `onVerwijder?`, `onOpnieuw?`, `nogEen?`, `whatsapp\|null` |
 | `BewijsStand` | `leeg`, `bezig {naam, deel}`, `ontvangen {naam?, pdf?, voorbeeld?, op?, vast?}`, `fout {fout}`, `afgekeurd {reden}` (eigen uitwerking) |
-| `BetalingOntvangen` | `nummer`, `ontvangst` |
-| `Geannuleerd` (c, eigen uitwerking) | `nummer`, `onTerughalen() => Promise<string\|null>`, `terughalenKan`, `stand`, `upload` |
-| `BetaalpaginaAnder` (c) | `nummer`, `staat: "open"\|"betaald"\|"vervallen"`, `bedragen`, `stand`, `upload`. Met `BetalerKop` en `BetalerVoet` in plaats van de gewone kop en footer |
+| `BetalingOntvangen` | `nummer`, `ontvangst`, `demo?` |
+| `NietTeBetalen` (c) | `soort`, `nummer`, `op?` (wat er niet meer is), `terughalen?`, `stand`, `upload`, `demo?` |
+| `BetaalpaginaAnder` (c) | `nummer`, `staat`, `bedragen`, `gegevens`, `stand`, `upload`, `demo?`. Met `BetalerKop` en `BetalerVoet` in plaats van de gewone kop en footer |
 | `Muntkeuze` (c) | `label`, `bedragen`, `gekozen`, `onKies` |
-| `Bankgegevens` (c) | `munt`, `bedragen`, `nummer`, `voorAnder?` |
-| `BetaalLink` (c) | `url` |
-| `AccountBlok` (c) | `punten`, `ingelogd`, `onAccount?` |
+| `Bankgegevens` (c) | `munt`, `gegevens`, `voorAnder?` |
+| `BetaalLink` (c) | `pad` |
+| `AccountBlok` (c) | `punten`, `bijAccount`, `onAccount?` |
 | `Blauwblok`, `BetaalMeteen` | `vet`, `children`; geen |
 
 ## Mijn account (`src/components/account`)
@@ -158,12 +161,9 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `PuntenKaart` (c) | `punten`, `onderweg`, `tekort?`, `gebruikt?`, `perKeer?`, `korting?`, `onInwissel() => Promise<string\|null>`, `onKlaar?` |
 | `CodesKaart` | `codes: {code, korting, geldigTot?, staat: "open"\|"gebruikt"\|"verlopen", gebruiktOp?}[]`, `nieuw?` |
 | `GeschiedenisKaart` | `regels: {titel, regel, punten}[]` |
-| `Bestelkaart` | `bestelling: {nummer, datum, bron: "online"\|"winkel", staat: "open"\|"bewijs"\|"betaald"\|"vervallen"\|"terugbetaald", producten, totaalCents\|null, srd?, punten, onderweg?, gebruikt?, betaalHref?, bewijsHref?, factuurHref?}` |
+| `Bestelkaart` | `bestelling: {nummer, datum, bron: "online"\|"winkel", staat: "open"\|"bewijs"\|"betaald"\|"vervallen"\|"terugbetaald", producten, totaalCents\|null, srd?, punten, onderweg?, gebruikt?, betaalHref?, terughaalHref?, bewijsHref?, factuurHref?}` |
 | `GeenBestellingen` | `href` (eigen uitwerking) |
 | `GegevensKaart` (c) | `klant: {voornaam, achternaam, telefoon, bevestigd, email}`, `onOpslaan(naam) => Promise<string\|null>`, `onStap`, `onGewijzigd` |
-
-`cart/CheckoutForm.tsx` en `cart/CartLines.tsx` zijn van de oude schermen en gaan weg zodra de
-nieuwe pagina's staan.
 
 ## Losse pagina's (`src/components/paginas`)
 
@@ -180,4 +180,4 @@ De pagina's lezen hun teksten uit `src/content` en hun titel en omschrijving uit
 |---|---|
 | `/contact` | `@/content/contact` |
 | `/veelgestelde-vragen` | `@/content/vragen` |
-| `/algemene-voorwaarden` | `@/content/voorwaarden` (zet `link` bij "Je gegevens" pas als `/privacybeleid` bestaat) |
+| `/algemene-voorwaarden` | `@/content/voorwaarden` |

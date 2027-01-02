@@ -1,6 +1,5 @@
-# Hoe de site in elkaar zit, en wat in ronde 3 van wie is
+# Hoe de site in elkaar zit
 
-Voor de drie agents die de pagina's bouwen: **A** categorie, product en zoeken, **B** winkelmand, afrekenen, betaalscherm en betalerpagina, **C** Mijn account.
 Los hiervan: [catalogus.md](catalogus.md) (producten, teksten, SEO), [server-api.md](server-api.md) (wat de server geeft) en [onderdelen.md](onderdelen.md) (de schermonderdelen).
 
 ## Drie zones
@@ -19,7 +18,7 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 - **Nooit** `<Tracking>`, `ViewContent`, `meta-client` of `ga-client` in `(prive)` of `(kaal)`, en nooit een sleutel in een adres in `(winkel)`.
 - Letters, `globals.css`, `<html>` en `<body>` staan één keer, in `src/components/layout/Document.tsx`. Header, footer, `<main id="inhoud">` en de winkelmand staan in `Kader.tsx`. Een pagina zet dus zelf geen `<main>`.
 
-`tests/e2e/zones.spec.ts` bewaakt dit. In de demo zijn de ID's van de meetscripts altijd leeg, dus daar bewijst hij alleen dat het stil blijft. `npm run test:meten` bouwt buiten de demo met nep ID's en een nepwinkel op de eigen computer, en laat zien dat de scripts in `(winkel)` wel laden en daarbuiten niet. Bouw daarna opnieuw: er staat dan een bouw buiten de demo in `.next`.
+`tests/e2e/zones.spec.ts` bewaakt dit. In de demo zijn de ID's van de meetscripts altijd leeg, dus daar bewijst hij alleen dat het stil blijft. `npm run test:meten` bouwt buiten de demo met nep ID's en een nepwinkel op de eigen computer, en laat zien dat de scripts in `(winkel)` wel laden en daarbuiten niet. De nepwinkel geeft koers 41 in plaats van de ingebouwde 39: `tests/e2e/koers.spec.ts` bewijst dat server en browser die allebei gebruiken. Bouw daarna opnieuw: er staat dan een bouw buiten de demo in `.next`.
 
 ## Hoe een pagina aan gegevens komt
 
@@ -27,8 +26,8 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 |---|---|
 | Producten, prijzen, voorraad | `const w = await winkel()` uit `@/lib/catalog`, daarna de functies uit `@/lib/catalog/winkel`: `kaartenIn`, `kaartVanSlug`, `productpagina`, `paginaSlugs`, `laagstePrijs`, `voorraadVanProduct`, `staffel`, `naarMandregel`, `variantHref`, `variantUitAdres` |
 | Kaart in beeld | `kaartenIn` geeft een `CardProduct` (`@/lib/view/types`) en past zo in `Winkelkaart`, `Raster` en `Productblok` |
-| Bedragen | `@/lib/money`: `bedragKaart`, `bedragProduct`, `bedragMand`, `bedragDelen`, `bespaarTekst`, `totaal`. Nergens zelf omrekenen of afronden |
-| Teksten | `@/content`: `PRODUCTTEKSTEN[p.sleutel]`, `CATEGORIETEKSTEN[slug]`, `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP`, `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina`, `voorwaarden`, `CONTACTRIJEN`, `HULPBLOK`, `seintje`, `VOORRAADTEKST` |
+| Bedragen | `@/lib/money`: `bedragKaart`, `bedragMand`, `bedragDelen`, `bespaarTekst`, `dollars`, `allCurrencies`. Nergens zelf omrekenen of afronden |
+| Teksten | `@/content`: `PRODUCTTEKSTEN[p.sleutel]`, `CATEGORIETEKSTEN[slug]`, `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP`, `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina`, `voorwaarden`, `CONTACTRIJEN`. Geef `await bezorgen()` mee aan vragen en voorwaarden |
 | Titel, omschrijving, vast adres | `@/lib/seo`: `metadataVan(PAGINAS.contact)`, `metadataVan(categorieSeo(slug))`, `metadataVan(productSeo(pagina), beeld)` |
 | Gestructureerde data | `<JsonLd blokken={…} />` uit `@/components/JsonLd`, met `productBlokken(pagina)` of `kruimelpad(kruimelsVoorPagina(naam, pad))`. Zelfde kruimels als in beeld. Nooit sterren, recensies of vragen |
 | Menu en productrijen | `menuPunten()` en `productrijen()` uit `@/lib/view` |
@@ -38,84 +37,39 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 | Account | `getMe`, `getOrders`, `getOrder`, `getMyPoints`, `redeemMyPoints`, `updateMe`, `payHref` uit `@/lib/server/account`, inloggen via `POST /api/account/login` |
 | Seintje, zoekterm, aanbeveling | `POST /api/stock-alert`, `/api/search-log`, `/api/reco-log` |
 | Vaste adressen | `LINKS` uit `@/lib/view/links` |
-| Telefoon, adres, WhatsApp | `SITE` en `whatsappHelpUrl()` uit `@/config/site` |
+| Telefoon, adres, openingstijden, bank, WhatsApp | `SITE` en `whatsappHelpUrl()` uit `@/config/site`. Nergens anders uitschrijven |
+| Koers en bezorgkosten | `koersVoorWeergave()` en `bezorgen()` uit `@/lib/server/winkelbedragen`. De koers voor de browser zet `Kader.tsx` klaar via `<Koers>` |
+| Voorraad van nu | De productpagina vraagt hem na het laden zelf op (`/api/voorraad`, `useVoorraadNu` in `ProductBovenkant`) |
+| Regels voor punten, termijnen | `PUNTEN` en `spaarpunten()` uit `@/lib/checkout-schema`, `PAYMENT_TERM_DAYS` uit `@/lib/payment`, `SITE.retourDagen` |
+| Recensies | `RECENSIES`, `HOMEPAGE_RECENSIES` en `SCORE` uit `@/lib/view/recensies`: een vaste, goedgekeurde lijst. Het cijfer staat alleen in `RecensieScore` |
+| POST vanuit de browser | `postJson()` uit `@/lib/verzoek`: zet de kop `x-sleepstore` erbij |
 
 - `winkel.ts` en `lib/server` zijn alleen voor de server. Geef aan een client onderdeel alleen de velden die het gebruikt; alles wat je meegeeft staat in de HTML (voorbeeld: `components/blokken/Mandje.tsx`).
 - Producten zonder WooCommerce ID (`status: "notConfigured"`, nu de sierkussens) krijg je alleen in de demo en op een preview. Toon daar het label "Voorbeeld" (`OntwerpLabel` uit `Mandje.tsx`). Bij `VERCEL_ENV=production` zitten ze niet in `winkel()`, en dus ook niet in menu, zoeken of sitemap.
 - Lees op een pagina uit de winkel nooit de sessie buiten een `<Suspense>`: dan kan de pagina niet meer vooraf klaarstaan.
 
-## Wie waar werkt in ronde 3
+- Het adres lezen op een vooraf gebouwde pagina gaat met `<AdresLezer onAdres={…} />`. Gebruik `useSearchParams` nooit rechtstreeks in een groot onderdeel: dan wordt dat bij het laden vervangen en gaat een vroege tik verloren.
 
-| | A | B | C |
-|---|---|---|---|
-| Routes | `(winkel)/[category]`, `(winkel)/product`, `(winkel)/zoeken` | `(winkel)/afrekenen`, `(prive)/bestelling`, `(kaal)/betalen` | `(prive)/account` |
-| Onderdelen | `components/product`, `categorie`, `zoeken`, `shop` | `components/mand`, `cart`, `afrekenen`, `betalen` | `components/account` |
-| Rekenregels | `lib/view/koop.ts`, `filter.ts`, `zoek.ts`, `zoekbron.ts`, `config/extras.ts`, `config/hotspots` | `lib/view/afrekenen.ts`, `munt.ts`, `bewijs.ts`, `toegevoegd.ts`, `lib/cart.ts`, `lib/cart-store.ts` | geen |
-| Voorbeelden | `/ontwikkel/product`, `/ontwikkel/categorie` | `/ontwikkel/winkelmand`, `/ontwikkel/afrekenen` | `/ontwikkel/account` |
-| E2e | `product`, `categorie`, `zoeken` | `winkelmand`, `betalen` | `account` |
+Nooit wijzigen: `docs/contracts` (dat is de afspraak met de plugin).
 
-### Alleen wijzigen als je het meldt
+## Gift vouchers en nalevering
 
-Deze bestanden gebruikt iedereen. Heb je er iets in nodig, zet het in je rapport; kan het echt niet wachten, houd het dan bij één regel en meld het.
-
-- `layout.tsx` en `not-found.tsx` van de drie zones, `src/components/layout`, `src/app/globals.css`, `next.config.ts`, `robots.ts`, `sitemap.ts`
-- `src/lib/view/types.ts`, `src/lib/view/links.ts`, `menu.ts`, `producten.ts`, `home.ts`, `beelden.ts`, `voorbeelden.ts`
-- `src/lib/catalog`, `src/lib/money.ts`, `src/lib/seo`, `src/content`, `src/config` (behalve `extras.ts`), `src/lib/phone.ts`
-- `src/components/ui`, `src/components/blokken`, `src/components/paginas`, `Icons.tsx`, `Heading.tsx`, `JsonLd.tsx`, `Tracking.tsx`, `lib/meten.ts`, `meta-client.ts`, `ga-client.ts`
-- `src/lib/server`, `src/app/api`, `wordpress-plugin`, `tests/e2e/basis.spec.ts`, `zones.spec.ts` en `seo.spec.ts`
-
-Nooit: `docs/contracts` (dat is de afspraak met de plugin).
-
-## Oude bestanden: vervangen en daarna weggooien
-
-Controleer vóór het weggooien met `grep` dat niemand het bestand nog gebruikt.
-
-**A**
-
-- `src/components/shop/`: alles behalve `HotspotExplainer.tsx` (blijft, `/ontwikkel/product` gebruikt hem al) en `Breadcrumb.tsx` (ook van C, zie onder). Dus `BoughtTogether`, `CategoryGrid`, `CategoryView`, `ColorLinks`, `FamilyCard`, `Gallery`, `HelpBox`, `Price`, `ProductPurchase`, `SizeGuide`, `Slider`, `sections`. Let op: `components/ui/Slider.tsx` is de nieuwe en blijft.
-- `src/components/StoreReviews.tsx` en `src/components/SelectField.tsx`. `src/components/Support.tsx` blijft (`components/product/onder.tsx` gebruikt de foto); alleen `SPEECH_BUBBLE` vervalt.
-- `src/config/guides.ts`, `src/lib/catalog/card.ts`, en in `src/lib/catalog/index.ts` de oude functies `familyViews`, `familyView`, `productPage` en `allProductSlugs`.
-- In `src/config/extras.ts` de velden `preorder`, `Preorder` en `EXPECTED`. De oude productpagina toont er een balk "Al 78% van de voorraad gereserveerd" mee; die mag niet mee naar de nieuwe.
-- In `src/config/doorverwijzingen.ts`: `AAN` op `true` zodra de productpagina `?kleur=` leest (`variantUitAdres`). Zie ook bekende punten, 5.
-
-**B**
-
-- `src/components/PaymentScreen.tsx`, `src/components/cart/CheckoutForm.tsx`, `src/components/cart/CartLines.tsx`, `src/lib/deadline.ts`.
-- `SITE.paymentWindowHours` en `whatsappProofUrl` in `src/config/site.ts` (`/ontwikkel/afrekenen` gebruikt de laatste nog).
-- `getOrderSummary` in `src/lib/server/order-view.ts` valt onder de server: meld dat hij weg kan.
-- `tests/e2e/zones.spec.ts`, "ook niet via het afrekenen": vult nu het oude formulier in. Pas de velden aan op het nieuwe en laat de controle staan.
-
-**C**
-
-- `src/components/account/AccountShell.tsx`, `src/components/account/AccountForms.tsx`, `src/app/(prive)/account/actions.ts`.
-- `/account/registreren` en `/account/wachtwoord`: inloggen gaat met een code, dus deze adressen vervallen. `tests/e2e/zones.spec.ts` klikt op "Maak er een aan" om te zien dat het binnen de zone snel blijft: kies daar een andere link.
-
-**Van meer dan één agent.** Wie als laatste klaar is gooit het weg; anders doet de Overseer het bij het samenvoegen.
-
-| Bestand | Nog gebruikt door |
-|---|---|
-| `components/Field.tsx` | `SizeGuide` (A), `CheckoutForm` (B), `AccountForms` (C), `PhoneField` |
-| `components/PhoneField.tsx` | `CheckoutForm` (B), `AccountForms` (C). `DIAL_CODES` en `fullPhone` blijven nodig in `ui/TelefoonVeld` en `afrekenen/Afrekenen` |
-| `components/shop/Breadcrumb.tsx` | productpagina en `CategoryView` (A), `AccountShell` (C). Nieuw: `ui/Kruimelregel` |
-| `globals.css`: `shell`, `--container-shell`, `--color-warn`, oude curves | alle oude schermen |
+- **Gift vouchers** heeft geen categoriepagina. Menu, footer, homepage en zoeken gaan direct naar `/product/gift-vouchers`, het kruimelpad is Home en dan het product. `/gift-vouchers` verwijst door.
+- **Nalevering** (in WooCommerce `onbackorder`, nu drie kussens) is te bestellen maar nog niet op voorraad. De voorraadregel zegt op kaart, productpagina en in de winkelmand "Nog niet op voorraad", en afrekenen toont de pre-order uit het ontwerp. Het ontwerp noemt ook een verwachte week. De winkel geeft die niet, dus die staat er nergens.
 
 ## Bekende punten
 
-1. **De bouw stopt als de winkel niet antwoordt.** `getShopRates`, `getReviews` en `getStock` (`src/lib/server/modules.ts`) gooien een fout binnen `"use cache"`. Buiten de demo breekt Next dan de hele `next build` af op `/afrekenen`, ook al vangt de functie de fout daarna op. Gebruik ze in ronde 3 niet op een vooraf gebouwde pagina tot dit in de server is opgelost.
-2. **Koers en bezorgkosten staan nog vast** op 39 SRD en $10. De functies in `money.ts` en `content` nemen een koers aan; aansluiten kan na punt 1.
-3. **Kiezen vóór de pagina wakker is.** Kiest iemand een maat in een gewoon keuzeveld (`<select>`) voordat React draait, dan staat de keuze in beeld maar weet de pagina het niet. Het gaat om `KeuzeVeld` in `components/ui/Velden.tsx`, op een trage telefoon. Voor A op de productpagina: lees bij het starten de stand van het veld terug.
-4. **Twee keer dezelfde regel.** `puntenInzet` en `puntenKorting` (`lib/view/afrekenen.ts`) rekenen met vaste getallen; `maxPoints` en `pointsDiscountCents` (`lib/checkout-schema.ts`) met wat de winkel zegt. De tweede zijn leidend, B haalt de eerste weg. Zo ook `MAX_BEWIJS` en `BEWIJS_SOORTEN` naast `PROOF_MAX_BYTES` en `PROOF_ACCEPT`. Voor A: `KoopProduct` (`components/product/Koopdeel.tsx`) moet uit `WinkelProduct` komen; zet dat omzetten op één plek en gebruik `naarMandregel` en `staffel` uit de catalogus in plaats van `mandregel` en `besparing` uit `lib/view/koop.ts`.
-5. **Doorverwijzingen naar een soort.** Vier oude categorieën gaan naar `/hoeslakens/jersey`, `percale`, `satijn` en `waterdicht`. Die pagina's staan niet in de sitemap. Blijven ze niet bestaan, laat ze dan naar `/hoeslakens` gaan.
-6. **Aanbevelingen in de winkelmand.** `LazyCart` kan `aanraders` en `ingelogd` aan, maar de layout weet niet wat er in de mand ligt. `aanbevelingen()` rekent op de server: maak er een route voor, zoals `(winkel)/zoeken/bron/route.ts`, en laat `MandVenster` hem ophalen bij het openen. Dan hoeft de layout niet te veranderen. Voor B.
-7. **Na het bestellen laadt de pagina helemaal opnieuw.** `trackOrderSubmitted` gaat vlak daarvoor weg. Is het script van de Pixel dan nog niet geladen, dan gaat die melding verloren. Voor B.
-8. **Aanmelden verklapt of een mailadres bestaat** in het oude `account/actions.ts`. De nieuwe route doet dat niet. Voor C.
-9. **`/privacybeleid` bestaat nog niet.** De link in de voorwaarden staat daarom uit (`src/content/voorwaarden.ts`).
-10. **Zonder JavaScript** is een 404 pagina leeg; het antwoord is wel 404. Dat doet Next zelf bij `notFound()`.
+1. **Nalevering na uitverkocht.** De voorraad van nu kent alleen "er is" en "er is niet". Wordt een uitverkocht product leverbaar op nalevering, dan staat er "Op voorraad" tot de pagina opnieuw is gebouwd (hooguit een uur).
+2. **Uitverkocht na het laden.** Zegt de winkel dat een product net op is, dan maakt de knop plaats voor het seintje en schuift wat eronder staat op.
+3. **`getReviews()`** leest recensies uit SleepStore Core, maar geen scherm gebruikt hem.
+4. **Oude adressen zonder besluit** geven een 404: zie onderaan `src/config/doorverwijzingen.ts`.
+5. **Zonder JavaScript** is een 404 pagina leeg; het antwoord is wel 404. Dat doet Next zelf bij `notFound()`.
 
 ## Voor je stopt
 
 ```bash
 npm run lint && npx next typegen && npm run typecheck && npm test
-IMAGES_UNOPTIMIZED=1 npm run build && npm run test:e2e   # start zelf de gebouwde site op poort 3210
-npm run test:meten                                       # alleen na een wijziging aan zones of meten; bouw daarna opnieuw
+IMAGES_UNOPTIMIZED=1 npm run build && npm run test:e2e   # start zelf de gebouwde site op poort 3210, of op E2E_PORT
+npm run test:meten                                       # na een wijziging aan zones, meten of koers; bouw daarna opnieuw
+npm run test:bouw                                        # bouw zonder winkel; bouw daarna opnieuw
 ```

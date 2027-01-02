@@ -7,9 +7,8 @@ Drie regels:
 
 - Functies uit `src/lib/server` alleen in server componenten en server actions. Types en hulpjes uit `src/lib/payment.ts`, `src/lib/checkout-schema.ts` en `src/lib/cart.ts` mogen ook in de browser.
 - Elke route antwoordt bij een fout met `{ ok: false, code, message }`. `message` mag zo op het scherm. Kies gedrag op `code`, nooit op de tekst.
-- Aanroepen vanaf de eigen site. Andere herkomst krijgt `403 origin`, te vaak `429 rate_limited`. Zet bij elke POST met `fetch` de kop `x-sleepstore: 1` erbij en laat `mode` weg:
-  op een iPhone van voor iOS 16.4 is dat het enige houvast op een pagina met `Referrer-Policy: no-referrer`. Een gewoon formulier werkt daar pas als `/bestelling` en `/betalen`
-  net als `/account` `strict-origin` gebruiken (`next.config.ts`).
+- Aanroepen vanaf de eigen site. Andere herkomst krijgt `403 origin`, te vaak `429 rate_limited`. Gebruik bij elke POST `postJson()` uit `src/lib/verzoek.ts`: die zet de kop `x-sleepstore: 1` erbij.
+  `/account`, `/bestelling` en `/betalen` hebben `Referrer-Policy: strict-origin`: alleen het domein gaat mee, nooit een pad of sleutel, en een gewoon formulier stuurt zijn herkomst mee.
 
 ## Betaalscherm: `/bestelling/[id]`
 
@@ -108,8 +107,8 @@ Goed: `{ ok: true, mode, order, redirect }`. Ga naar `redirect`, ook in de demo.
 | `code` | Status | Wat het scherm doet |
 |---|---|---|
 | `validation` | 400, 403 | Velden uit `fields` markeren |
-| `price_changed` | 409 | `newTotalCents` tonen, klant bevestigt zelf opnieuw |
-| `points_changed` | 409 | Keuze op `usePoints` zetten (0: weghalen), `newTotalCents` tonen, klant bevestigt zelf opnieuw |
+| `price_changed` | 409 | `newTotalCents` tonen en `prices` (prijs per stuk van nu, per regel) in de mand zetten. Klant bevestigt zelf opnieuw |
+| `points_changed` | 409 | Keuze op `usePoints` zetten (0: weghalen), `newTotalCents` en `prices` als hierboven, klant bevestigt zelf opnieuw |
 | `out_of_stock` | 409 | `fields.lines` is de regel (`productId:variationId`) |
 | `already_placed` | 409 | Link naar `redirect`. Wil de klant nog iets, dan een nieuw `checkoutId` |
 | `rate_limited` | 429 | `message` tonen. 15 verzoeken per 10 minuten per adres; per uur 5 nieuwe bestellingen per mailadres of nummer en 15 per adres. Zelfde `checkoutId` telt één keer |
@@ -135,10 +134,9 @@ Uit `src/lib/server/account.ts`:
 |---|---|
 | `getMe()` | `Me` of `null` (niet ingelogd) |
 | `getOrders()`, `getOrder(id)` | Bestellingen met `hasInvoice`, `orderKey`, `shippingTotal`, `discount`, `amounts` (`null`: niets omrekenen) en `restore`; details ook met `pointsUsed`, `proofs`, `lines` met product id |
-| `sourceLabel(order)` | "In de winkel" of "Online" |
 | `payHref(order)` | Adres voor "Nu betalen", of `null`. Gewone `<a>`, geen `<Link>` |
 | `payPageHref(order)` | Het betaalscherm zelf, ook voor een vervallen bestelling met `restore.can`. `null` zonder ordersleutel |
-| `getMyPoints()` | `PointsOverview` of `null` (niet ingelogd of sparen uit) |
+| `getMyPoints()` | `PointsOverview` of `null` (niet ingelogd of sparen uit). Staat het saldo onder nul, dan is `total` 0 en zegt `deficit` hoeveel |
 | `redeemMyPoints(key)` | Winkelcode van 5 dollar. `key`: een uuid per druk, hergebruiken bij opnieuw proberen. Gooit `CoreError` |
 | `updateMe(change)` | Nieuwe `Me`. Ook `waMarketing` en `mailMarketing`. Gooit `CoreError` |
 
@@ -163,7 +161,3 @@ Uit `src/lib/server/account.ts`:
 
 - `npm run test:bouw` bouwt buiten de demo zonder winkel, en laat zien dat de pagina's werken en dat bestellen dicht is.
 - Een functie met `"use cache"` die de winkel leest vangt zijn fout met `nietBewaren()` (`src/lib/server/bewaren.ts`): tijdens de bouw kort `null`, op de draaiende site een fout zodat de vorige goede waarde blijft staan.
-
-## Vervallen
-
-Blijven alleen tot de nieuwe schermen er zijn, daarna weggooien: `getOrderSummary`, `SITE.paymentWindowHours`, `whatsappProofUrl` en `src/lib/deadline.ts`.
