@@ -3,14 +3,15 @@
 // eigenaar aangeleverd. De regel bij de titel (cijfer, ster, aantal) is van de site zelf; de lijst met recensies
 // komt van Trustindex.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { SCORE } from "@/lib/view/recensies";
 import { ChevronIcon, StarIcon } from "./Icons";
 
 const loaderSrc = (widgetId: string) => `https://cdn.trustindex.io/loader.js?${widgetId}`;
 const LIST_WIDGET = "2c4098165e4f3503a5062077912";
 /** Tweede widget van de eigenaar (19 november 2026), voor onder "Je bestelling" op de afrekenpagina. */
 const CHECKOUT_WIDGET = "fbfafd68656e201ca126cd5406f";
-// Door de eigenaar opgegeven op 17 november 2026 en hier vast ingesteld: werkt zichzelf niet bij.
-const RATING = { score: "5.0", count: 18 };
+// Het cijfer staat op een plek: lib/view/recensies.ts.
+const RATING = { score: SCORE.cijfer, count: SCORE.aantal };
 /** Aantal tevreden klanten, opgegeven door de eigenaar (27 november 2026; eerder 2.600+ en 5.800+). Werkt zichzelf niet bij. */
 export const CUSTOMERS = "10.000+";
 
@@ -41,7 +42,7 @@ function showReviews(slot: HTMLElement | null, onError: () => void) {
 }
 
 /**
- * Compacte regel "5.0 ★ 18 recensies"; een tik opent de recensies in een schermpje eronder. `up`: het schermpje klapt
+ * Compacte regel "4.9/5 ★ 19 recensies"; een tik opent de recensies in een schermpje eronder. `up`: het schermpje klapt
  * naar boven uit (onderaan de hero op een telefoon, waar eronder de knop en de rest van de pagina staan).
  */
 export function StoreReviews({ className = "", up = false, customers = false }: { className?: string; up?: boolean; /** "en 10.000+ tevreden klanten!" erachter, zoals op de productpagina's. */ customers?: boolean }) {
@@ -96,7 +97,7 @@ export function StoreReviews({ className = "", up = false, customers = false }: 
       {/* De tikzone is hoger dan de regel (44 px) zonder de titel eronder te verschuiven. */}
       <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)} className="relative flex h-7 items-center gap-1 whitespace-nowrap leading-none tabular-nums after:absolute after:-inset-x-2 after:-inset-y-2">
         <span className="sr-only">
-          Beoordeling {RATING.score.replace(".", ",")} van de 5 op basis van {RATING.count} recensies. Recensies bekijken.
+          Beoordeling {RATING.score.replace("/5", "").replace(".", ",")} van de 5 op basis van {RATING.count} recensies. Recensies bekijken.
         </span>
         <span aria-hidden="true" className="font-bold">{RATING.score}</span>
         <StarIcon className="h-4 w-4 fill-[#f5b301] text-[#f5b301]" />

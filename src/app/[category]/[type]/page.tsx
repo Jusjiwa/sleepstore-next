@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { CATEGORIES, getCategory } from "@/config/structure";
 import { CategoryView } from "@/components/shop/CategoryView";
 
+/** Een onbekend adres wacht op de hele pagina, zodat het meteen een echte 404 is en niet eerst een 200. */
+export const ensureStatic = "navigation";
+
 export function generateStaticParams() {
   return CATEGORIES.flatMap((c) => (c.types ?? []).map((t) => ({ category: c.slug, type: t.slug })));
 }

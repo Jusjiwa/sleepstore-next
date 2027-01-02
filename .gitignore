@@ -63,3 +63,7 @@ wordpress-plugin/*.zip
 /.claude/settings.local.json
 /.taste-skill/
 skills-lock.json
+
+# playwright
+/test-results
+/playwright-report

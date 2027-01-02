@@ -1133,24 +1133,35 @@ dialog.popup[open]::backdrop {
   outline-offset: -2px;
   border-radius: 0.75rem;
 }
-/* Voor het script er is staat de begintoestand al goed: eerste kaart(en) vol, de rest buiten de inhoud. Een lichte
-   kaart krijgt wit achter zich, anders schijnt het gekleurde vlak door de foto heen. */
-.rij:not([data-klaar]) > li:nth-child(n + 2),
-.rij > li[data-buiten="true"] {
+/* De kaart die nog niet aan de beurt is, is licht: 60%, zoals getekend. De foto doet dat met doorzichtigheid; vlakken
+   krijgen dezelfde kleur als 60% op wit. Tekst op 60% is niet leesbaar genoeg (4,46 waar 4,5 nodig is, grijze tekst nog
+   minder) en krijgt daarom een eigen grijs: nog steeds lichter dan de rest, maar 5,3 op wit.
+   Voor het script er is staat de begintoestand al goed: eerste kaart(en) vol, de rest licht. */
+@utility kaart-licht {
   background: var(--color-paper);
-}
-.rij:not([data-klaar]) > li:nth-child(n + 2) > *,
-.rij > li[data-buiten="true"] > * {
-  opacity: 0.6;
-}
-@media (min-width: 48rem) {
-  .rij:not([data-klaar]) > li:nth-child(-n + 3) > * {
-    opacity: 1;
+  color: #6f6a62;
+  --color-ink: #6f6a62;
+  --color-muted: #6f6a62;
+  --color-sand: #f6f5f2;
+  --color-action: #ffe466;
+  & img {
+    opacity: 0.6;
   }
 }
-@media (min-width: 87.5rem) {
-  [data-vorm="tegels"] > .rij:not([data-klaar]) > li:nth-child(4) > * {
-    opacity: 1;
+.rij img {
+  transition: opacity var(--duration-menu) ease;
+}
+.rij > li[data-buiten="true"]:not(:focus-within) {
+  @apply kaart-licht;
+}
+@media (max-width: 47.9375rem) {
+  .rij:not([data-klaar]) > li:nth-child(n + 2) {
+    @apply kaart-licht;
+  }
+}
+@media (min-width: 48rem) {
+  .rij:not([data-klaar]) > li:nth-child(n + 4) {
+    @apply kaart-licht;
   }
 }
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {

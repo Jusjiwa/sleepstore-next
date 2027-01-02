@@ -83,7 +83,7 @@ export default async function Ontwikkel() {
       </Deel>
 
       <Deel titel="Letters">
-        <ul className="grid gap-4">
+        <ul className="grid grid-cols-1 gap-4">
           {LETTERS.map((l) => (
             <li key={l}>
               <span className="letter-klein text-muted">{l}</span>
@@ -194,7 +194,7 @@ export default async function Ontwikkel() {
             <Kleurbolletjes kleuren={BOLLETJES.slice(0, 3)} />
           </Toestand>
           <Toestand naam="Kleurbolletjes, past niet">
-            <Kleurbolletjes kleuren={BOLLETJES} max={5} />
+            <Kleurbolletjes kleuren={BOLLETJES} />
           </Toestand>
           <Toestand naam="Iets ontbreekt">
             <NogNodig>Foto nog nodig</NogNodig>
@@ -207,7 +207,7 @@ export default async function Ontwikkel() {
           <Toestand naam="Score onder een titel">
             <RecensieScore />
           </Toestand>
-          <Toestand naam="Score in een regel, met link">
+          <Toestand naam="Score in een regel, met link (alleen desktop)" className="max-md:hidden">
             <RecensieScore plek="regel" />
           </Toestand>
           <Toestand naam="Score zonder klanten">
