@@ -77,4 +77,4 @@ export const doorverwijzingen = (aan: boolean = AAN): Doorverwijzing[] => (aan ?
  * Oude adressen waarvoor nog een besluit nodig is. Ze geven op de nieuwe site een 404 tot er een pagina of doorverwijzing is.
  * De blogberichten en categorieën zijn voorbeeldinhoud van het WordPress thema en mogen verdwijnen.
  */
-export const ZONDER_BESTEMMING = ["/privacybeleid", "/over-ons", "/blog", "/survey", "/prijsaanpassing", "/vacature-social-media-creator", "/allround-winkelmedewerker"];
+export const ZONDER_BESTEMMING = ["/over-ons", "/blog", "/survey", "/prijsaanpassing", "/vacature-social-media-creator", "/allround-winkelmedewerker"];

@@ -26,6 +26,7 @@ export const PAGINAS = {
   vragen: { titel: "Veelgestelde vragen | SleepStore", omschrijving: "Antwoord op vragen over bestellen, betalen, ophalen, bezorgen, ruilen en maten bij SleepStore in Paramaribo.", pad: "/veelgestelde-vragen" },
   contact: { titel: "Contact en openingstijden | SleepStore", omschrijving: "Bel 468 000, stuur een WhatsApp bericht of kom langs in Hermitage Mall, Unit 54, Paramaribo. Open van maandag t/m zaterdag, 09:00 tot 21:00.", pad: "/contact" },
   voorwaarden: { titel: "Algemene voorwaarden | SleepStore", omschrijving: "De voorwaarden van SleepStore N.V. over bestellen, betalen, ophalen, bezorgen en terugbrengen binnen 3 dagen.", pad: "/algemene-voorwaarden" },
+  privacy: { titel: "Privacybeleid | SleepStore", omschrijving: "Welke gegevens SleepStore verzamelt, waarvoor we ze gebruiken, met wie we ze delen en welke rechten je hebt.", pad: "/privacybeleid" },
   recensies: { titel: "Recensies van klanten | SleepStore", omschrijving: "Lees wat klanten zeggen over SleepStore, onze winkel voor beddengoed in Hermitage Mall, Paramaribo.", pad: "/recensies" },
 } satisfies Record<string, PaginaSeo>;
 

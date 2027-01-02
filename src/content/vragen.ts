@@ -1,5 +1,7 @@
 // Veelgestelde vragen. Teksten letterlijk uit het SEO document en Paper (pagina 7). Het bedrag voor bezorgen komt uit de
-// winkel: geef het mee als je het weet, anders staat er het bedrag uit Paper ($10).
+// winkel: geef `await bezorgen()` uit lib/server/winkelbedragen.ts mee. Zonder bedrag staat er in de demo en op een preview het
+// bedrag uit Paper ($10), en in de echte winkel een zin zonder bedrag.
+import { vasteBedragen } from "@/config/omgeving";
 import type { CategorieSlug } from "@/config/structure";
 import { bedragMand, type Rates } from "@/lib/money";
 import { CATEGORIETEKSTEN } from "./categorieen";
@@ -19,16 +21,22 @@ export interface Bezorgen {
 /** "SRD 390 ($10)" */
 export const bezorgbedrag = ({ kostenUsdCents = BEZORGKOSTEN_USD_CENTS, koers }: Bezorgen = {}) => bedragMand(kostenUsdCents, koers);
 
+/** Zoals bezorgbedrag, maar null als het bedrag niet vaststaat. Gebruik deze in teksten. */
+export const bekendBezorgbedrag = (b: Bezorgen = {}): string | null => (b.kostenUsdCents !== undefined || vasteBedragen() ? bezorgbedrag(b) : null);
+
 /** Staan bij elke categorie en elk product onder de eigen vragen, behalve bij de gift voucher. */
-export const vasteVragen = (b?: Bezorgen): Vraag[] => [
-  { vraag: "Hoe bestel en betaal ik?", antwoord: "Je bestelt online en betaalt daarna zelf via een bankoverschrijving. Je bestelling is definitief zodra je betaling binnen is. Je kunt ook gewoon langskomen in de winkel." },
-  { vraag: "Bezorgen jullie ook?", antwoord: `Ja, op zaterdag in Paramaribo. Dat kost ${bezorgbedrag(b)}. Ophalen in Hermitage Mall is gratis.` },
-  {
-    vraag: "Kan ik ruilen of terugbrengen?",
-    antwoord:
-      "Dat kan binnen 3 dagen na ontvangst, als het product ongeopend en ongebruikt is en in de originele verpakking zit. Je krijgt je geld terug via een overboeking. Ruilen kan alleen voor precies hetzelfde product. Producten uit een aanbieding kun je niet terugbrengen.",
-  },
-];
+export function vasteVragen(b?: Bezorgen): Vraag[] {
+  const bedrag = bekendBezorgbedrag(b);
+  return [
+    { vraag: "Hoe bestel en betaal ik?", antwoord: "Je bestelt online en betaalt daarna zelf via een bankoverschrijving. Je bestelling is definitief zodra je betaling binnen is. Je kunt ook gewoon langskomen in de winkel." },
+    { vraag: "Bezorgen jullie ook?", antwoord: `Ja, op zaterdag in Paramaribo. ${bedrag ? `Dat kost ${bedrag}.` : "Je ziet de bezorgkosten bij het afrekenen."} Ophalen in Hermitage Mall is gratis.` },
+    {
+      vraag: "Kan ik ruilen of terugbrengen?",
+      antwoord:
+        "Dat kan binnen 3 dagen na ontvangst, als het product ongeopend en ongebruikt is en in de originele verpakking zit. Je krijgt je geld terug via een overboeking. Ruilen kan alleen voor precies hetzelfde product. Producten uit een aanbieding kun je niet terugbrengen.",
+    },
+  ];
+}
 
 /** Alle vragen op een productpagina. `product` is WinkelProduct.sleutel. Zonder eigen set alleen de vaste vragen. */
 export function vragenBijProduct(product: string, b?: Bezorgen): Vraag[] {
@@ -75,6 +83,11 @@ export interface Vragengroep {
   vragen: Vraag[];
 }
 
+const kosten = (b?: Bezorgen) => {
+  const bedrag = bekendBezorgbedrag(b);
+  return bedrag ? `Bezorgen op zaterdag in Paramaribo kost ${bedrag}. Je ziet de bezorgkosten ook bij het afrekenen, voordat je bestelt.` : "Je ziet de bezorgkosten bij het afrekenen, voordat je bestelt.";
+};
+
 export const VRAGENPAGINA_KOP = { titel: "Veelgestelde vragen", tekst: "Heb je een vraag? We helpen je graag verder." };
 
 /** De pagina /veelgestelde-vragen. */
@@ -97,7 +110,7 @@ export const vragenpagina = (b?: Bezorgen): Vragengroep[] => [
     vragen: [
       { vraag: "Waar kan ik mijn bestelling ophalen?", antwoord: "In onze winkel: Hermitage Mall, Unit 54, boven de DA, in Paramaribo. Ophalen is gratis en kan van maandag tot en met zaterdag, van 09:00 tot 21:00." },
       { vraag: "Bezorgen jullie ook?", antwoord: "Ja, op zaterdag en alleen binnen Paramaribo. Kies bij het afrekenen voor bezorging en vul je adres in. Woon je buiten Paramaribo, dan kun je je bestelling ophalen in de winkel." },
-      { vraag: "Wat kost bezorgen?", antwoord: `Bezorgen op zaterdag in Paramaribo kost ${bezorgbedrag(b)}. Je ziet de bezorgkosten ook bij het afrekenen, voordat je bestelt. Ophalen is altijd gratis.` },
+      { vraag: "Wat kost bezorgen?", antwoord: `${kosten(b)} Ophalen is altijd gratis.` },
     ],
   },
   {

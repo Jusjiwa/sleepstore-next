@@ -32,9 +32,27 @@ export function opWinkeladres(src: string, winkel: string): string {
   return pad && /^https:\/\/[^/\s]+/.test(winkel) ? `${winkel.replace(/\/+$/, "")}${UPLOADS}${pad}` : src;
 }
 
-/** Alle foto's in de volgorde van de winkel, zonder leveranciersmerk en zonder dubbele, op het ingestelde adres. */
-export function metWinkelfotos(producten: Product[], winkel: string): Product[] {
-  const mag = (src: string) => !OVERSLAAN.has(bestandsnaam(src));
+/** Map en naam, zonder WordPress maat en extensie: een andere maat van dezelfde foto is geen nieuwe foto. */
+const fotosleutel = (pad: string) => `${pad.split("/").slice(0, -1).join("/")}/${bestandsnaam(pad)}`;
+/** Maakt van de gemeten foto's (src/data/foto-maten.json) de lijst met foto's die iemand heeft bekeken. */
+export const gezieneFotos = (paden: string[]): ReadonlySet<string> => new Set(paden.map(fotosleutel));
+
+/** Foto's uit de mediabibliotheek die niemand heeft bekeken: er kan het merk van de leverancier op staan. */
+export function nieuweFotos(producten: Product[], gezien: ReadonlySet<string>): string[] {
+  const alle = producten.flatMap((p) => [...p.images.map((i) => i.src), ...p.variations.map((v) => v.image), ...p.content.story.map((b) => b.image)]);
+  const paden = alle.flatMap((src) => (src && !OVERSLAAN.has(bestandsnaam(src)) ? (uploadPad(src) ?? []) : []));
+  return [...new Set(paden)].filter((pad) => !gezien.has(fotosleutel(pad)));
+}
+
+/**
+ * Alle foto's in de volgorde van de winkel, zonder leveranciersmerk en zonder dubbele, op het ingestelde adres. Met alleenGezien
+ * vallen foto's weg die nog niemand bekeek.
+ */
+export function metWinkelfotos(producten: Product[], winkel: string, alleenGezien?: ReadonlySet<string>): Product[] {
+  const mag = (src: string) => {
+    const pad = uploadPad(src);
+    return !OVERSLAAN.has(bestandsnaam(src)) && (!alleenGezien || !pad || alleenGezien.has(fotosleutel(pad)));
+  };
   const los = (src: string | null) => (src && mag(src) ? opWinkeladres(src, winkel) : null);
   return producten.map((p) => {
     const gezien = new Set<string>();

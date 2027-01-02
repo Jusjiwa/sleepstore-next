@@ -5,8 +5,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ALL_PRODUCT_IDS } from "@/config/structure";
 import snapshot from "@/data/catalog-snapshot.json";
+import fotoMaten from "@/data/foto-maten.json";
 import { getEnv, wooConfigured } from "../server/env";
-import { metWinkelfotos } from "./fotos";
+import { gezieneFotos, metWinkelfotos, nieuweFotos } from "./fotos";
 import type { Product } from "./types";
 import { mapProduct, type WooProductRaw, type WooVariationRaw } from "./woo-map";
 
@@ -40,6 +41,19 @@ export async function loadLive(): Promise<Product[]> {
   return raw.map((p) => mapProduct(p, variations.filter((v) => v.parent_id === p.id))).filter((p): p is Product => p !== null);
 }
 
+/**
+ * Wat een medewerker in WooCommerce verandert en wij niet vanzelf goed tonen. Een foto die nog niemand bekeek komt niet op de echte
+ * site (er kan het merk van de leverancier op staan), wel op een preview. Toelaten: npm run snapshot, node scripts/foto-maten.mts, kijken.
+ */
+function controleer(live: Product[], winkel: string): Product[] {
+  const gezien = gezieneFotos(Object.keys(fotoMaten));
+  const nieuw = nieuweFotos(live, gezien);
+  if (nieuw.length) console.warn(`[catalogus] ${nieuw.length} nieuwe foto's nog niet bekeken`, nieuw.slice(0, 20));
+  const centen = live.filter((p) => [p.priceCents, ...p.variations.map((v) => v.priceCents)].some((c) => c % 100)).map((p) => p.id);
+  if (centen.length) console.warn("[catalogus] prijs met centen: de site toont hele dollars", centen);
+  return metWinkelfotos(live, winkel, process.env.VERCEL_ENV === "production" ? gezien : undefined);
+}
+
 /** Alle producten van de winkelstructuur. Valt live ophalen uit, dan de momentopname (de site blijft werken). */
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
@@ -51,7 +65,7 @@ export async function getCatalog(): Promise<Product[]> {
     try {
       const live = await loadLive();
       cacheLife("hours");
-      return metWinkelfotos(live, winkel);
+      return controleer(live, winkel);
     } catch (e) {
       console.error("catalog_live_failed", e instanceof Error ? e.message : "unknown");
       cacheLife("minutes"); // straks opnieuw proberen, niet pas over een uur

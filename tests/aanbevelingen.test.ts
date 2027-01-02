@@ -32,6 +32,18 @@ describe("aanbevelingen in de winkelmand", () => {
     expect(maat(1)).toBe(4);
   });
 
+  it("raadt geen overtrek aan bij een dekbed dat er geen nodig heeft", () => {
+    const echt = bouwWinkel(MOMENTOPNAME);
+    for (const sleutel of ["cryotex-cooling-dekbed", "deluxe-percale-dekbedset"]) {
+      const p = echt.find((x) => x.sleutel === sleutel)!;
+      for (const v of p.varianten) {
+        const naar = aanbevelingen(echt, [mand(v.productId ?? 0, v.variationId ?? 0)]).map((a) => echt.find((x) => x.varianten.some((y) => y.productId === a.to))!.categorie);
+        expect(naar.length, sleutel).toBeGreaterThan(0);
+        expect(naar, sleutel).not.toContain("dekbedovertrekken");
+      }
+    }
+  });
+
   it("laat de klant kiezen als de maat niet zeker is", () => {
     const a = aanbevelingen(winkel, [mand(20584, 4)]).find((x) => x.to === 20559)!;
     expect(a.varianten.map((v) => v.variationId)).toEqual([1]);

@@ -4,6 +4,7 @@
 // Nooit aggregateRating of review: de winkel heeft geen eigen, controleerbare productrecensies.
 import { categorie } from "@/config/categorieen";
 import { SITE } from "@/config/site";
+import { vasteBedragen } from "@/config/omgeving";
 import { BEZORGKOSTEN_USD_CENTS } from "@/content/vragen";
 import { bestandsnaam } from "@/lib/catalog/fotos";
 import { keuzeTekst, naamMetKleur, variantHref, type Foto, type Productpagina, type Voorraad, type WinkelProduct, type WinkelVariant } from "@/lib/catalog/winkel";
@@ -40,8 +41,11 @@ export const organisatie = (basis: string = SITE.url): JsonLd => ({
 /**
  * De winkel in Hermitage Mall, voor de homepage en de contactpagina. Ruilen en bezorgen staan hier één keer voor alle
  * producten, zo raadt Google het aan. Coördinaten en prijsklasse ontbreken: die zijn niet aangeleverd.
+ * Ruilen is alleen een link naar de voorwaarden. Met het aantal dagen erbij toont Google "3 dagen retour" zonder erbij te zeggen dat
+ * het ongeopend moet zijn en niet uit een aanbieding; zo is het nooit stelliger dan de voorwaarden zelf.
+ * bezorgkostenUsdCents: (await bezorgen()).kostenUsdCents. Zonder bedrag staat bezorgen er in de echte winkel niet in.
  */
-export const winkelgegevens = (basis: string = SITE.url, bezorgkostenUsdCents: number = BEZORGKOSTEN_USD_CENTS): JsonLd => ({
+export const winkelgegevens = (basis: string = SITE.url, bezorgkostenUsdCents: number | undefined = vasteBedragen() ? BEZORGKOSTEN_USD_CENTS : undefined): JsonLd => ({
   "@type": "HomeGoodsStore",
   "@id": volledig("/#winkel", basis),
   name: SITE.name,
@@ -58,26 +62,23 @@ export const winkelgegevens = (basis: string = SITE.url, bezorgkostenUsdCents: n
   parentOrganization: { "@id": volledig("/#organisatie", basis) },
   hasMerchantReturnPolicy: {
     "@type": "MerchantReturnPolicy",
-    applicableCountry: "SR",
-    returnPolicyCountry: "SR",
-    returnPolicyCategory: schema("MerchantReturnFiniteReturnWindow"),
-    merchantReturnDays: 3,
-    returnMethod: schema("ReturnInStore"),
-    refundType: schema("FullRefund"),
-    itemCondition: schema("NewCondition"),
     merchantReturnLink: volledig("/algemene-voorwaarden", basis),
   },
-  hasShippingService: {
-    "@type": "ShippingService",
-    name: "Bezorgen op zaterdag",
-    description: "Bezorgen kan op zaterdag en alleen binnen Paramaribo.",
-    fulfillmentType: schema("FulfillmentTypeDelivery"),
-    shippingConditions: {
-      "@type": "ShippingConditions",
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: "SR", addressRegion: "PM" },
-      shippingRate: { "@type": "MonetaryAmount", value: centsToDecimalString(bezorgkostenUsdCents), currency: "USD" },
-    },
-  },
+  ...(bezorgkostenUsdCents === undefined
+    ? {}
+    : {
+        hasShippingService: {
+          "@type": "ShippingService",
+          name: "Bezorgen op zaterdag",
+          description: "Bezorgen kan op zaterdag en alleen binnen Paramaribo.",
+          fulfillmentType: schema("FulfillmentTypeDelivery"),
+          shippingConditions: {
+            "@type": "ShippingConditions",
+            shippingDestination: { "@type": "DefinedRegion", addressCountry: "SR", addressRegion: "PM" },
+            shippingRate: { "@type": "MonetaryAmount", value: centsToDecimalString(bezorgkostenUsdCents), currency: "USD" },
+          },
+        },
+      }),
 });
 
 /** De naam van de site in Google. Alleen op de homepage. */

@@ -46,7 +46,10 @@ export interface WooVariationRaw {
 
 const stock = (s: string): StockStatus => (s === "instock" || s === "onbackorder" ? s : "outofstock");
 
-/** Grens van WooCommerce zelf als er bij het product geen eigen grens staat (instelling "Drempel lage voorraad"). */
+/**
+ * Grens als er bij het product geen eigen grens staat. 2 is de standaard van WooCommerce; heeft de winkel een andere "Drempel lage
+ * voorraad", pas hem dan hier aan. Het label van dit moment komt van Core zelf, via /api/voorraad.
+ */
 const LAAG = 2;
 /** Zelfde regel als het openbare veld low_stock_remaining: alleen een aantal als het er weinig zijn. */
 const left = (x: Pick<WooVariationRaw, "stock_status" | "manage_stock" | "stock_quantity" | "low_stock_amount">): { stockLeft?: number } => {
@@ -90,7 +93,7 @@ export function mapProduct(p: WooProductRaw, variations: WooVariationRaw[]): Pro
     regularPriceCents: isVariable ? null : regular,
     stockStatus: isVariable ? (anyStock("instock") ? "instock" : anyStock("onbackorder") ? "onbackorder" : "outofstock") : stock(p.stock_status),
     ...(isVariable ? {} : left(p)),
-    images: p.images.map((i) => ({ src: safeUrl(i.src), alt: i.alt ?? "" })),
+    images: p.images.map((i) => ({ src: safeUrl(i.src), alt: plain(i.alt ?? "") })),
     shortDescription: plainText(p.short_description),
     totalSales: Number(p.total_sales) || 0,
     variations: vs,

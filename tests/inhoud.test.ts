@@ -1,12 +1,13 @@
 // Teksten: volledig, zonder verboden woorden, en elk icoon en beeld bestaat.
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORIETEKSTEN } from "@/content/categorieen";
 import * as contact from "@/content/contact";
 import { blokfoto, KUSSENKAARTEN, LAKENSET_KEUZEHULP, PRODUCTTEKSTEN, type Blokbeeld } from "@/content/producten";
 import { PRODUCTVRAGEN } from "@/content/productvragen";
 import * as uitverkocht from "@/content/uitverkocht";
 import { homepageVragen, vasteVragen, vragenBijCategorie, vragenBijProduct, vragenpagina } from "@/content/vragen";
+import { PRIVACYBELEID } from "@/content/privacybeleid";
 import { voorwaarden } from "@/content/voorwaarden";
 import { SIERKUSSENS, WINKEL_FAMILIES } from "@/config/structure";
 import { bouwWinkel, kaartVanSlug } from "@/lib/catalog/winkel";
@@ -110,5 +111,41 @@ describe("vragen", () => {
 
   it("meldt precies twee vragen zonder antwoord op de homepage", () => {
     expect(homepageVragen().filter((v) => v.antwoord === null)).toHaveLength(2);
+  });
+});
+
+describe("bezorgkosten in de teksten", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const tekst = (b?: Parameters<typeof voorwaarden>[0]) => teksten([vasteVragen(b), vragenpagina(b), voorwaarden(b), homepageVragen(b)]).join(" ");
+  it("demo en preview: het bedrag uit Paper", () => {
+    expect(tekst()).toContain("Dat kost SRD 390 ($10).");
+    vi.stubEnv("DEMO_MODE", "false");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(tekst()).toContain("Bezorgen kost SRD 390 ($10).");
+  });
+  it("echte winkel: het bedrag van de winkel, of geen bedrag", () => {
+    vi.stubEnv("DEMO_MODE", "false");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(tekst()).not.toMatch(/SRD 390|\$10\b|null|undefined/);
+    expect(tekst()).toContain("Je ziet de bezorgkosten bij het afrekenen");
+    expect(tekst({ kostenUsdCents: 1200, koers: { srdPerUsd: 40, eurPerUsd: 0.9 } })).toContain("Bezorgen kost SRD 480 ($12).");
+  });
+});
+
+describe("maten in de antwoorden", () => {
+  it.each(["bamboe-touch-dekbed", "hoteldekbed-percale"])("%s noemt precies de breedtes uit de winkel", (sleutel) => {
+    const breedtes = new Set(demo.find((p) => p.sleutel === sleutel)!.varianten.map((v) => /^\d+/.exec(v.keuzes.Maat ?? "")![0]));
+    const antwoord = PRODUCTVRAGEN[sleutel]!.find((v) => v.vraag === "Welke maten zijn er?")!.antwoord;
+    expect(new Set(antwoord.split(" cm breed")[0].match(/\d+/g))).toEqual(breedtes);
+  });
+});
+
+describe("links in juridische teksten", () => {
+  it("staan echt in de tekst, en de pagina bestaat", () => {
+    for (const a of [...voorwaarden(), ...PRIVACYBELEID]) {
+      if (!a.link) continue;
+      expect(a.alineas.some((t) => t.includes(a.link!.woord)), a.kop).toBe(true);
+      if (a.link.href.startsWith("/")) expect(existsSync(`src/app/(winkel)${a.link.href}/page.tsx`), a.link.href).toBe(true);
+    }
   });
 });

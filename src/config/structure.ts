@@ -512,7 +512,7 @@ export const FAMILIES: Family[] = [
     title: "Badjas Soft Terry",
     category: "bad-en-beauty",
     tagline: "Zachte badstof badjas voor na het douchen.",
-    highlights: ["Zachte badstof", "Droogt snel", "Voor dames en heren"],
+    highlights: ["Zachte badstof", "Neemt goed vocht op", "Voor dames en heren"],
     members: [m(7542, "", "", "badjas-soft-terry-wit")],
   },
   {

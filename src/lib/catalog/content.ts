@@ -44,7 +44,7 @@ export function plain(html: string): string {
       .replace(/<[^>]+>/g, " "),
   )
     .replace(/\s+[–—-]\s+/g, ", ")
-    .replace(/\b(Dreamhouse|PrimaVera)\s*/gi, "")
+    .replace(/\b(Dream[\s-]?house|Prima[\s-]?vera)\b\s*/gi, "")
     .replace(/\bO EKO/g, "OEKO")
     // De eigenaar voert CryoTex met © (23 december 2026), niet met ™.
     .replace(/CryoTex\s?[™®]/g, "CryoTex©")

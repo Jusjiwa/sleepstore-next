@@ -62,7 +62,7 @@ const SETS = {
     { vraag: "Is dit dekbed warm?", antwoord: "Het heeft warmteklasse 2 en een volle vulling. Het past daardoor het best in een slaapkamer met airco." },
     { vraag: "Waar is het dekbed van gemaakt?", antwoord: "De buitenkant is van 100% percale katoen. De vulling is van holle vezels." },
     { vraag: "Heb ik een dekbedovertrek nodig?", antwoord: "Ja, bij voorkeur van katoen, want dat laat lucht door." },
-    { vraag: "Welke maten zijn er?", antwoord: "140, 200 en 240 cm breed, allemaal 200 cm lang." },
+    { vraag: "Welke maten zijn er?", antwoord: "200 en 240 cm breed, allebei 200 cm lang." },
     { vraag: "Hoe was ik het dekbed?", antwoord: "Kijk op het waslabel. Hang het dekbed ook af en toe buiten om te luchten." },
   ],
   "jersey-hoeslaken": [

@@ -7,6 +7,7 @@ describe("productteksten uit WooCommerce", () => {
   it("maakt platte tekst en haalt leveranciersnamen en opmaak weg", () => {
     expect(plain("<p>Zacht &amp; <strong>ademend</strong> – ideaal</p>")).toBe("Zacht & ademend, ideaal");
     expect(plain("Dreamhouse dekbed")).toBe("dekbed");
+    expect(["Dream House dekbed", "Prima Vera dekbed", "prima-vera dekbed"].map(plain)).toEqual(["dekbed", "dekbed", "dekbed"]);
     expect(plain("<style>.a{color:red}</style>Tekst")).toBe("Tekst");
     expect(plain("a { b }")).toBe("");
     expect(plain("CryoTex™ kussen")).toBe("CryoTex© kussen");

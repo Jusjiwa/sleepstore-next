@@ -1,5 +1,5 @@
 // Algemene voorwaarden, letterlijk uit Paper (pagina 8, NU GELDIG).
-import { bezorgbedrag, type Bezorgen } from "./vragen";
+import { bekendBezorgbedrag, type Bezorgen } from "./vragen";
 
 export interface Artikel {
   kop: string;
@@ -16,6 +16,9 @@ export const VOORWAARDEN_KOP = "Algemene voorwaarden";
  */
 export const VOORWAARDEN_BIJGEWERKT: string | null = null;
 
+const kosten = (bedrag: string | null) => (bedrag ? `Bezorgen kost ${bedrag}. Je ziet de bezorgkosten ook bij het afrekenen, voordat je bestelt.` : "Je ziet de bezorgkosten bij het afrekenen, voordat je bestelt.");
+
+/** Geef `await bezorgen()` mee voor het bedrag uit de winkel. Zonder bedrag verwijst artikel 5 naar het afrekenen. */
 export const voorwaarden = (b?: Bezorgen): Artikel[] => [
   { kop: "Voor wie gelden deze voorwaarden?", alineas: ["Deze voorwaarden gelden voor alle aankopen bij SleepStore N.V., online en in de winkel. Onze winkel is in Hermitage Mall, Unit 54, boven de DA, in Paramaribo, Suriname."] },
   { kop: "Bestellen", alineas: ["Je bestelt via onze website of je koopt direct in de winkel. Na een online bestelling krijg je de betaalgegevens. Controleer of je product, maat, aantal en contactgegevens kloppen, en laat het ons snel weten als er iets niet goed is."] },
@@ -29,7 +32,7 @@ export const voorwaarden = (b?: Bezorgen): Artikel[] => [
   { kop: "Ophalen", alineas: ["Ophalen is gratis en kan in onze winkel in Hermitage Mall, van maandag tot en met zaterdag, van 09:00 tot 21:00. Neem je bestelnummer mee."] },
   {
     kop: "Bezorgen",
-    alineas: [`We bezorgen op zaterdag en alleen binnen Paramaribo. Bezorgen kost ${bezorgbedrag(b)}. Je ziet de bezorgkosten ook bij het afrekenen, voordat je bestelt. Valt je adres buiten ons bezorggebied, dan nemen we contact met je op.`],
+    alineas: [`We bezorgen op zaterdag en alleen binnen Paramaribo. ${kosten(bekendBezorgbedrag(b))} Valt je adres buiten ons bezorggebied, dan nemen we contact met je op.`],
   },
   {
     kop: "Ruilen en terugbrengen",
@@ -43,8 +46,8 @@ export const voorwaarden = (b?: Bezorgen): Artikel[] => [
   },
   { kop: "Beschadigd of verkeerd product", alineas: ["Controleer je bestelling het liefst meteen bij het ophalen of bezorgen. Is een product beschadigd of klopt er iets niet, laat het ons dan direct weten en stuur een foto via WhatsApp. Dan zoeken we samen een oplossing."] },
   {
-    // Paper tekent "privacybeleid" als link, maar die pagina bestaat nog niet. Zet er dan bij: link: { woord: "privacybeleid", href: "/privacybeleid" }
     kop: "Je gegevens",
+    link: { woord: "privacybeleid", href: "/privacybeleid" },
     alineas: ["We gebruiken je gegevens om je bestelling te verwerken en onze dienstverlening te verbeteren. We gaan er vertrouwelijk mee om. In ons privacybeleid lees je hier meer over."],
   },
   { kop: "Vragen of klachten", alineas: ["Bel 468 000, stuur ons een bericht via WhatsApp of mail naar klantenservice@sleepstore.sr. We zijn bereikbaar van maandag tot en met zaterdag, van 09:00 tot 21:00."] },

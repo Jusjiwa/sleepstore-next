@@ -59,8 +59,8 @@ type Plek = string[] | typeof KLEUR;
 /** Per product de kaartjes in volgorde. Uit elke plek komt er hooguit één: de eerste die past en op voorraad is. */
 const COMBINATIES: Record<string, Plek[]> = {
   "bamboekatoen-lakenset": [COOLING, KUSSEN, KLEUR, WATERDICHT],
-  "cryotex-cooling-dekbed": [KUSSEN, LAKENSET, OVERTREK, WATERDICHT],
-  // De dekbedset gebruik je zonder overtrek, dus die raden we er niet bij aan.
+  // Onder het Cooling Dekbed slaap je direct, en de dekbedset heeft ook geen overtrek nodig: daar raden we er dus geen bij aan.
+  "cryotex-cooling-dekbed": [KUSSEN, LAKENSET, WATERDICHT],
   "deluxe-percale-dekbedset": [KUSSEN, HOESLAKEN, WATERDICHT],
   "bamboe-touch-dekbed": [OVERTREK, KUSSEN, HOESLAKEN],
   "hoteldekbed-percale": [OVERTREK, KUSSEN, HOESLAKEN],

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CATEGORIEEN } from "@/config/categorieen";
 import { bouwWinkel, paginaSlugs, productpagina, type WinkelProduct } from "@/lib/catalog/winkel";
 import { categorieSeo, contactBlokken, homepageBlokken, jsonLdTekst, kruimelpad, kruimelsVoorPagina, metadataVan, PAGINAS, productBlokken, productgegevens, productSeo, sitemapPaden, SLUGS_MET_EIGEN_TITEL, winkelgegevens } from "@/lib/seo";
@@ -74,9 +74,17 @@ describe("gestructureerde data", () => {
     expect(w.openingHoursSpecification[0]).toMatchObject({ opens: "09:00:00", closes: "21:00:00" });
     expect(w.openingHoursSpecification[0].dayOfWeek).toHaveLength(6);
     expect(w.openingHoursSpecification[0].dayOfWeek).not.toContain("https://schema.org/Sunday");
-    expect(w.hasMerchantReturnPolicy).toMatchObject({ applicableCountry: "SR", merchantReturnDays: 3, returnMethod: "https://schema.org/ReturnInStore" });
+    expect(w.hasMerchantReturnPolicy).toEqual({ "@type": "MerchantReturnPolicy", merchantReturnLink: `${BASIS}/algemene-voorwaarden` });
     expect(w.hasShippingService.shippingConditions.shippingRate).toMatchObject({ value: "12.00", currency: "USD" });
     expect(JSON.stringify(homepageBlokken(BASIS))).not.toContain("https://sleepstore.sr/#");
+  });
+
+  it("noemt in de echte winkel geen bezorgbedrag dat niet uit de winkel komt", () => {
+    expect(winkelgegevens()).toHaveProperty("hasShippingService");
+    vi.stubEnv("DEMO_MODE", "false");
+    expect(winkelgegevens()).not.toHaveProperty("hasShippingService");
+    expect(winkelgegevens(BASIS, 1200)).toHaveProperty("hasShippingService");
+    vi.unstubAllEnvs();
   });
 
   it("geeft elke variant een eigen nummer, prijs in dollars, voorraad en adres", () => {

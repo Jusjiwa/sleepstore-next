@@ -1,11 +1,14 @@
 // De eigen catalogus: namen, bundeling, prijzen, voorraad en adressen.
 import { describe, expect, it } from "vitest";
+import snapshot from "@/data/catalog-snapshot.json";
+import fotoMaten from "@/data/foto-maten.json";
+import type { Product } from "@/lib/catalog/types";
 import { existsSync } from "node:fs";
 import { CATEGORIEEN, MENUGROEPEN } from "@/config/categorieen";
 import { DOORVERWIJZINGEN } from "@/config/doorverwijzingen";
 import { EIGEN_BEELDEN, FOTOS_PER_KLEUR } from "@/config/beelden";
 import { SIERKUSSENS, WINKEL_FAMILIES } from "@/config/structure";
-import { bestandsnaam, metWinkelfotos, OVERSLAAN, opWinkeladres } from "@/lib/catalog/fotos";
+import { bestandsnaam, gezieneFotos, metWinkelfotos, nieuweFotos, OVERSLAAN, opWinkeladres } from "@/lib/catalog/fotos";
 import {
   bouwWinkel,
   kaart,
@@ -232,6 +235,19 @@ describe("foto's", () => {
   it("slaat leveranciersmerk en dubbele over en houdt de volgorde van de winkel", () => {
     const [p] = metWinkelfotos([product(1, 10, { images: ["b.jpg", "taupe-washed4-2048x2048.webp", "a.jpg", "b.jpg"].map((n) => ({ src: src(n), alt: "" })) })], "");
     expect(p.images.map((i) => bestandsnaam(i.src))).toEqual(["b", "a"]);
+  });
+
+  it("houdt een foto tegen die nog niemand bekeek, ook onder een bekende naam in een andere map", () => {
+    const gezien = gezieneFotos(["2026/09/a-scaled.jpg"]);
+    const foto = (pad: string) => ({ src: `https://sleepstore.sr/wp-content/uploads/${pad}`, alt: "" });
+    const producten = [product(1, 10, { images: [foto("2026/09/a.jpg"), foto("2026/09/a-2048x1638.webp"), foto("2026/09/a-1.jpg"), foto("2027/02/a.jpg"), foto("2027/02/taupe-washed4.webp"), { src: "/products/x.webp", alt: "" }] })];
+    expect(nieuweFotos(producten, gezien)).toEqual(["2026/09/a-1.jpg", "2027/02/a.jpg"]);
+    expect(metWinkelfotos(producten, "", gezien)[0].images.map((i) => i.src.split("/uploads/").pop())).toEqual(["2026/09/a.jpg", "2026/09/a-2048x1638.webp", "/products/x.webp"]);
+    expect(metWinkelfotos(producten, "")[0].images).toHaveLength(5);
+  });
+
+  it("kent elke foto uit de momentopname", () => {
+    expect(nieuweFotos(snapshot.products as unknown as Product[], gezieneFotos(Object.keys(fotoMaten)))).toEqual([]);
   });
 
   it("vindt elke overgeslagen foto niet meer terug in de winkel", () => {

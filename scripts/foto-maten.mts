@@ -47,4 +47,7 @@ await Promise.all(
 writeFileSync(OUT, `{\n${Object.keys(maten).sort().map((k) => ` ${JSON.stringify(k)}: ${JSON.stringify(maten[k])}`).join(",\n")}\n}\n`);
 console.log(`${Object.keys(maten).length} foto's gemeten, ${fout.length} mislukt`);
 for (const f of fout) console.log(`  ${f}`);
+// Staat een foto in dit bestand, dan mag hij op de echte site (src/lib/catalog/source.ts). Bekijk ze dus voor je dit commit.
+const nieuw = Object.keys(maten).filter((pad) => !vorige[pad]);
+if (nieuw.length) console.log(`\nKIJK NAAR DEZE ${nieuw.length} NIEUWE FOTO'S. Staat het merk van de leverancier erop, zet de naam dan in OVERSLAAN (src/lib/catalog/fotos.ts):\n${adressen.filter((a) => nieuw.includes(uploadPad(a)!)).join("\n")}`);
 if (fout.length) process.exitCode = 1;

@@ -59,7 +59,7 @@ const w = await winkel(); // in de demo ook ontwerpgegevens, in productie nooit
 | `bespaarTekst(cents, procent)` | Aantalvakje | `Bespaar SRD 468 (10%)` |
 | `totaal(regels, bezorgkosten)` | Totaal | eerst dollars optellen, dan één keer omrekenen |
 
-De koers staat op één plek: `RATES` in `money.ts` (39 SRD), en `setRates()` zet de koers van de winkel. EUR gebruikt de site alleen als terugval in de demo.
+De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). De browser heeft een eigen kopie en moet `setRates()` zelf krijgen.
 
 ### Teksten
 
@@ -69,8 +69,9 @@ De koers staat op één plek: `RATES` in `money.ts` (39 SRD), en `setRates()` ze
 | `blokfoto(blok.beeld, p, kleur)` | De foto bij een verhaalblok. `null`: toon het blok zonder foto |
 | `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP` | De vergelijking op Hoofdkussens en de keuzehulp op Lakensets |
 | `CATEGORIETEKSTEN[slug]` | Kop, regel, vragen en tekstblok. `null` bij categorieën buiten het ontwerp |
-| `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina` | Vragen. Geef `{ kostenUsdCents, koers }` mee als je het bezorgbedrag uit de winkel weet |
-| `voorwaarden()`, `contact.ts`, `uitverkocht.ts` | Voorwaarden, contactgegevens en de teksten rond voorraad |
+| `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina` | Vragen. Geef `await bezorgen()` mee. Zonder bedrag noemt de echte winkel er geen |
+| `voorwaarden()`, `contact.ts`, `uitverkocht.ts` | Voorwaarden (ook met `await bezorgen()`), contactgegevens en de teksten rond voorraad |
+| `PRIVACYBELEID` | Letterlijk van de huidige sleepstore.sr, versie 26 juli 2024. Noemt nog niet: inloggen met een code via WhatsApp, betaalbewijs uploaden, spaarpunten, Meta Pixel en Conversions API, Google Analytics, Hotjar |
 
 Het blok met punten op de foto staat in `src/config/extras.ts` en `src/config/hotspots/`.
 
@@ -84,7 +85,7 @@ return metadataVan(productSeo(pagina), pagina.kleur?.beeld);
 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdTekst(...productBlokken(pagina)) }} />
 ```
 
-`homepageBlokken()` op de homepage, `contactBlokken()` op de contactpagina, `kruimelpad(kruimelsVoorPagina(naam, pad))` op de rest. Gebruik voor het zichtbare kruimelpad dezelfde `kruimelsVoor…` lijst. Nooit sterren of vragen in de gestructureerde data. Ruilen en bezorgen staan één keer bij de winkel, zoals Google het aanraadt.
+`homepageBlokken()` op de homepage, `contactBlokken()` op de contactpagina, `kruimelpad(kruimelsVoorPagina(naam, pad))` op de rest. Gebruik voor het zichtbare kruimelpad dezelfde `kruimelsVoor…` lijst. Nooit sterren of vragen in de gestructureerde data. Ruilen en bezorgen staan één keer bij de winkel, zoals Google het aanraadt. Ruilen is alleen een link naar de voorwaarden. Geef het bezorgbedrag mee: `homepageBlokken(undefined, (await bezorgen()).kostenUsdCents)`; zonder bedrag laat de echte winkel bezorgen weg.
 
 Gecontroleerd op 2 januari 2027: [varianten](https://developers.google.com/search/docs/appearance/structured-data/product-variants), [product](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing), [winkel](https://developers.google.com/search/docs/appearance/structured-data/local-business), [ruilen](https://developers.google.com/search/docs/appearance/structured-data/return-policy), [bezorgen](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), [organisatie](https://developers.google.com/search/docs/appearance/structured-data/organization), [kruimelpad](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb), [naam van de site](https://developers.google.com/search/docs/appearance/site-names).
 
@@ -97,15 +98,16 @@ De schermen lezen de catalogus nu zelf; de voorlopige kopieën in `src/lib/view`
 Nog te doen:
 
 - `AAN` in `src/config/doorverwijzingen.ts` op `true`, samen met de nieuwe productpagina: de oude leest `?kleur=` niet.
-- Core geeft met `GET /stock` elke minuut `inStock` en `low` zonder aantal. Leg dat in de browser over de voorraad heen: `inStock: false` is `uitverkocht`, `low: true` is `bijna-uitverkocht`.
+- De voorraad van dit moment over de pagina leggen: `GET /api/voorraad` en `voorraadNu()`, zie server-api.md.
 - Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voor het meten.
-- De koers en de bezorgkosten van de winkel doorgeven (`koers`, `{ kostenUsdCents, koers }`). Tot dan gelden 39 SRD en $10. Zie structuur.md, bekende punten.
+- De koers in de browser zetten (`setRates`) en `await bezorgen()` doorgeven aan de teksten. Op de server klopt de koers al.
 
 ## Iets toevoegen
 
 - **Product:** zet het ID en de slug uit WooCommerce bij de juiste familie in `structure.ts`, draai `npm run snapshot` en daarna `node scripts/foto-maten.mts`. De tests vertellen wat er nog mist.
 - **Sierkussens:** maak ze eerst aan in WooCommerce met de keuze Vulling (Holle vezel, Donszacht). Vul daarna per kleur het ID en de slug in bij `SIERKUSSENS`. Prijs en voorraad komen dan uit de winkel.
 - **Korting per aantal bij kussens:** zet de prijs van de bundel in WooCommerce. De site rekent alleen uit hoeveel het scheelt.
+- **Nieuwe foto in WooCommerce:** de echte site toont hem pas als hij in `src/data/foto-maten.json` staat, want er kan het merk van de leverancier op staan. Een preview toont hem wel, en het logboek meldt hem. Draai `npm run snapshot` en `node scripts/foto-maten.mts`, bekijk de foto's die het noemt en commit.
 - **Foto niet tonen:** zet de bestandsnaam in `OVERSLAAN` in `fotos.ts`.
 
 ## Nog niet ingesteld
