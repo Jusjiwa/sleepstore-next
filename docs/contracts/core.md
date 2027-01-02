@@ -36,6 +36,16 @@ Altijd `{ "code": "ssc_…", "message": "…", "data": { "status": 409, … } }`
 | `ssc_throttle`, `ssc_limit`, `ssc_resend` | 429 | Te veel. Bij `ssc_resend` staat in `data.retryAfter` hoeveel seconden wachten |
 | `rest_no_route` | 404 | De module staat uit: laat het onderdeel weg op het scherm, geen foutmelding |
 
+## Echte winkel of testkopie (**nieuw**)
+
+Core stuurt pas iets naar klanten of naar Meta als een beheerder op de tab Instellingen klikte op "Dit is de echte winkel". Core onthoudt dan het adres,
+de database en de map. Op een kloon klopt dat niet, ook als alles is meegekomen. Na een verhuizing of een ander adres moet de klik dus opnieuw; tot dan
+staat er een melding op het overzicht. `GET /health` geeft `live: true` of `false`.
+
+- Op een kopie gaat mail van Core alleen naar `SLEEPSTORE_TEST_MAIL` en WhatsApp alleen naar `SLEEPSTORE_WA_ONLY`. Een inlogcode naar een ander adres
+  geeft `ssc_send` 503. Een aankoop gaat alleen naar Test Events bij Meta, en alleen met een testcode.
+- Mails van WooCommerce zelf lopen niet via Core. Die houdt de plugin `sleepstore-testkopie` tegen, dus die blijft nodig op de kopie.
+
 Tijden zijn Unix seconden, tenzij er ISO bij staat. Bedragen zonder munt zijn dollars.
 
 # Site
@@ -44,7 +54,7 @@ Tijden zijn Unix seconden, tenzij er ISO bij staat. Bedragen zonder munt zijn do
 
 | Route | Vraag | Antwoord | Bewaren op de site |
 |---|---|---|---|
-| `GET /health` | | `{ version }` | nee |
+| `GET /health` | | `{ version, live }` | nee |
 | `GET /rates` | | `{ srd, eur, updatedAt }`. Koers van één dollar. Geen betrouwbare koers: fout, toon dan geen omgerekend bedrag | 5 minuten |
 | `GET /reviews` | | `{ score, count, reviews: [{ id, name, text, photo, source, month, featured, products, categories }] }` | 1 uur |
 | `GET /stock` | | `{ products: [{ id, inStock, low, variations? }], at }`. Zonder aantallen | 60 seconden |
@@ -70,21 +80,28 @@ Uitkomst: `{ status: "session", customerId, sessionVersion }`, `{ status: "name"
 Fouten: `ssc_code` 401, `ssc_expired` 401 of 409, `ssc_phone` 400, `ssc_country` 400, `ssc_email` 400, `ssc_fields` 400, `ssc_staff` 403,
 `ssc_order` 401, `ssc_use_mail` 409, `ssc_send` 503, `ssc_full` 503.
 
+**Te vaak een foute code.** Na 5 foute pogingen is de code op, ook voor de goede cijfers. Het antwoord blijft `ssc_code` 401 met de tekst "Deze code klopt
+niet of is verlopen. Vraag een nieuwe code aan." Er is bewust geen aparte foutcode: dat helpt alleen wie raadt. Laat daarom bij `ssc_code` altijd de knop
+voor een nieuwe code zien.
+
 ## Mijn account (klantsessie)
 
 | Route | Antwoord |
 |---|---|
 | `GET /me`, `POST /me` | `{ id, firstName, lastName, email, phone, verifiedPhone, emailVerified, waMarketing, mailMarketing, address: { street, district } }` |
 | `POST /me/phone/start`, `/me/phone/confirm`, `/me/email/start`, `/me/email/confirm` | Nummer of mailadres wijzigen met een code, zie `login.ts` |
-| `GET /me/orders` | `[{ id, number, status, date, total, currency, paid, source, items, hasInvoice }]` |
-| `GET /me/orders/:id` | Het bovenstaande plus `orderKey, shippingTotal, discount, pointsUsed, fulfilment, lines: [{ name, qty, total, productId, variationId }]` |
+| `GET /me/orders` | `[{ id, number, status, date, total, currency, paid, source, items, hasInvoice, orderKey, shippingTotal, discount, amounts, restore }]` |
+| `GET /me/orders/:id` | Het bovenstaande plus `pointsUsed, fulfilment, lines: [{ name, qty, total, productId, variationId }]` |
 | `GET /me/orders/:id/invoice` | `{ filename, pdf }`, pdf als base64. Nog geen factuur: `404 ssc_no_pdf` |
 | `GET /me/points` | Zie Spaarpunten |
 | `POST /me/points/redeem` | Code voor in de winkel, zie Spaarpunten |
 
 - `source` is `"kassa"` voor een aankoop in de winkel; elke andere waarde is online gekocht. Zo staan winkelaankopen gewoon tussen de andere.
   Voor Core 0.10.0 stond daar door een fout nooit `"kassa"`.
-- **Nieuw**: `hasInvoice` ook in de lijst, `discount` en `pointsUsed` in de details.
+- **Nieuw**: `hasInvoice`, `orderKey`, `shippingTotal`, `discount`, `amounts` en `restore` in de lijst en in de details; `pointsUsed` in de details.
+- `amounts`: `{ srd, eur }` op de koers van de bestelling, of `null` als die niet is vastgelegd (winkel en oude site). Reken dan niets om.
+- Betaalscherm: `/bestelling/{id}?key={orderKey}`. Alleen tonen bij `source: "sleepstore_next"` met status `pending` of `on-hold`.
+- `restore`: `{ can, until }` als de bestelling is vervallen en terug te halen is, anders `null`. Terughalen zelf gaat met `POST /payment/restore`.
 - Winkelaankopen komen vanzelf bij het account als het nummer door de klant is bevestigd en de achternaam klopt (**nieuw**). De site hoeft niets te doen.
   Ze geven standaard geen punten; dat is één vinkje op de tab Spaarpunten.
 - Opnieuw bestellen: gebruik `productId` en `variationId` uit `lines`, en haal prijs en voorraad vers op.
@@ -104,9 +121,12 @@ Fouten: `ssc_code` 401, `ssc_expired` 401 of 409, `ssc_phone` 400, `ssc_country`
 | `_ssh_consent` | `granted`, `denied` of `unset`. Zonder `granted` gaat er nooit iets naar Meta |
 | `_ssh_fbp`, `_ssh_fbc`, `_ssh_client_ip`, `_ssh_user_agent` | Alleen bij `granted` |
 | `_wc_order_attribution_session_entry` | Adres waar de klant binnenkwam |
+| `_ssc_offers` **nieuw** | `yes` als de klant "Stuur mij aanbiedingen per e-mail" aanvinkte. Anders weglaten. Nooit vooraf aangevinkt. Is de klant ingelogd en is het hetzelfde mailadres, dan zet Core `mailMarketing` aan. Bij een gast blijft het alleen op de bestelling staan |
+| `_ssh_currency` **nieuw** | `SRD`, `USD` of `EUR`: de munt die de klant koos. Komt terug als `currency` in `/payment/view`. Alleen voor het scherm, de bestelling blijft in dollars |
 | `_ssc_points_use` **nieuw** | Zie hieronder. Alleen als de klant punten gebruikt |
 
-Status `on-hold`, `payment_method: "bacs"`, `set_paid: false`. Nooit `coupon_lines` meesturen.
+Maak hem aan met status `pending`, `payment_method: "bacs"`, `set_paid: false`. Nooit `coupon_lines` meesturen. Controleer `total` en zet hem daarna op
+`on-hold`. Pas dan stuurt WooCommerce de mails, één keer. Bij geen van beide gaat er voorraad af; dat gebeurt pas na betaling (getest).
 
 ### Punten gebruiken (**nieuw**)
 
@@ -154,7 +174,8 @@ Wordt hij weer actief, dan gaan ze er weer af. Bij een deel terug blijven ze geb
 - `status` van een code (**nieuw**): `open`, `used` (doorstrepen) of `expired`. Codes die zijn teruggezet naar punten staan er niet meer bij.
 - `type` in `history`: `earned` verdiend, `correction` aangepast na annuleren of terugbetalen, `redeemed` winkelcode gemaakt, `spent` gebruikt bij een
   bestelling (**nieuw**, met bestelnummer), `returned` teruggekregen, `expired` vervallen, `manual` door de winkel aangepast.
-- `total` kan onder nul staan: een bestelling is geannuleerd nadat de punten waren uitgegeven. Toon dan 0.
+- `total` kan onder nul staan: een bestelling is geannuleerd nadat de punten waren uitgegeven. Toon dan 0. `available`, `pending` en `usable` zijn nooit
+  onder nul, en `expiresAt` is dan 0. Nieuwe punten vullen eerst het tekort aan.
 
 `POST /me/points/redeem` met `{ customer, v, key }`, `key` is 16 tot 64 tekens (een uuid). Maakt een code van 5 dollar voor **in de winkel**, 12 maanden geldig,
 één keer. Dezelfde `key` geeft dezelfde code terug. Antwoord: de code zoals in `coupons`, plus het saldo. Fouten: `ssc_key` 400, `ssc_points` 409.
@@ -182,7 +203,7 @@ Voorraad gaat er bij een bestelling van de nieuwe site pas af als een medewerker
 
 ## Meta Purchase (**nieuw**)
 
-Core stuurt `Purchase` zodra een medewerker de bestelling op betaald zet, één keer per bestelling, `event_id` is `purchase-{order id}`, waarde in dollars.
+Core stuurt `Purchase` zodra een medewerker de bestelling op betaald zet, ook als de klant hem aan de kassa betaalt. Eén keer per bestelling, `event_id` is `purchase-{order id}`, waarde in dollars.
 De site stuurt zelf **nooit** `Purchase`, ook niet op de bedankpagina. `content_ids` is het variatie id, of het product id zonder variatie: gebruik bij
 `ViewContent` en `AddToCart` hetzelfde.
 
@@ -193,21 +214,50 @@ De site stuurt zelf **nooit** `Purchase`, ook niet op de bedankpagina. `content_
 | `GET /rates` | | `{ srd, eur, updatedAt }` |
 | `GET /customer?phone=` | Nummer in elke schrijfwijze | `{ found: false }` of `{ found: true, id, firstName, lastName, phone, points }`. `ssc_phone` 400 |
 | `GET /customers/:id/points` | | `{ total, available, pending, nextAt, expiresAt, cost, value }`. `ssc_not_found` 404 |
-| `POST /customers/:id/points/redeem` | `{ key }` | Code van 5 dollar plus saldo, zie Spaarpunten. `ssc_points` 409 |
+| `POST /customers/:id/points/redeem` | `{ key, employee? }` | Code van 5 dollar plus saldo, zie Spaarpunten. `ssc_points` 409 |
 | `POST /stock-alert` | `{ productId, variationId?, phone, consent: true }` | `{ ok: true }` |
 | `GET` en `POST /orders/:id/messages` | | Zie `kassa-berichten.md` |
+| `POST /orders/:id/hold` | `{ employee, reopen? }` | Bestelling van de site aan de kassa, zie `kassa-bestellingen.md`. Ook het veld `sleepstore` bij `GET /wc/v3/orders/:id` |
 
 Wat de kassa moet aanpassen:
 
 1. **Klant zoeken op nummer** via `GET /customer`, niet via `wc/v3/customers?search`: die vindt een nummer alleen bij precies dezelfde schrijfwijze.
    Alleen nummers die de klant zelf bevestigde worden gevonden.
-2. **Puntencodes uit de lijst met kortingen.** Codes van klanten beginnen met `ss-`. Laat ze weg uit elke zoeklijst; alleen de volledig ingetypte of
-   gescande code mag iets vinden, met `wc/v3/coupons?code=`. Nu kan een medewerker codes van andere klanten zien.
-3. **Code gebruiken** zoals elke coupon: in `coupon_lines` van de bestelling. WooCommerce laat hem één keer toe. Verliest een bon de strijd om
-   dezelfde code, dan blijft hij staan bij "nakijken", zoals nu.
-   Dat kan ook als de klant zijn punten net online gebruikte: dan is de code teruggezet en verlopen.
+2. **Puntencodes uit de lijst met kortingen.** Codes van klanten beginnen met `ss-`. Core geeft ze niet meer terug in `wc/v3/coupons`, ook niet met
+   `search`. Alleen `wc/v3/coupons?code=` met de hele code vindt er een. De kassa hoeft hier niets voor te doen.
+3. **Code gebruiken** zoals elke coupon: in `coupon_lines`, bij het maken van het concept. Zie "Dezelfde code op twee bonnen" hieronder.
 4. **Klant aan de bon** met `customer_id`. Punten komen daarna vanzelf, ook bij terugbetalen. De kassa rekent nooit zelf punten uit.
    Zonder klant aan de bon koppelt Core hem als naam en bevestigd nummer kloppen.
 5. Core herkent een kassabestelling aan `created_via: "sleepstore-pos"` of de meta `_sspos_transaction_id`. Die twee niet wijzigen.
 
-Punten die een klant online gebruikt, lopen niet via de kassa. Een onbetaalde sitebestelling haalt geen voorraad van de kassa weg; de kassa zelf boekt af zoals nu.
+Een onbetaalde sitebestelling haalt geen voorraad van de kassa weg; de kassa zelf boekt af zoals nu.
+
+## Dezelfde code op twee bonnen (**nieuw**)
+
+De code is van de eerste bon waarvan het concept in WooCommerce staat. WooCommerce telt hem dan meteen als gebruikt.
+
+- Komt de tweede kassa later, dan staat `usage_count` al op 1 en weigert de kassa de code bij Afrekenen, vóór het betalen.
+- Komen ze echt tegelijk, dan krijgt precies één concept de code. Het andere verzoek geeft 400 `woocommerce_rest_invalid_coupon`, en er ontstaat geen
+  concept. Core regelt dat met een slot, ook bij de companion. Zonder dat slot kwamen in de proef 5 tot 8 van de 8 verzoeken door.
+- **Te bouwen in de kassa:** krijgt het concept die 400 en heeft de bon een code, laat dat dan meteen zien en neem nog geen geld aan: "Deze code is net
+  gebruikt. Haal hem van de bon." Nu gaat de verkoop zonder concept door. De klant betaalt dan te weinig en de bon komt pas daarna bij "nakijken".
+- Gaat een concept naar de prullenbak, dan is de code meteen weer vrij.
+- Gebruikte de klant zijn punten net online, dan is de code teruggezet en verlopen. Glipt hij er toch door, dan gaan de punten er alsnog af, desnoods onder nul.
+
+## Een sitebestelling aan de kassa afrekenen (**nieuw**)
+
+De bestelling blijft een bestelling van de site (`_ssh_source`), ook als de kassa er `_sspos_transaction_id` op zet.
+
+| Onderwerp | Wat Core doet | Wat de kassa doet |
+|---|---|---|
+| Klant | Stuurt de kassa `customer_id: 0`, dan blijft het account van de klant staan. De punten komen daar. Een andere klant meesturen mag | Niets. Een sitebestelling losmaken van een account kan alleen in WordPress |
+| Gebruikte punten | `sleepstore.points` op de bestelling: `{ "used": 300, "discount": 15 }`, of `null` | Toon de korting op de bon en trek hem af van het totaal |
+| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen |
+| Korting weglaten | Zonder die regel vervalt de korting en krijgt de klant de punten meteen terug | Reken dan het volle bedrag |
+| Voorraad | Gaat er één keer af, zodra de bestelling betaald is. Niet bij het kort op `pending` zetten en niet bij het vervangen van regels | Niets |
+| Meta | Telt als verkoop van de site: één keer `Purchase` na betaling, met het bedrag van dat moment | Niets |
+| Factuur of kassabon | Kassabon, want de betaling staat op de kassa | Niets |
+
+`spaarpunten` is geen gewone code. Op een bestelling zonder gebruikte punten geeft hij 400, en in `wc/v3/coupons` staat hij niet.
+
+Niet laten vervallen terwijl de klant betaalt, en zien of er al een betaalbewijs is: `hold` en het veld `sleepstore`, zie `kassa-bestellingen.md`.

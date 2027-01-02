@@ -52,7 +52,8 @@ foreach (['andere bron' => ['_ssh_source' => 'sleepstore_december_v1'], 'kassa' 
 // Betaalscherm
 $v = $view($o);
 T::same('bedragen één keer omgerekend', ['usd' => '96.00', 'srd' => 3744, 'eur' => 85], $v['amounts']);
-T::same('open', ['open', false, true, 'pickup', [['name' => 'Hotel Verenkussen', 'qty' => 2, 'total' => '96.00']], '0.00', [], null, false], [$v['state'], $v['payer'], $v['canUpload'], $v['fulfilment'], $v['lines'], $v['shipping'], $v['soldOut'], $v['restore'], $v['restoring']]);
+T::same('open', ['open', false, true, 'pickup', [['name' => 'Hotel Verenkussen', 'qty' => 2, 'total' => '96.00', 'productId' => $v['lines'][0]['productId'], 'variationId' => 0]], '0.00', [], null, false], [$v['state'], $v['payer'], $v['canUpload'], $v['fulfilment'], $v['lines'], $v['shipping'], $v['soldOut'], $v['restore'], $v['restoring']]);
+T::same('geen punten, geen account, munt onbekend', [null, false, null], [$v['points'], $v['account'], $v['currency']]);
 T::ok('tekst voor WhatsApp met code', preg_match('/#' . $o->get_order_number() . ', code [A-Z2-9]{4}\.$/', $v['whatsapp']['text']) === 1 && $v['whatsapp']['number'] === null);
 $p = $view($o, true);
 T::same('de betaler krijgt alleen dit', ['state', 'payer', 'number', 'amounts', 'proofs', 'canUpload', 'whatsapp'], array_keys($p));
@@ -146,6 +147,9 @@ for ($i = 0; $i < 5; $i++) $up($o, $image('png', 100 + $i, 100));
 T::same('zesde', ['409 ssc_proof_max', false], [$code($up($o, $image('png', 99, 99))), $view($o)['canUpload']]);
 SSC_Proof::add($o->get_id(), 'winkel', $image('png', 98, 98), null, $staff);
 T::same('een medewerker mag er altijd een bij hangen', 6, count(SSC_Proof::of($o->get_id())));
+T::same('iemand anders heeft zijn eigen vijf', '201 goed', $code($up($o, $image('png', 97, 97), true)));
+SSC_Proof::reject((int) SSC_Proof::of($o->get_id())[0]->id, 'unreadable', $staff); as_unschedule_all_actions('ssc_notify');
+T::same('afgekeurd telt niet mee', [true, '201 goed'], [$view($o)['canUpload'], $code($up($o, $image('png', 96, 96)))]);
 
 // Controleren
 $o = $make('on-hold', $u);
@@ -166,7 +170,13 @@ $again = $r->get_data();
 // Verplaatsen
 $to = $make('pending', $other);
 T::throws('naar een onbekende bestelling', 'ssc_order', fn() => SSC_Proof::move($again['proof']['id'], 999999, $staff));
+$nr = fn($n, $o) => $o->get_id() === $to->get_id() ? '900' . $n : $n;
+add_filter('woocommerce_order_number', $nr, 10, 2);
+T::throws('nummer dat bij een andere bestelling hoort', 'ssc_order', fn() => SSC_Proof::move($again['proof']['id'], $to->get_id(), $staff));
+remove_filter('woocommerce_order_number', $nr);
+$clock = wc_get_order($to->get_id()); $clock->update_meta_data('_ssc_reminded_at', '1'); $clock->save();
 SSC_Proof::move($again['proof']['id'], $to->get_id(), $staff);
+T::same('de klok van de andere bestelling begint opnieuw', '', SSC_Store::fresh_order($to->get_id())->get_meta('_ssc_reminded_at'));
 T::same('hangt nu bij de ander, die het bestand niet ziet', [1, false, $gone], [count($view($to)['proofs']), $view($to)['proofs'][0]['mine'], $code($mine($again['proof']['id'], $other))]);
 T::same('de eerste klant kan er niet meer bij', $gone, $rm($o, $again['proof']['id'], $again['token']));
 

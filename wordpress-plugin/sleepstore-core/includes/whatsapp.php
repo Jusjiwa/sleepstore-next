@@ -55,7 +55,7 @@ final class SSC_WhatsApp {
     /** Een kopie van de winkel bevat echte klanten. Daar gaan berichten alleen naar de proefnummers. */
     public static function may_send(string $phone): bool {
         $only = self::conf('SLEEPSTORE_WA_ONLY');
-        if ($only === '') return self::mode() === 'fake' || wp_get_environment_type() === 'production';
+        if ($only === '') return self::mode() === 'fake' || SleepStore_Core::is_live();
         foreach (explode(',', $only) as $n) if ((SSC_Phone::normalize($n)['digits'] ?? null) === $phone) return true;
         return false;
     }
@@ -383,9 +383,10 @@ final class SSC_WhatsApp {
     public static function hooks(): void {
         add_action('ssc_order_message', [self::class, 'send_order'], 10, 3);
         // Bij het bestellen zelf gaat er geen WhatsApp (besluit eigenaar, 2 januari 2027): pas als er betaald is.
+        // Wie aan de kassa betaalt en alles meeneemt, krijgt niets: "We maken je bestelling klaar" klopt dan niet.
         $paid = function ($id) {
             $o = wc_get_order($id);
-            if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid()) self::queue_order($o->get_id(), 'order_paid');
+            if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid() && !($o->has_status('completed') && SleepStore_Core::is_kassa($o))) self::queue_order($o->get_id(), 'order_paid');
         };
         add_action('woocommerce_order_status_processing', $paid);
         add_action('woocommerce_order_status_completed', $paid);

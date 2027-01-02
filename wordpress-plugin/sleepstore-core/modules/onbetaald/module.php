@@ -36,8 +36,9 @@ final class SSC_Unpaid {
      */
     public static function may_reduce($go, $id) {
         $o = $go ? wc_get_order($id) : null;
-        if (!self::mine($o)) return $go;
+        if (!$o instanceof WC_Order || !$o->get_meta('_ssh_source')) return $go;
         if (self::waiting($o)) return false;
+        // Ook als de kassa hem afrekent: de winkel kan hem op dat moment ook zelf op betaald zetten.
         global $wpdb;
         $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', self::slot((int) $id)));
         self::$locked[(int) $id] = true;

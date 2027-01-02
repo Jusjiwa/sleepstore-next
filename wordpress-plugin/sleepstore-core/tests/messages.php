@@ -116,6 +116,19 @@ T::same('stop en aanmeldingen', ['5978680111'], $wpdb->get_col('SELECT phone FRO
 SSC_Store::save(['send' => [], 'stock_send' => true, 'review_ask' => false]);
 SSC_Store::run('DELETE FROM ' . SSC_Store::t('message'));
 
+// Betaald aan de kassa en meteen mee: geen "We maken je bestelling klaar". Nog te bezorgen: wel
+SSC_Store::save(['send' => ['order_paid']]);
+$auto = function (string $status, array $meta) use ($make, $u) {
+    as_unschedule_all_actions('ssc_order_message');
+    $o = $make('8680101', $u, 'on-hold'); foreach ($meta as $k => $v) $o->update_meta_data($k, $v);
+    $o->set_date_paid(time()); $o->set_status($status); $o->save();
+    return count(as_get_scheduled_actions(['hook' => 'ssc_order_message', 'status' => 'pending']));
+};
+$pos = ['_sspos_transaction_id' => wp_generate_uuid4()];
+T::same('bericht na betalen: kassa en mee, kassa en bezorgen, bank', [0, 1, 1], [$auto('completed', $pos), $auto('processing', $pos), $auto('completed', [])]);
+as_unschedule_all_actions('ssc_order_message');
+SSC_Store::save(['send' => []]);
+
 // Vanuit de kassa
 $api = function (string $m, $id, ?array $body = null) { $q = new WP_REST_Request($m, "/wc-sleepstore/v1/orders/$id/messages"); if ($body !== null) { $q->set_body(wp_json_encode($body)); $q->set_header('Content-Type', 'application/json'); } return rest_do_request($q); };
 $tap = fn(WC_Order $o, string $kind, array $more = []) => $api('POST', $o->get_id(), $more + ['kind' => $kind, 'key' => wp_generate_uuid4(), 'employee' => 'Naomi']);
@@ -144,6 +157,11 @@ T::same('factuur aan onbevestigd nummer', ['409 ssc_sure', '200 goed'], [$code($
 for ($i = 0; $i < SSC_Messages::PER_DAY - 2; $i++) $tap($new, 'order_received', ['again' => true]);
 T::same('hooguit 10 per dag per bestelling', ['429 ssc_limit', 10], [$code($tap($new, 'order_received', ['again' => true])), count(array_filter(T::$sent, fn($m) => $m[1] === 'order_received'))]);
 T::same('een andere bestelling kan nog', '200 goed', $code($tap($make('8680101', $u, 'on-hold'), 'order_received')));
+T::same('recensie zonder toestemming: alleen zelf sturen', [false, true], (function () use ($api, $make) { $c = array_column($api("GET", $make('8680103', 0, 'completed')->get_id())->get_data()["choices"], null, 'kind')['review_ask']; return [$c['canSend'], str_starts_with((string) $c['link'], 'https://wa.me/')]; })());
+$GLOBALS['ssc_pdf'] = 'kapot'; T::same('kapotte factuur', '422 ssc_no_pdf', $code($tap($done, 'invoice'))); unset($GLOBALS['ssc_pdf']);
+$two = $make('8680101', $u, 'on-hold');
+$out = T::parallel(4, "try { SSC_Messages::by_staff(wc_get_order({$two->get_id()}), 'order_received', wp_generate_uuid4(), 'Naomi', false); echo 'weg'; } catch (SSC_Error \$e) { echo \$e->slug; }"); sort($out);
+T::same('vier medewerkers tegelijk: één bericht', ['ssc_again', 'ssc_again', 'ssc_again', 'weg'], $out);
 T::same('onbekend soort recensie zonder account', '403 ssc_consent', $code($tap($make('8680103', 0, 'completed'), 'review_ask')));
 
 // Kassabon bij een aankoop in de winkel, factuur bij de rest
@@ -168,14 +186,20 @@ foreach ([['on-hold', false], ['processing', false], ['completed', false], ['com
     }
 }
 
+// Iets is op: nooit meer vragen om te betalen
+$gone = $make('8680101', $u, 'on-hold'); $gone->add_product(T::product('48', ['manage_stock' => true, 'stock_quantity' => 0]), 1); $gone->save(); $gone->get_data_store()->set_stock_reduced($gone->get_id(), false);
+T::same('uitverkocht', [['order_soldout'], '200 goed'], [array_keys(SSC_Messages::choices($gone)), $code($tap($gone, 'order_soldout'))]);
+
 // WhatsApp weigert of geeft geen antwoord
 $answer = ['ok' => false, 'code' => 'network'];
 $fake = function () use (&$answer) { return $answer; };
 add_filter('ssc_fake_result', $fake);
 $o = $make('8680101', $u, 'on-hold');
 $key = wp_generate_uuid4();
-T::same('geen antwoord', '502 ssc_send', $code($tap($o, 'order_received', ['key' => $key])));
+T::same('geen antwoord', ['502 ssc_send', true], [$code($r = $tap($o, 'order_received', ['key' => $key])), $r->get_data()['data']['retry']]);
 T::same('mislukt telt niet als gestuurd', null, $api('GET', $o->get_id())->get_data()['choices'][0]['last']);
+$answer = ['ok' => false, 'code' => 'http_400'];
+T::same('geweigerd: nog eens heeft geen zin', false, $tap($o, 'order_received', ['key' => $key])->get_data()['data']['retry']);
 $answer = ['ok' => true, 'id' => 'fake.goed'];
 T::same('zelfde venster lukt daarna', '200 goed', $code($tap($o, 'order_received', ['key' => $key])));
 

@@ -5,12 +5,17 @@
  *
  *   dag 3    op de lijst "Nog niet betaald", de klant merkt niets
  *   dag 6    herinnering aan de klant, of het bericht dat iets is uitverkocht
- *   dag 7    vervallen, minstens 24 uur na dat bericht. Tot en met dag 14 kan de klant hem één keer terughalen
+ *   dag 7    laatste dag, die telt helemaal mee. Ligt er de volgende ochtend geen bewijs, dan vervalt hij
+ *            Daarna kan de klant hem 7 dagen lang één keer terughalen
  *
  * Een bewijs dat niet is afgekeurd stopt de klok. Na afkeuren heeft de klant nog minstens 3 dagen en krijgt hij opnieuw een herinnering.
+ * Staat de klant aan de kassa, dan wacht alles een dag (docs/contracts/kassa-bestellingen.md).
  * Wie we niet kunnen bereiken, annuleren we niet: die staat op de lijst om te bellen. Dagen tellen in Surinaamse tijd.
  *
  * Aanzetten gaat in twee stappen: met de module aan kijkt hij alleen mee. Pas met de knop op de tab Betaalbewijzen gaat er echt iets uit.
+ * Gaat de module uit, dan begint dat opnieuw, en tellen bestellingen van voor het aanzetten niet mee.
+ *
+ * Hoort samen met de module onbetaald: staat die uit, dan boekt WooCommerce bij het weer actief maken voorraad af.
  */
 
 if (!defined('ABSPATH')) exit;
@@ -22,7 +27,9 @@ final class SSC_Expire {
     const CANCEL = 7;
     const RETRY = 3;     // dagen erbij na een afgekeurd bewijs
     const RESTORE = 7;   // dagen na het vervallen
+    const SEND = 3;      // dagen om na het terughalen een bewijs te sturen
     const REASON = 'expired';
+    const TILL = '_ssc_till_at'; // de kassa is met deze bestelling bezig
 
     private static bool $quiet = false; // geen mail van WooCommerce bij het weer actief maken
 
@@ -54,12 +61,18 @@ final class SSC_Expire {
     private static function counts(WC_Order $o): bool {
         $from = (int) get_option('ssc_expire_from');
         if (!self::on() || !$from || !SSC_Proof::ours($o) || SleepStore_Core::is_kassa($o) || !$o->has_status(['pending', 'on-hold']) || self::created($o) < $from) return false;
+        // Op een kopie van de winkel alleen bestellingen van proefnummers, zodat we daar kunnen testen zonder echte klanten te raken.
+        if (!SleepStore_Core::is_live() && !SSC_WhatsApp::may_send(SSC_Phone::normalize((string) $o->get_billing_phone())['digits'] ?? '')) return false;
         foreach ($o->get_items() as $i) if (($p = $i->get_product()) && $p->is_on_backorder($i->get_quantity())) return false;
         return true;
     }
 
+    public static function at_till(WC_Order $o): bool {
+        return (int) $o->get_meta(self::TILL) > time() - DAY_IN_SECONDS;
+    }
+
     private static function held(WC_Order $o): bool {
-        return (bool) $o->get_meta('_ssc_keep') || (bool) $o->get_meta('_ssc_unreachable') || SSC_Proof::live($o->get_id()) || apply_filters('ssc_order_held', false, $o);
+        return self::at_till($o) || (bool) $o->get_meta('_ssc_keep') || (bool) $o->get_meta('_ssc_unreachable') || SSC_Proof::live($o->get_id()) || apply_filters('ssc_order_held', false, $o);
     }
 
     /** Eerste dag waarop hij mag vervallen, los van de herinnering. */
@@ -74,10 +87,14 @@ final class SSC_Expire {
         return self::live() && self::counts($o) && !self::held($o);
     }
 
-    /** "9 jan 2027", voor in de herinnering. Nooit vandaag: er zit altijd een dag tussen. */
-    public static function last_day(WC_Order $o, ?int $now = null): string {
-        $sent = (int) $o->get_meta('_ssc_reminded_at');
-        return SSC_Module::day(self::noon(max(self::due($o), self::day($sent ?: ($now ?? time())) + 1)));
+    /** Laatste dag om te betalen, als dagnummer. Nooit de dag van de herinnering zelf. Hij telt helemaal mee: vervallen kan pas de dag erna. */
+    private static function last(WC_Order $o): int {
+        return max(self::due($o), self::day((int) $o->get_meta('_ssc_reminded_at') ?: time()) + 1);
+    }
+
+    /** "9 jan 2027", voor in de herinnering. */
+    public static function last_day(WC_Order $o): string {
+        return SSC_Module::day(self::noon(self::last($o)));
     }
 
     // Elk uur overdag
@@ -107,13 +124,11 @@ final class SSC_Expire {
     private static function step(int $id, int $now): string {
         $o = wc_get_order($id);
         if (!$o instanceof WC_Order || !self::counts($o) || self::held($o)) return '';
-        $due = self::due($o);
         $today = self::day($now);
-        if ($today < $due - 1) return '';
+        if ($today < self::due($o) - 1) return '';
         if (!self::live()) return 'would';
-        $reminded = (int) $o->get_meta('_ssc_reminded_at');
-        if (!$reminded) return self::remind($o, $now);
-        return $today >= $due && $now >= $reminded + DAY_IN_SECONDS && self::cancel($id) ? 'cancelled' : '';
+        if (!$o->get_meta('_ssc_reminded_at')) return self::remind($o, $now);
+        return $today > self::last($o) && self::cancel($id) ? 'cancelled' : '';
     }
 
     private static function remind(WC_Order $o, int $now): string {
@@ -137,6 +152,9 @@ final class SSC_Expire {
         $done = SSC_Store::lock("proof:$id", function () use ($id) { // zelfde slot als uploaden: een bewijs van dit moment gaat voor
             $o = SSC_Store::fresh_order($id);
             if (!$o || !self::live() || !self::counts($o) || self::held($o) || !$o->get_meta('_ssc_reminded_at')) return false;
+            // Een medewerker die hem net op betaald zette, gaat niet door dit slot. Dus kijken we als allerlaatste nog een keer.
+            $o = SSC_Store::fresh_order($id);
+            if (!$o || !$o->has_status(['pending', 'on-hold'])) return false;
             $o->update_meta_data('_ssh_cancel_reason', self::REASON);
             $o->delete_meta_data('_ssc_reminded_at');
             return (bool) $o->update_status('cancelled', 'Vanzelf vervallen: geen betaalbewijs.');
@@ -168,9 +186,9 @@ final class SSC_Expire {
         return !SSC_Store::enabled('punten') || SSC_Points::can_restore($o);
     }
 
-    /** De klant drukte op terughalen, maar stuurde nog geen bewijs. Blijft een week zo staan. */
+    /** De klant drukte op terughalen, maar stuurde nog geen bewijs. Daarvoor heeft hij 3 dagen. */
     public static function restoring(WC_Order $o): bool {
-        return self::expired($o) && (int) $o->get_meta('_ssh_restored') > time() - self::RESTORE * DAY_IN_SECONDS;
+        return self::expired($o) && (int) $o->get_meta('_ssh_restored') > time() - self::SEND * DAY_IN_SECONDS;
     }
 
     /** Voor het betaalscherm: null als er niets terug te halen valt. */
@@ -203,17 +221,50 @@ final class SSC_Expire {
         $o->delete_meta_data('_ssc_unreachable');
         $o->save_meta_data();
         if (self::restoring($o) && self::points_ok($o)) {
-            $o->delete_meta_data('_ssh_cancel_reason');
-            $o->update_meta_data('_ssh_restored', '1'); // gebruikt; een tweede keer kan niet
-            self::$quiet = true;
-            try {
-                return (bool) $o->update_status('on-hold', 'Teruggehaald door de klant, met betaalbewijs.');
-            } finally {
-                self::$quiet = false;
-            }
+            return self::activate($o, 'Teruggehaald door de klant, met betaalbewijs.');
         }
         if ($o->has_status(['cancelled', 'failed'])) SSC_Messages::mail_shop('Betaalbewijs bij een geannuleerde bestelling: ' . $o->get_order_number(), "Er kwam een betaalbewijs binnen bij bestelling {$o->get_order_number()}, maar die is al geannuleerd. Kijk op de bank of het geld er staat en of alles er nog is.\n\n" . SSC_Admin::url('betaalbewijs'));
         return $done;
+    }
+
+    // Kassa
+
+    /**
+     * De kassa zet deze bestelling op de bon of rekent hem af. Zelfde slot als annuleren, dus daarna vervalt hij een dag lang niet.
+     * Een vanzelf vervallen bestelling gaat alleen weer open als de medewerker dat kiest. Geeft [bestelling, weer geopend].
+     */
+    public static function till(int $id, string $staff, bool $reopen): array {
+        return SSC_Store::lock("proof:$id", function () use ($id, $staff, $reopen) {
+            $o = SSC_Store::fresh_order($id);
+            if (!SSC_Proof::ours($o)) throw new SSC_Error('ssc_not_found', 'Deze bestelling bestaat niet.', 404);
+            if ($o->is_paid()) throw new SSC_Error('ssc_paid', 'Deze bestelling is al betaald.', 409);
+            $open = $o->has_status(['pending', 'on-hold']);
+            if (!$open && !self::expired($o)) throw new SSC_Error('ssc_cancelled', 'Deze bestelling is geannuleerd. Maak een nieuwe bon.', 409);
+            if (!$open && !$reopen) throw new SSC_Error('ssc_expired', 'Deze bestelling is vervallen. Weer openen?', 409, ['proof' => SSC_Proof::summary($o), 'soldOut' => SSC_Stock::short($o)]);
+            if (!$open && !self::points_ok($o)) throw new SSC_Error('ssc_restore_points', 'De klant heeft de punten van deze bestelling intussen gebruikt. Maak een nieuwe bon.', 409);
+            $o->update_meta_data(self::TILL, (string) time());
+            $o->save_meta_data();
+            if (!$open && !self::activate($o, "Weer geopend aan de kassa door $staff.")) throw new SSC_Error('ssc_error', 'De bestelling kon niet weer open. Probeer het opnieuw.', 500);
+            return [$o, !$open];
+        });
+    }
+
+    /** Vervallen bestelling weer actief, zonder mail van WooCommerce. De klok begint opnieuw, met eerst een herinnering. */
+    private static function activate(WC_Order $o, string $note): bool {
+        self::$quiet = true;
+        try {
+            return (bool) $o->update_status('on-hold', $note);
+        } finally {
+            self::$quiet = false;
+        }
+    }
+
+    /** Niet meer geannuleerd, hoe dan ook: dan is hij ook niet meer vervallen. Anders kon de klant een latere annulering terugdraaien. */
+    public static function revived($id, string $from, string $to, $o): void {
+        if ($from !== 'cancelled' || !$o instanceof WC_Order || $o->get_meta('_ssh_cancel_reason') !== self::REASON) return;
+        $o->delete_meta_data('_ssh_cancel_reason');
+        if ($o->get_meta('_ssh_restored')) $o->update_meta_data('_ssh_restored', '1'); // gebruikt; een tweede keer kan niet
+        $o->save_meta_data();
     }
 
     // Beheer
@@ -235,6 +286,7 @@ final class SSC_Expire {
     /** Wat er met deze bestelling gebeurt, in één regel. */
     private static function plan(WC_Order $o): string {
         if (!self::counts($o)) return 'Vervalt niet vanzelf';
+        if (self::at_till($o)) return 'De klant was vandaag aan de kassa. Vervalt nu niet';
         if ($o->get_meta('_ssc_keep')) return 'Blijft staan, door jullie gekozen';
         if ($o->get_meta('_ssc_unreachable')) return 'Niet te bereiken, bel de klant. Vervalt niet vanzelf';
         if (SSC_Proof::live($o->get_id())) return 'Er is een betaalbewijs, dus hij vervalt niet';
@@ -251,7 +303,7 @@ final class SSC_Expire {
     public static function page(): void {
         $live = self::live();
         $from = (int) get_option('ssc_expire_from');
-        echo '<p class="ssc-melding">' . ($live ? 'Staat aan. Zonder betaalbewijs krijgt de klant op dag 6 een herinnering en vervalt de bestelling op dag 7.' : 'Kijkt alleen mee sinds ' . esc_html(SSC_Module::day($from ?: time())) . '. Klanten krijgen niets en er vervalt niets. Hieronder zie je wat er zou gebeuren.') . '</p>';
+        echo '<p class="ssc-melding">' . ($live ? 'Staat aan. Zonder betaalbewijs krijgt de klant op dag 6 een herinnering. Is er na dag 7 nog niets, dan vervalt de bestelling.' : 'Kijkt alleen mee sinds ' . esc_html(SSC_Module::day($from ?: time())) . '. Klanten krijgen niets en er vervalt niets. Hieronder zie je wat er zou gebeuren.') . (SleepStore_Core::is_live() ? '' : ' Dit is niet de echte winkel: alleen bestellingen van proefnummers doen mee.') . '</p>';
         $rows = [];
         foreach (self::open(time() - (self::LIST - 1) * DAY_IN_SECONDS) as $id) {
             $o = wc_get_order($id);
@@ -267,7 +319,7 @@ final class SSC_Expire {
         }
         SSC_Module::table(['Bestelling', 'Te betalen', 'Besteld', 'Wat er gebeurt', ''], $rows, 'Geen bestellingen die langer dan 3 dagen wachten.');
         echo '<div style="margin-top:20px">' . ($live ? SSC_Module::form('expire_live', '<input type="hidden" name="live" value="0">', 'Alleen nog meekijken')
-            : SSC_Module::popup('Echt aanzetten', 'Onbetaalde bestellingen laten vervallen?', SSC_Module::form('expire_live', '<input type="hidden" name="live" value="1">', 'Ja, aanzetten', true), 'button', 'Klanten krijgen vanaf nu een herinnering op dag 6, en een dag later vervalt de bestelling. Kijk eerst een week of twee mee.')) . '</div>';
+            : SSC_Module::popup('Echt aanzetten', 'Onbetaalde bestellingen laten vervallen?', SSC_Module::form('expire_live', '<input type="hidden" name="live" value="1">', 'Ja, aanzetten', true), 'button', 'Klanten krijgen vanaf nu een herinnering op dag 6. Is er na dag 7 nog geen bewijs, dan vervalt de bestelling. Kijk eerst een week of twee mee.')) . '</div>';
     }
 
     public static function box_line($post): void {
@@ -278,6 +330,12 @@ final class SSC_Expire {
         add_action('admin_footer', fn() => print('<div class="ssc">' . $pop . '</div>'));
     }
 
+    /** Terug naar alleen meekijken. De startdatum komt er weer bij aanzetten, zodat wat er intussen bij kwam niet in één keer vervalt. */
+    public static function reset(): void {
+        delete_option('ssc_expire_from');
+        if (SSC_Store::setting('expire_live')) SSC_Store::save(['expire_live' => false]);
+    }
+
     public static function boot(): void {
         add_filter('ssc_defaults', fn($d) => $d + ['expire_live' => false]);
         if (!SSC_Store::enabled('betaalbewijs')) return; // zonder bewijzen weten we niet wie al betaalde
@@ -285,10 +343,17 @@ final class SSC_Expire {
             add_option('ssc_expire_from', time(), '', true); // wat er al stond, raken we nooit aan
             if (!wp_next_scheduled('ssc_expire')) wp_schedule_event(time() + 5 * MINUTE_IN_SECONDS, 'hourly', 'ssc_expire');
         });
-        add_action('ssc_expire', fn() => SSC_Store::lock('expire', fn() => self::run()));
+        add_action('ssc_expire', function () {
+            try {
+                SSC_Store::lock('expire', fn() => self::run());
+            } catch (SSC_Error $e) {
+                if ($e->slug !== 'ssc_busy') throw $e; // de vorige ronde loopt nog
+            }
+        });
         add_filter('ssc_order_restoring', fn($v, $o) => self::restoring($o), 10, 2);
         add_filter('ssc_order_restore', fn($v, $o, $short) => self::offer($o, $short), 10, 3);
         add_filter('ssc_proof_added', [self::class, 'proof_added'], 10, 2);
+        add_action('woocommerce_order_status_changed', [self::class, 'revived'], 10, 4);
         // De klant krijgt ons eigen bericht; dat van WooCommerce zegt niet waarom en heeft geen link.
         add_filter('woocommerce_email_enabled_customer_cancelled_order', fn($on, $o) => $on && !($o instanceof WC_Order && $o->get_meta('_ssh_cancel_reason') === self::REASON), 10, 2);
         add_filter('woocommerce_email_enabled_customer_on_hold_order', fn($on) => $on && !self::$quiet);
@@ -319,4 +384,12 @@ final class SSC_Expire {
 }
 
 SSC_Module::register('annuleren', 'Onbetaalde bestellingen vanzelf laten vervallen', [SSC_Expire::class, 'boot']);
-register_deactivation_hook(dirname(__DIR__, 2) . '/sleepstore-core.php', fn() => wp_clear_scheduled_hook('ssc_expire'));
+// Ook als de module uit staat: op dat moment moet het terug. Bijwerken van de plugin zet hem niet uit.
+add_action('update_option_ssc_settings', function ($old, $new) {
+    $on = fn($s) => !empty($s['modules']['annuleren']) && !empty($s['modules']['betaalbewijs']);
+    if ($on($old) && !$on($new)) SSC_Expire::reset();
+}, 10, 2);
+register_deactivation_hook(dirname(__DIR__, 2) . '/sleepstore-core.php', function () {
+    wp_clear_scheduled_hook('ssc_expire');
+    SSC_Expire::reset();
+});

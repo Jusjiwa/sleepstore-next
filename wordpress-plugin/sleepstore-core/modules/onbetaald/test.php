@@ -62,4 +62,23 @@ T::parallel(6, '$o = wc_get_order(' . $ids[0] . '); $o->get_items(); $o->set_sta
 wp_cache_flush(); T::same('zes keer tegelijk op betaald gezet: één keer eraf', 0, $n($last));
 wp_cache_flush(); $to($ids[1], 'processing');
 T::same('precies één melding voor de tweede', 1, count(array_filter(SSC_Unpaid::todo(), fn($t) => str_contains($t[1], 'Eén over'))));
+
+// De kassa rekent hem af terwijl de winkel hem op betaald zet
+$three = T::product('10', ['name' => 'Drie over', 'manage_stock' => true, 'stock_quantity' => 3]); $id = $make('site', 1, $three);
+$o = wc_get_order($id); $o->set_status('pending'); $o->update_meta_data('_sspos_transaction_id', 'bon-3'); $o->save();
+T::same('op de bon: voorraad blijft', 3, $n($three));
+T::parallel(6, '$o = wc_get_order(' . $id . '); $o->get_items(); $o->set_payment_method("pos"); $o->set_status(getmypid() % 2 ? "processing" : "completed"); $o->save();');
+wp_cache_flush(); T::same('kassa en winkel tegelijk: één keer eraf', 2, $n($three));
+
+// Zoals de site het doet: eerst pending, en na controle van het totaal on-hold
+$site = T::product('10', ['name' => 'Via de site', 'manage_stock' => true, 'stock_quantity' => 3]);
+wp_set_current_user(get_users(['role' => 'administrator', 'number' => 1])[0]->ID);
+WC()->mailer();
+$mails = []; $to_who = function () use (&$mails) { $x = array_map(fn($m) => (is_array($m['to']) ? implode(',', $m['to']) : $m['to']) === 'klant@example.test' ? 'klant' : 'winkel', $mails); sort($x); return $x; };
+$r = new WP_REST_Request('POST', '/wc/v3/orders'); $r->set_body_params(['status' => 'pending', 'payment_method' => 'bacs', 'billing' => ['email' => 'klant@example.test'], 'line_items' => [['product_id' => $site->get_id(), 'quantity' => 1]], 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next']]]);
+$id = rest_do_request($r)->get_data()['id'];
+T::same('pending: geen voorraad en geen mail', [3, []], [$n($site), $to_who()]);
+$r = new WP_REST_Request('PUT', "/wc/v3/orders/$id"); $r->set_body_params(['status' => 'on-hold']); rest_do_request($r); rest_do_request($r);
+T::same('on-hold: geen voorraad, één mail aan klant en winkel', [3, ['klant', 'winkel']], [$n($site), $to_who()]);
+wp_set_current_user(0);
 remove_filter('pre_wp_mail', $grab, 20);

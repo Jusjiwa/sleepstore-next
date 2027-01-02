@@ -265,3 +265,62 @@ ob_start(); SSC_Points::ledger($u); SSC_Points::admin(); $html = ob_get_clean();
 T::ok('beheer', str_contains($html, 'excuus voor late levering'));
 $sums = $wpdb->get_results('SELECT order_id, COUNT(DISTINCT user_id) n FROM ' . SSC_Store::t('points') . " WHERE type IN ('earned','correction') GROUP BY order_id HAVING n>1");
 T::same('nooit twee accounts op één bestelling', [], $sums);
+
+// Aan de kassa: dezelfde verzoeken als sleepstore-pos stuurt
+wp_set_current_user(get_users(['role' => 'administrator', 'number' => 1])[0]->ID);
+$wc = function (string $method, string $path, array $body = []) { $r = new WP_REST_Request($method, "/wc/v3$path"); $method === 'GET' ? $r->set_query_params($body) : $r->set_body_params($body); $x = rest_do_request($r); SSC_Help::flush_shop(); SSC_Points::flush(); return $x; };
+$till = T::product('48', ['manage_stock' => true, 'stock_quantity' => 50]);
+$stock = function () use ($till) { wp_cache_flush(); return wc_get_product($till->get_id())->get_stock_quantity(); };
+$line = fn(int $q = 1) => [['product_id' => $till->get_id(), 'quantity' => $q]];
+
+// Eén code op meer kassa's tegelijk. WooCommerce telt het gebruik pas na de controle en liet er zonder slot meer door.
+$u = T::customer(); SSC_Points::manual((string) $u, 600, 'proef', 0);
+foreach (['gewoon' => "\$r = new WP_REST_Request('POST', '/wc/v3/orders'); \$r->set_body_params(['status' => 'checkout-draft', 'created_via' => 'sleepstore-pos', 'line_items' => [['product_id' => %d, 'quantity' => 1]], 'coupon_lines' => [['code' => '%s']]]); echo rest_do_request(\$r)->get_status() < 300 ? 'ja' : 'nee';",
+    'companion' => "\$o = wc_create_order(['status' => 'checkout-draft', 'created_via' => 'sleepstore-pos']); \$o->add_product(wc_get_product(%d), 1); \$o->save(); echo is_wp_error(\$o->apply_coupon('%s')) ? 'nee' : 'ja';"] as $how => $php) {
+    $code = SSC_Points::redeem($u, wp_generate_uuid4())['code'];
+    $out = T::parallel(8, 'wp_set_current_user(' . get_current_user_id() . ');' . sprintf($php, $till->get_id(), $code));
+    wp_cache_flush();
+    T::same("acht kassa's, één code, $how", [1, 7, 1], [count(array_keys($out, 'ja')), count(array_keys($out, 'nee')), (new WC_Coupon($code))->get_usage_count()]);
+}
+$code = SSC_Points::redeem($u, wp_generate_uuid4(), 0, 'Ria')['code'];
+T::same('medewerker van de kassa bewaard', 'Kassa: Ria', $wpdb->get_var($wpdb->prepare('SELECT note FROM ' . SSC_Store::t('points') . ' WHERE coupon=%s', strtolower($code))));
+$draft = $wc('POST', '/orders', ['status' => 'checkout-draft', 'line_items' => $line(), 'coupon_lines' => [['code' => $code]]])->get_data()['id'];
+wp_cache_flush();
+T::same('concept houdt de code vast', 1, (new WC_Coupon($code))->get_usage_count());
+$wc('DELETE', "/orders/$draft"); wp_cache_flush();
+T::same('concept weg: code weer vrij', 0, (new WC_Coupon($code))->get_usage_count());
+
+// Codes van klanten niet te vinden zonder de hele code
+$plain = new WC_Coupon(); $plain->set_code('zomer' . wp_rand()); $plain->set_amount(5); $plain->save();
+$codes = fn(array $q) => array_column($wc('GET', '/coupons', $q + ['per_page' => 100])->get_data(), 'code');
+T::same('codes van klanten niet in de lijst', [$plain->get_code()], $codes([]));
+T::same('ook niet bij zoeken', [], $codes(['search' => 'ss-']));
+T::same('hele code werkt', [strtolower($code)], $codes(['code' => strtolower($code)]));
+
+// Een bestelling van de site met punten, afgerekend aan de kassa
+foreach (['korting blijft' => true, 'korting eraf' => false] as $what => $stay) {
+    $u = T::customer(); SSC_Points::manual((string) $u, 500, 'proef', 0);
+    $start = $stock();
+    $o = $wc('POST', '/orders', ['status' => 'on-hold', 'customer_id' => $u, 'payment_method' => 'bacs', 'line_items' => $line(2), 'meta_data' => [['key' => '_ssh_source', 'value' => 'sleepstore_next'], ['key' => '_ssh_checkout_id', 'value' => wp_generate_uuid4()], ['key' => '_ssc_points_use', 'value' => '300']]])->get_data();
+    $id = $o['id'];
+    T::same("$what: besteld", [81.0, 200, $start], [(float) $o['total'], $sum($u), $stock()]);
+    T::same("$what: kassa ziet de punten", ['used' => 300, 'discount' => 15.0], $wc('GET', "/orders/$id")->get_data()['sleepstore']['points']);
+    $wc('PUT', "/orders/$id", ['status' => 'pending']);
+    T::same("$what: even op wachten op betaling", [200, $start], [$sum($u), $stock()]);
+    $tx = [['key' => '_sspos_transaction_id', 'value' => wp_generate_uuid4()]];
+    $r = $wc('PUT', "/orders/$id", ['line_items' => [['id' => $o['line_items'][0]['id'], 'quantity' => 0], ...$line(3)], 'coupon_lines' => $stay ? [['code' => 'spaarpunten']] : [], 'meta_data' => $tx]);
+    T::same("$what: regels vervangen", [200, $stay ? 129.0 : 144.0, $stay ? 200 : 500, $start], [$r->get_status(), (float) $r->get_data()['total'], $sum($u), $stock()]);
+    $done = ['status' => 'completed', 'customer_id' => 0, 'payment_method' => 'pos', 'meta_data' => $tx];
+    $wc('PUT', "/orders/$id", $done); $r = $wc('PUT', "/orders/$id", $done);
+    $worth = $stay ? 129 : 144;
+    T::same("$what: afgerekend", [$u, $start - 3, ($stay ? 200 : 500) + $worth, $worth], [$r->get_data()['customer_id'], $stock(), $sum($u), SSC_Points::worth(wc_get_order($id))]);
+}
+$r = $wc('PUT', "/orders/$id", ['customer_id' => $b = T::customer(), 'meta_data' => $tx]);
+T::same('andere klant kiezen mag', $b, $r->get_data()['customer_id']);
+$own = $wc('POST', '/orders', ['status' => 'checkout-draft', 'created_via' => 'sleepstore-pos', 'customer_id' => $b, 'line_items' => $line(), 'meta_data' => $tx])->get_data()['id'];
+T::same('eigen bon van de kassa: klant eraf mag', 0, $wc('PUT', "/orders/$own", ['status' => 'completed', 'customer_id' => 0])->get_data()['customer_id']);
+T::same('spaarpunten op een bestelling zonder punten', 400, $wc('PUT', "/orders/$own", ['coupon_lines' => [['code' => 'spaarpunten']]])->get_status());
+$fake = new WC_Coupon(); $fake->set_code('spaarpunten'); $fake->set_amount(5); $fake->save();
+T::same('gewone coupon met onze naam werkt niet', 400, $wc('POST', '/orders', ['line_items' => $line(), 'coupon_lines' => [['code' => 'spaarpunten']]])->get_status());
+$fake->delete(true);
+wp_set_current_user(0);

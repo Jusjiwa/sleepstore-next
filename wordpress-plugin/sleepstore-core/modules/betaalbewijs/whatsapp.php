@@ -20,6 +20,7 @@ final class SSC_Proof_Inbox {
     const MAX_BYTES = 8 * 1024 * 1024;   // foto's via WhatsApp zijn hooguit 5 MB
     const TRIES = 14;                    // samen bijna drie dagen: Meta bewaart een bestand 7 dagen
     const KEEP = 8 * DAY_IN_SECONDS;     // Meta herhaalt een melding tot 7 dagen; daarna weg
+    const GUESSES = 5;                   // zoveel bestellingen met een foute code per afzender per dag
     const HELP = 'https://wa.me/31850602269'; // klantenservice, hier antwoordt een mens
 
     private static function t(): string {
@@ -139,15 +140,20 @@ final class SSC_Proof_Inbox {
     private static function refs(string $text, string $sender): array {
         $out = ['any' => false, 'sure' => [], 'guess' => 0];
         preg_match_all('/\bcode\W{0,3}([A-Z0-9]{4})\b/i', $text, $c);
-        $codes = array_map('strtoupper', $c[1]);
+        $codes = array_map('strtoupper', array_slice($c[1], 0, 3));
+        $tries = 'ssc_ml_' . md5("code:$sender"); // foute codes van deze afzender, een dag lang
         $plain = (string) preg_replace('/\bcode\W{0,3}[A-Z0-9]{4}\b/i', ' ', $text);
         preg_match_all('/(?<![\d.,+])#?(\d{2,9})(?![\d]|[.,]\d)/', $plain, $n);
         foreach (array_slice(array_unique($n[1]), 0, 10) as $number) {
             $out['any'] = true;
-            $o = wc_get_order((int) $number);
-            if (!SSC_Proof::ours($o)) continue;
+            $o = SSC_Proof::by_number((int) $number);
+            if (!$o) continue;
             $ok = self::knows($sender, $o);
-            foreach ($codes as $code) $ok = $ok || hash_equals(SSC_Proof::short_code($o), $code);
+            // Wie codes zit te raden, krijgt geen antwoord meer op een code. Zijn bewijs gaat naar een medewerker.
+            if (!$ok && $codes && ($wrong = (int) get_transient($tries)) < self::GUESSES) {
+                foreach ($codes as $code) $ok = $ok || hash_equals(SSC_Proof::short_code($o), $code);
+                if (!$ok) set_transient($tries, $wrong + 1, DAY_IN_SECONDS);
+            }
             if ($ok) $out['sure'][] = $o->get_id();
             elseif (!$out['guess']) $out['guess'] = $o->get_id();
         }
@@ -263,7 +269,7 @@ final class SSC_Proof_Inbox {
                 SSC_Module::date((int) $r->created),
                 ctype_digit($r->sender) ? SSC_Phone::display($r->sender) : 'Nummer verborgen',
                 ['html' => esc_html(mb_substr($said, 0, 200)) . $hint],
-                ['html' => '<a href="' . esc_url(admin_url("admin-post.php?action=ssc_proof&inbox=$r->id")) . '" target="_blank" rel="noopener">' . ($r->mime === 'application/pdf' ? 'Pdf openen' : 'Bekijken') . '</a>'],
+                ['html' => '<a href="' . esc_url(admin_url("admin-post.php?action=ssc_proof&inbox=$r->id")) . '" target="_blank" rel="noopener">' . ($r->mime === 'application/pdf' ? 'Pdf downloaden' : 'Bekijken') . '</a>'],
                 ['html' => '<div class="ssc-knoppen">' . SSC_Module::popup('Koppelen', 'Bij welke bestelling?', SSC_Module::form('inbox_link', $id . '<label>Bestelnummer <input name="order" type="number" min="1" required value="' . ($r->order_id ?: '') . '"></label>', 'Koppelen', true), 'button')
                     . SSC_Module::popup('Weggooien', 'Dit bestand weggooien?', SSC_Module::form('inbox_delete', $id, 'Weggooien', true), 'link', 'Dit kan niet terug.') . '</div>'],
             ];
@@ -273,7 +279,7 @@ final class SSC_Proof_Inbox {
 
     public static function staff_link(int $id, int $order_id, int $staff): string {
         $row = self::file($id) ?? throw new SSC_Error('ssc_proof_gone', 'Dit bewijs is er niet meer. Ververs de pagina.');
-        if (!SSC_Proof::ours(wc_get_order($order_id))) throw new SSC_Error('ssc_order', 'Deze bestelling van de nieuwe site bestaat niet.');
+        if (!SSC_Proof::by_number($order_id)) throw new SSC_Error('ssc_order', 'Deze bestelling van de nieuwe site bestaat niet.');
         if (!self::link($row, $order_id, $staff)) throw new SSC_Error('ssc_proof_gone', 'Dit bestand is er niet meer.');
         self::finish($row);
         return 'Gekoppeld.';

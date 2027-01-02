@@ -40,10 +40,59 @@ final class SleepStore_Core {
         SSC_Admin::hooks();
         require_once __DIR__ . '/modules/hulp.php';
         SSC_Messages::hooks();
+        SSC_Module::section('instellingen', 'Echte winkel of testkopie', [self::class, 'live_admin']);
+        SSC_Module::action('live', fn(array $p) => self::mark_live(!empty($p['sure'])));
+        SSC_Module::todo(fn() => self::is_live() || self::is_local() ? [] : [['SleepStore staat in de stand testkopie', 'Klanten krijgen geen mail en geen WhatsApp van SleepStore, ook geen inlogcode. Is dit de echte winkel, zet dat dan aan.', 'Instellingen', SSC_Admin::url('instellingen')]]);
         foreach (glob(__DIR__ . '/modules/*/module.php') ?: [] as $file) require_once $file;
         // Punten uit: dan liever geen bestelling dan een zonder de beloofde korting.
         add_filter('woocommerce_rest_pre_insert_shop_order_object', fn($order, $req, $creating) => $creating && $order instanceof WC_Order && (string) $order->get_meta('_ssc_points_use') !== '' && !SSC_Store::enabled('punten')
             ? (new SSC_Error('ssc_off', 'Punten gebruiken kan nu niet.', 503))->rest() : $order, 5, 3);
+    }
+
+    // Echte winkel of kopie
+
+    /** Kenmerk van deze plek. Op een kloon is minstens één van de drie anders, ook als de hele database meekomt. */
+    private static function place(): string {
+        return hash('sha256', implode('|', [strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST)), DB_NAME, ABSPATH]));
+    }
+
+    private static function is_local(): bool {
+        return in_array(wp_parse_url(home_url(), PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
+    }
+
+    /**
+     * Is dit de echte winkel? Alleen dan gaat er iets naar klanten of naar Meta. Een beheerder zet dit één keer aan op de tab
+     * Instellingen. Na een kloon, een verhuizing of een ander adres staat het dus vanzelf weer uit.
+     */
+    public static function is_live(): bool {
+        // Alleen voor de tests in een lokale winkel.
+        if (wp_get_environment_type() === 'local' && is_bool($test = apply_filters('ssc_is_live', null))) return $test;
+        return hash_equals(self::place(), (string) get_option('ssc_live')) && !in_array(wp_get_environment_type(), ['staging', 'development'], true);
+    }
+
+    private static function mark_live(bool $sure): string {
+        if (!$sure) throw new SSC_Error('ssc_field', 'Zet eerst het vinkje: dit is niet de testkopie.');
+        update_option('ssc_live', self::place(), true);
+        SSC_Store::log('live', (string) wp_parse_url(home_url(), PHP_URL_HOST), 0, 'gezet op echte winkel', get_current_user_id());
+        return self::is_live() ? 'Dit is nu de echte winkel.' : 'WordPress zegt zelf dat dit een testomgeving is (WP_ENVIRONMENT_TYPE). Er gaat nog niets naar klanten.';
+    }
+
+    public static function live_admin(): void {
+        $host = esc_html((string) wp_parse_url(home_url(), PHP_URL_HOST));
+        if (self::is_live()) {
+            echo "<p>Dit is de echte winkel, op $host. Een kopie van deze winkel herkent SleepStore zelf: daar gaat niets naar klanten.</p>";
+            return;
+        }
+        echo "<p>SleepStore ziet $host als een testkopie. Mails van SleepStore gaan alleen naar de proefadressen en aankopen gaan niet naar Meta.</p>"
+            . SSC_Module::form('live', '<label><input type="checkbox" name="sure" value="1" required> Ik weet zeker dat dit niet de testkopie is</label>', 'Dit is de echte winkel');
+    }
+
+    /** Mag SleepStore naar dit adres mailen? Op een kopie alleen naar SLEEPSTORE_TEST_MAIL uit wp-config.php. */
+    private static function may_mail(string $to): bool {
+        if (self::is_live() || self::is_local()) return true;
+        $only = defined('SLEEPSTORE_TEST_MAIL') ? array_map('trim', explode(',', strtolower((string) SLEEPSTORE_TEST_MAIL))) : [];
+        // Eén veld kan meer adressen bevatten: dan moeten ze allemaal op de lijst staan.
+        return !array_diff(array_map('trim', explode(',', strtolower($to))), array_filter($only));
     }
 
     private static function secret(): string {
@@ -76,7 +125,7 @@ final class SleepStore_Core {
             register_rest_route(self::NS, $path, ['methods' => $method, 'callback' => $cb, 'permission_callback' => [self::class, 'verify']]);
         };
         // Welke versie er echt draait op het web, voor het bijwerken (wordpress-plugin/bijwerken).
-        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v']]);
+        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v'], 'live' => self::is_live()]);
         $r('/auth/login', 'POST', [self::class, 'login']);
         $r('/auth/reset', 'POST', [self::class, 'reset_request']);
         $r('/auth/reset/confirm', 'POST', [self::class, 'reset_confirm']);
@@ -181,6 +230,7 @@ final class SleepStore_Core {
     }
 
     public static function mail(string $to, string $subject, string $text): bool {
+        if (!self::may_mail($to)) return false;
         $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . make_clickable(wpautop(esc_html($text))) . '</div>';
         return wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
     }
@@ -318,14 +368,17 @@ final class SleepStore_Core {
             'paid' => $o->is_paid(),
             'source' => $o->get_meta('_ssh_source') ?: (self::is_kassa($o) ? 'kassa' : 'webshop'),
             'items' => count($o->get_items()),
+            'orderKey' => $o->get_order_key(), // voor de link naar het betaalscherm
+            'shippingTotal' => (string) ((float) $o->get_shipping_total() + (float) $o->get_shipping_tax()),
+            'discount' => (string) ((float) $o->get_discount_total() + (float) $o->get_discount_tax()),
+            'amounts' => class_exists('SSC_Rates') ? SSC_Rates::order_amounts($o) : null,
+            // Zelfde aanbod als op het betaalscherm, zie docs/contracts/betaalbewijs.md.
+            'restore' => $o->has_status('cancelled') && SSC_Store::enabled('annuleren') ? apply_filters('ssc_order_restore', null, $o, SSC_Stock::short($o)) : null,
             'hasInvoice' => function_exists('wcpdf_get_document') && ($doc = wcpdf_get_document('invoice', $o, false)) && $doc->exists(),
         ];
         if ($full) {
-            $view['orderKey'] = $o->get_order_key();
-            $view['shippingTotal'] = (string) ((float) $o->get_shipping_total() + (float) $o->get_shipping_tax());
             $view['fulfilment'] = $o->get_meta('_ssh_fulfilment') ?: ($o->has_shipping_method('local_pickup') ? 'pickup' : 'delivery');
             $view['lines'] = array_values(array_map(fn($i) => ['name' => $i->get_name(), 'qty' => $i->get_quantity(), 'total' => (string) ((float) $i->get_total() + (float) $i->get_total_tax()), 'productId' => $i->get_product_id(), 'variationId' => $i->get_variation_id()], $o->get_items()));
-            $view['discount'] = (string) ((float) $o->get_discount_total() + (float) $o->get_discount_tax());
             $view['pointsUsed'] = SSC_Store::enabled('punten') ? SSC_Points::used($o->get_id()) : 0;
         }
         return $full ? apply_filters('ssc_order_view', $view, $o) : $view;
