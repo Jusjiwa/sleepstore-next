@@ -1,0 +1,138 @@
+/* Het SleepStore scherm en de vensters bij een bestelling. Alles staat onder .ssc of begint met ssc-, dus de rest van WordPress verandert niet. */
+@font-face{font-family:"SS Nunito";src:url(nunito-sans.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+.toplevel_page_sleepstore-core #wpcontent{padding-left:0;background:#f5f5f4}
+.toplevel_page_sleepstore-core #wpfooter{display:none}
+.ssc{--ink:#1c1b19;--muted:#5d5a54;--line:#e3e1dc;--field:#8a867e;--soft:#f5f5f4;--ok:#17693a;color:var(--ink);font:400 14px/1.5 "SS Nunito",sans-serif;font-variant-numeric:tabular-nums}
+.ssc.wrap{margin:0;min-height:calc(100vh - 32px)}
+.ssc *{box-sizing:border-box}
+.ssc header{display:flex;align-items:center;gap:40px;padding:0 32px;border-bottom:1px solid var(--line);background:#fff}
+.ssc header img{flex:none;display:block;width:120px;height:auto}
+.ssc nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ssc nav a{display:flex;align-items:center;height:64px;padding:2px 12px 0;border-bottom:2px solid transparent;color:var(--muted);font-weight:600;text-decoration:none;white-space:nowrap}
+.ssc nav a:hover{color:var(--ink)}
+.ssc nav a[aria-current]{border-color:var(--ink);color:var(--ink)}
+.ssc main{max-width:1264px;padding:32px 32px 64px}
+.ssc .wp-header-end{display:none}
+.ssc .notice{margin:0 0 24px;border-radius:4px}
+.ssc h1{margin:0 0 24px;padding:0;color:var(--ink);font:700 24px/1.3 "SS Nunito",sans-serif}
+.ssc h2{margin:0;padding:0;color:var(--ink);font:700 16px/1.4 "SS Nunito",sans-serif}
+.ssc p{max-width:72ch;margin:0 0 12px;color:var(--muted);font-size:14px}
+.ssc p strong{color:var(--ink)}
+.ssc p:last-child{margin-bottom:0}
+.ssc main a:not(.button),.ssc-pop a:not(.button){color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--field);text-underline-offset:3px}
+.ssc main a:not(.button):hover,.ssc-pop a:not(.button):hover{text-decoration-color:var(--ink)}
+.ssc :is(a,button,input,summary):focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:none}
+
+/* Vlakken */
+.ssc-paneel{margin:0 0 24px;padding:24px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ssc section:empty{display:none}
+.ssc-paneel>h2,.ssc-paneel>.ssc-kop{margin-bottom:16px}
+.ssc-los:not(:last-child){margin-bottom:24px}
+.ssc-kop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.ssc-kop p{margin:2px 0 0}
+.ssc-twee{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.ssc-melding{padding:12px 16px;border-radius:6px;background:var(--soft);color:var(--ink)!important;max-width:none!important}
+.ssc .ssc-melding{margin-bottom:24px}
+.ssc-tegels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin:0}
+.ssc-tegels div+div{padding-left:24px;border-left:1px solid var(--line)}
+.ssc-tegels dt{color:var(--muted)}
+.ssc-tegels dd{margin:4px 0 0;font-size:26px;font-weight:700;line-height:1.3}
+.ssc-tegels small{color:var(--muted);font-size:14px;font-weight:600}
+.ssc-tegels.status{gap:16px;margin-bottom:24px}
+.ssc-tegels.status div{padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ssc-tegels.status dt{color:var(--ink);font-weight:700}
+.ssc-tegels.status dd{font-size:14px}
+
+/* Knoppen en velden */
+.ssc .button,.ssc .button:focus{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin:0;padding:0 14px;border:1px solid var(--field);border-radius:6px;background:#fff;color:var(--ink);font:600 14px/1.2 "SS Nunito",sans-serif;text-decoration:none;white-space:nowrap;box-shadow:none;cursor:pointer}
+.ssc .button:hover{border-color:var(--ink);background:var(--soft);color:var(--ink)}
+.ssc .button-primary,.ssc .button-primary:focus{border-color:var(--ink);background:var(--ink);color:#fff}
+.ssc .button-primary:hover{border-color:#3a3834;background:#3a3834;color:#fff}
+.ssc-link{padding:6px 0;border:0;background:none;color:var(--ink);font:600 14px/1.4 "SS Nunito",sans-serif;text-decoration:underline;text-decoration-color:var(--field);text-underline-offset:3px;white-space:nowrap;cursor:pointer}
+.ssc-link:hover{text-decoration-color:var(--ink)}
+.ssc-knoppen{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ssc form{max-width:440px;margin:0}
+.ssc form label{display:block;margin:0 0 16px;font-size:14px;font-weight:600}
+.ssc form label:has([type=checkbox],[type=radio]){display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.ssc input:is([type=text],[type=tel],[type=email],[type=number],[type=search],[type=url]){display:block;width:100%;height:40px;margin:6px 0 0;padding:0 12px;border:1px solid var(--field);border-radius:6px;background:#fff;color:var(--ink);font:400 15px/1.4 "SS Nunito",sans-serif;box-shadow:none}
+.ssc input:is([type=checkbox],[type=radio]){flex:none;width:18px;height:18px;margin:1px 0 0;border-color:var(--field);box-shadow:none}
+.ssc input[type=checkbox]:checked{border-color:var(--ink);background:var(--ink)}
+.ssc input[type=checkbox]:checked::before{width:22px;height:22px;margin:-3px;filter:brightness(0) invert(1)}
+.ssc input[type=radio]:checked{border-color:var(--ink);background:#fff}
+.ssc input[type=radio]:checked::before{width:10px;height:10px;margin:3px;background:var(--ink)}
+.ssc input.ssc-schakel{display:block;width:36px;height:20px;margin:0;border:0;border-radius:99px;background:#a9a59d;transition:background .15s;cursor:pointer}
+.ssc input.ssc-schakel::before,.ssc input.ssc-schakel:checked::before{content:"";float:none;display:block;width:16px;height:16px;margin:2px;border-radius:50%;background:#fff;filter:none;transition:transform .15s}
+.ssc input.ssc-schakel:checked{background:var(--ok)}
+.ssc input.ssc-schakel:checked::before{transform:translateX(16px)}
+.ssc form label.naast{display:grid;grid-template-columns:1fr 110px;gap:16px;align-items:center;font-weight:400}
+.ssc form label.naast input{margin:0}
+.ssc form.ssc-zoek{display:flex;gap:8px;max-width:640px}
+.ssc form.ssc-zoek input{flex:1;margin:0}
+.ssc form.ssc-zoek .button{min-height:40px;padding:0 20px}
+#ssc-berichten{margin-top:20px}
+
+/* Tabellen en lijsten */
+.ssc-tabel{overflow-x:auto}
+.ssc-tabel+p{margin-top:16px}
+.ssc table{width:100%;border-collapse:collapse;font-size:14px}
+.ssc th{padding:0 20px 10px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600;text-align:left;white-space:nowrap}
+.ssc td{padding:14px 20px 14px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.ssc td p{min-width:180px;margin:1px 0 0}
+.ssc :is(th,td):last-child{padding-right:0}
+.ssc tbody tr:last-child td{border-bottom:0;padding-bottom:0}
+.ssc-lijst{margin:0}
+.ssc-lijst div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.ssc-lijst div:last-child{padding-bottom:0}
+.ssc-lijst dd{margin:0}
+.ssc-lijst strong{font-size:15px}
+.ssc-cijfers{display:flex;flex-wrap:wrap;gap:16px 56px;margin:0}
+.ssc-cijfers dt{color:var(--muted)}
+.ssc-cijfers dd{margin:0;font-size:26px;font-weight:700}
+.ssc-todo{margin:0}
+.ssc-todo li{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:0;padding:16px 0;border-top:1px solid var(--line)}
+.ssc-todo li:last-child{padding-bottom:0}
+.ssc-todo p,.ssc-tip p,.ssc-rij p{margin:2px 0 0}
+.ssc progress{display:block;width:100%;height:6px;margin-top:10px;border:0;border-radius:99px;background:var(--line);overflow:hidden;appearance:none}
+.ssc progress::-webkit-progress-bar{background:var(--line)}
+.ssc progress::-webkit-progress-value{background:var(--ink)}
+.ssc progress::-moz-progress-bar{background:var(--ink)}
+.ssc-tag{display:inline-block;padding:2px 8px;border-radius:4px;background:#ecebe8;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.ssc-tag.ok{background:#e4f2e8;color:var(--ok)}
+
+/* Klant */
+.ssc-klant{align-items:center;margin-bottom:24px}
+.ssc-klant h2{font-size:20px}
+.ssc-rij{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px 20px;align-items:center;min-height:60px;padding:10px 0;border-top:1px solid var(--line)}
+.ssc-rij:first-child{margin-top:-10px;border-top:0}
+.ssc-rij>span{color:var(--muted)}
+.ssc-rij strong{margin-right:8px;overflow-wrap:anywhere}
+.ssc-tip{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:16px;padding:16px;border-radius:6px;background:var(--soft)}
+.ssc .ssc-groot{margin:4px 0 0;color:var(--ink);font-size:30px;font-weight:700;line-height:1.2}
+aside.ssc-paneel>h2{margin:0}
+aside.ssc-paneel form{margin-top:20px}
+aside.ssc-paneel form .button,.ssc-pop form .button{width:100%;min-height:40px}
+.ssc-keuze{display:grid;grid-template-columns:1fr 1fr;margin:0 0 16px;padding:3px;border-radius:8px;background:#ecebe8}
+.ssc form .ssc-keuze label{display:flex;justify-content:center;align-items:center;height:36px;margin:0;border-radius:6px;color:var(--muted);font-weight:600;cursor:pointer}
+.ssc-keuze label:has(:checked){background:#fff;color:var(--ink)!important;box-shadow:0 1px 2px rgb(28 27 25/.16)}
+.ssc-keuze label:has(:focus-visible){outline:2px solid var(--ink)}
+.ssc .ssc-keuze input{position:absolute;opacity:0;pointer-events:none}
+
+/* Venster */
+.ssc-pop{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 64px);margin:auto;padding:24px;border:0;border-radius:8px;background:#fff;color:var(--ink);box-shadow:0 16px 48px rgb(28 27 25/.24);font-size:14px;white-space:normal}
+.ssc-pop::backdrop{background:rgb(28 27 25/.45)}
+.ssc-pop-kop{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
+.ssc-pop h2{font-size:18px}
+.ssc-pop form{margin:16px 0}
+.ssc .ssc-tekst{padding:14px 16px;border-radius:6px;background:var(--soft);color:var(--ink)}
+
+/* Blok bij een bestelling in WooCommerce */
+.ssc-stuur{display:grid;gap:8px}
+.ssc-verstuurd li{padding-bottom:8px;border-bottom:1px solid #e3e1dc}
+.ssc-verstuurd span{display:block;color:#5d5a54}
+
+@media (max-width:1100px){.ssc-twee{grid-template-columns:minmax(0,1fr)}.ssc-tegels{grid-template-columns:1fr 1fr;gap:16px 24px}.ssc-tegels:not(.status) div:nth-child(3){padding-left:0;border-left:0}}
+@media (max-width:782px){
+.ssc header{gap:0;padding:16px 16px 0;flex-direction:column;align-items:stretch}.ssc nav{margin:0 -12px}.ssc nav a{height:52px}
+.ssc main{padding:24px 16px 48px}.ssc-paneel{padding:20px 16px}
+.ssc-rij{grid-template-columns:minmax(0,1fr)}.ssc-klant,.ssc-todo li,.ssc-tip{flex-direction:column;align-items:flex-start}
+}

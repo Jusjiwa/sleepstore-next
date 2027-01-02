@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SleepStore Core
  * Description: De kern van SleepStore naast WooCommerce: klantaccounts voor de site sleepstore.sr, inloggen met een code via WhatsApp of mail, berichten over bestellingen, en losse modules.
- * Version: 0.2.2
+ * Version: 0.9.0
  * Requires PHP: 8.1
  * Author: SleepStore N.V.
  *
@@ -17,7 +17,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-foreach (['phone', 'store', 'whatsapp', 'login', 'checkout', 'admin'] as $ssc_file) require_once __DIR__ . "/includes/$ssc_file.php";
+foreach (['phone', 'store', 'whatsapp', 'login', 'checkout', 'admin', 'messages'] as $ssc_file) require_once __DIR__ . "/includes/$ssc_file.php";
 
 final class SleepStore_Core {
     const NS = 'sleepstore/v1';
@@ -33,10 +33,13 @@ final class SleepStore_Core {
             if (!wp_next_scheduled('ssc_daily')) wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'ssc_daily');
         });
         add_action('ssc_daily', [SSC_Store::class, 'cleanup']);
+        add_action('ssc_daily', fn() => SSC_Admin::seen('dagtaak'), 99);
         SSC_Store::hooks();
         SSC_WhatsApp::hooks();
         SSC_Checkout::hooks();
         SSC_Admin::hooks();
+        require_once __DIR__ . '/modules/hulp.php';
+        SSC_Messages::hooks();
         foreach (glob(__DIR__ . '/modules/*/module.php') ?: [] as $file) require_once $file;
     }
 
@@ -44,7 +47,7 @@ final class SleepStore_Core {
         return defined('SLEEPSTORE_CORE_SECRET') ? (string) SLEEPSTORE_CORE_SECRET : '';
     }
 
-    private static function site_url(): string {
+    public static function site_url(): string {
         return defined('SLEEPSTORE_SITE_URL') ? rtrim((string) SLEEPSTORE_SITE_URL, '/') : 'https://sleepstore.sr';
     }
 
@@ -60,13 +63,17 @@ final class SleepStore_Core {
         ksort($query);
         $qs = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         $payload = $ts . "\n" . $req->get_method() . "\n" . $path . ($qs !== '' ? '?' . $qs : '') . "\n" . $req->get_body();
-        return hash_equals(hash_hmac('sha256', $payload, $secret), $sig);
+        if (!hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) return false;
+        SSC_Admin::seen('site');
+        return true;
     }
 
     public static function routes(): void {
         $r = function (string $path, string $method, callable $cb) {
             register_rest_route(self::NS, $path, ['methods' => $method, 'callback' => $cb, 'permission_callback' => [self::class, 'verify']]);
         };
+        // Welke versie er echt draait op het web, voor het bijwerken (wordpress-plugin/bijwerken).
+        $r('/health', 'GET', fn() => ['version' => get_file_data(__FILE__, ['v' => 'Version'])['v']]);
         $r('/auth/login', 'POST', [self::class, 'login']);
         $r('/auth/reset', 'POST', [self::class, 'reset_request']);
         $r('/auth/reset/confirm', 'POST', [self::class, 'reset_confirm']);
@@ -112,6 +119,7 @@ final class SleepStore_Core {
                 return $e->rest();
             } catch (Throwable $e) {
                 error_log('[sleepstore-core] ' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
+                SSC_Admin::failed(basename($e->getFile()) . ':' . $e->getLine());
                 return self::err('ssc_error', 'Er ging iets mis. Probeer het opnieuw.', 500);
             }
         };

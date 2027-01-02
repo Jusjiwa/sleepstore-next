@@ -1,0 +1,63 @@
+<?php
+$add = function (string $name, string $text, array $in, int $order = 0, string $status = 'publish') { $id = wp_insert_post(['post_type' => 'ssc_review', 'post_title' => $name, 'post_content' => $text, 'post_status' => $status, 'menu_order' => $order]); SSC_Reviews::store($id, $in); return $id; };
+$add('Tweede', '<b>Goed</b> kussen', ['ssc_source' => 'facebook', 'ssc_month' => '2026-11', 'ssc_products' => '12, x,15', 'ssc_categories' => ['kussens'], 'ssc_featured' => '1'], 2);
+$add('Eerste', 'Top', ['ssc_source' => 'verzonnen', 'ssc_month' => '2026-13'], 1);
+$add('Concept', 'Nog niet', [], 0, 'draft');
+$d = T::site('GET', '/reviews')->get_data();
+T::same('volgorde, zonder concepten', ['Eerste', 'Tweede'], array_column($d['reviews'], 'name'));
+T::same('gegevens', ['Goed kussen', 'facebook', '2026-11', true, [12, 15], ['kussens']], array_values(array_intersect_key($d['reviews'][1], array_flip(['text', 'source', 'month', 'featured', 'products', 'categories']))));
+T::same('onzin wordt leeg', ['overig', ''], [$d['reviews'][0]['source'], $d['reviews'][0]['month']]);
+// Foto van de klant
+$file = wp_tempnam('klant.png'); $im = imagecreatetruecolor(400, 300); imagepng($im, $file);
+require_once ABSPATH . 'wp-admin/includes/image.php'; require_once ABSPATH . 'wp-admin/includes/media.php'; require_once ABSPATH . 'wp-admin/includes/file.php';
+$photo = media_handle_sideload(['name' => 'klant.png', 'tmp_name' => $file], 0);
+T::same('zonder foto: null', [null, null], array_column($d['reviews'], 'photo'));
+T::same('foto geplaatst', '', is_wp_error($photo) ? $photo->get_error_message() : '');
+set_post_thumbnail($d['reviews'][1]['id'], $photo);
+$url = T::site('GET', '/reviews')->get_data()['reviews'][1]['photo'];
+T::ok('klein vierkant plaatje', is_string($url) && str_ends_with($url, '-150x150.png'));
+T::ok('vak voor de foto bij het invoeren', post_type_supports('ssc_review', 'thumbnail') && current_theme_supports('post-thumbnails', 'ssc_review'));
+ob_start(); SSC_Reviews::admin(); T::same('foto in de lijst', 1, substr_count(ob_get_clean(), 'border-radius:50%'));
+wp_delete_attachment($photo, true);
+T::same('foto gewist: weer null', null, T::site('GET', '/reviews')->get_data()['reviews'][1]['photo']);
+T::same('totaalcijfer', ['4.8', 19], [$d['score'], $d['count']]);
+T::same('niet openbaar', false, is_post_type_viewable('ssc_review'));
+
+// Vragen om een recensie
+$order = function (int $u) { $o = new WC_Order(); $o->set_customer_id($u); $o->add_product(T::product('48'), 1); $o->calculate_totals(); $o->save(); return $o; };
+$planned = fn(WC_Order $o) => as_next_scheduled_action('ssc_review_ask', [$o->get_id(), 1], 'sleepstore-core');
+$u = T::customer();
+SSC_Store::set_customer($u, ['phone' => '5978680077', 'phone_at' => time(), 'wa_ok' => time()]);
+SSC_Store::save(['review_ask' => false]);
+$o = $order($u); $o->update_status('completed');
+T::same('staat uit: niets ingepland', false, $planned($o));
+T::same('staat uit: niets verstuurd', 'skipped', SSC_Reviews::ask($o->get_id()));
+SSC_Store::save(['review_ask' => true]);
+$a = $order($u);
+T::same('nog niet afgerond', 'skipped', SSC_Reviews::ask($a->get_id()));
+$a->update_status('completed');
+$at = $planned($a);
+T::ok('na 7 dagen, overdag', $at >= time() + 7 * DAY_IN_SECONDS - 60 && $at < time() + 8 * DAY_IN_SECONDS && (int) gmdate('G', $at - 3 * HOUR_IN_SECONDS) >= 8 && (int) gmdate('G', $at - 3 * HOUR_IN_SECONDS) < 21);
+SSC_Store::set_customer($u, ['wa_ok' => 0]);
+T::same('zonder toestemming niet', 'skipped', SSC_Reviews::ask($a->get_id()));
+SSC_Store::set_customer($u, ['wa_ok' => time(), 'phone_at' => 0]);
+T::same('nummer niet bevestigd', 'skipped', SSC_Reviews::ask($a->get_id()));
+SSC_Store::set_customer($u, ['phone_at' => time()]);
+T::same('verstuurd', 'sent', SSC_Reviews::ask($a->get_id()));
+T::same('zelfde klant, andere bestelling', 'skipped', SSC_Reviews::ask($o->get_id()));
+delete_user_meta($u, '_ssc_review_asked');
+T::same('ook tegelijk hooguit één', 'skipped', SSC_Reviews::ask($o->get_id()));
+T::same('één bericht', ['review_ask'], array_column(T::$sent, 1));
+$v = T::customer(); SSC_Store::set_customer($v, ['phone' => '5978680078', 'phone_at' => time(), 'wa_ok' => time()]);
+$r = $order($v); $r->update_status('completed'); wc_create_refund(['order_id' => $r->get_id(), 'amount' => '10']);
+T::same('geld terug: niet vragen', 'skipped', SSC_Reviews::ask($r->get_id()));
+T::same('gast', 'skipped', SSC_Reviews::ask((function () use ($order) { $g = $order(0); $g->update_status('completed'); return $g->get_id(); })()));
+// STOP sturen trekt de toestemming in
+$hook = function (string $from, string $text, bool $sign = true) { $b = wp_json_encode(['entry' => [['changes' => [['value' => ['messages' => [['from' => $from, 'type' => 'text', 'text' => ['body' => $text]]]]]]]]]); $q = new WP_REST_Request('POST', '/sleepstore/v1/wa/webhook'); $q->set_body($b); $q->set_header('X-Hub-Signature-256', 'sha256=' . ($sign ? hash_hmac('sha256', $b, SLEEPSTORE_WA_APP_SECRET) : str_repeat('0', 64))); return rest_do_request($q)->get_status(); };
+$ok = fn() => (bool) SSC_Store::customer($v)->wa_ok;
+$hook('5978680078', 'Wanneer stop de actie?');
+T::ok('gewone vraag verandert niets', $ok());
+T::same('zonder handtekening', [401, true], [$hook('5978680078', 'STOP', false), $ok()]);
+T::same('stop', [200, false], [$hook('5978680078', ' Stop! '), $ok()]);
+as_unschedule_all_actions('ssc_review_ask');
+SSC_Store::save(['review_ask' => false]);

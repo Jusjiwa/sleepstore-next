@@ -42,3 +42,33 @@ Voorbeeld: 7547, "Je kunt hem ophalen in Hermitage Mall, Unit 54." of "We bezorg
 > Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {{1}}. Heb jij dit niet gedaan? Bel dan meteen 468 000.
 
 Voorbeeld: 1177. Geen knop.
+
+## 6. `sleepstore_weer_op_voorraad`, categorie Marketing
+
+> Goed nieuws: {{1}} is weer op voorraad. Je vroeg ons om een bericht zodra het binnen was.
+>
+> We houden niets vast tot je bestelt, dus wacht niet te lang als je het graag wilt hebben.
+
+Knop, website met variabel eind: tekst "Bekijk het product", adres `https://sleepstore.sr/{{1}}`
+
+Voorbeeld: "Memory Foam hoofdkussen", knop `product/memory-foam-hoofdkussen`. Dit bericht gaat één keer, alleen naar wie zich zelf
+voor dit product heeft aangemeld (module voorraadmelding). Reken op het tarief voor marketing, ongeveer 6 dollarcent per bericht.
+
+## 7. `sleepstore_recensie`, categorie Marketing
+
+> Bevalt je aankoop bij SleepStore? Met een korte recensie help je andere mensen in Suriname kiezen. Dat duurt één minuut.
+>
+> Liever geen berichten? Stuur STOP of bel 468 000.
+
+Knop, website met vast adres: tekst "Schrijf een recensie", adres: de pagina op Facebook of Google waar klanten een recensie
+schrijven (nog te kiezen). Geen variabelen. Dit bericht gaat hooguit eens per jaar, alleen naar wie aanbiedingen via WhatsApp
+goed vindt (module recensies). Bied er nooit iets voor aan: dat mag niet van Google en Facebook.
+
+## 8. `sleepstore_factuur`, categorie Utility
+
+Kop: document (PDF).
+
+> Hier is je factuur van bestelling {{1}}. Vragen? Bel 468 000.
+
+Voorbeeld: 7547. Geen knop. Gaat alleen als een medewerker hem vanuit de bestelling stuurt. Op de factuur staan naam en adres, dus
+is het nummer niet door de klant zelf bevestigd, dan moet de medewerker aanvinken dat het is nagekeken.

@@ -23,9 +23,12 @@ export interface WooProductRaw {
   attributes?: { name: string; options?: string[]; variation?: boolean; visible?: boolean }[];
   categories?: { slug: string }[];
   total_sales?: number | string;
+  /** Alleen de nummers. */
+  variations?: number[];
 }
 export interface WooVariationRaw {
   id: number;
+  parent_id?: number;
   status?: string;
   price: string;
   regular_price: string;

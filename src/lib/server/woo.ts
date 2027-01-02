@@ -34,6 +34,7 @@ export interface WooOrder {
   meta_data: WooMeta[];
 }
 export interface WooStockItem {
+  status?: string;
   price: string;
   stock_status: string;
   stock_quantity: number | null;

@@ -3,6 +3,7 @@
 import { familyOfProduct } from "@/config/structure";
 import { SITE } from "@/config/site";
 import { MAX_QTY_PER_LINE, lineKey } from "@/lib/cart";
+import snapshot from "@/data/catalog-snapshot.json";
 import { variantText } from "@/lib/catalog/format";
 import type { Product } from "@/lib/catalog/types";
 import { checkoutRequestSchema, type CheckoutInfo, type CheckoutRequest, type CheckoutResponse, type OrderSummary } from "@/lib/checkout-schema";
@@ -41,6 +42,7 @@ export interface CheckoutDeps {
 type Line = CheckoutRequest["lines"][number];
 
 const MIN_FORM_MS = 3_000;
+const CATALOG_WAIT_MS = 2_000;
 const PICKUP_TITLE = "Ophalen in de winkel, Hermitage Mall Unit 54";
 const DELIVERY_NOTE = "Bezorging uitsluitend op zaterdag binnen Paramaribo. Adres handmatig controleren.";
 const NOT_LIVE = "Online bestellen is op dit moment nog niet mogelijk. Bestel via WhatsApp of kom langs in onze winkel.";
@@ -122,8 +124,13 @@ export async function processCheckout(body: unknown, ctx: CheckoutContext = {}, 
   const lines = mergeLines(req.lines);
   if (!lines) return fail("validation", `Je kunt maximaal ${MAX_QTY_PER_LINE} stuks per product bestellen.`, { fields: { lines: "Te veel stuks." } });
 
-  const products = await d.catalog();
-  const resolved = lines.map((l) => ({ line: l, r: resolveLine(products, l) }));
+  // Live komen prijs en voorraad hieronder rechtstreeks uit WooCommerce; de catalogus zegt alleen of een product bestaat.
+  // Is die net aan het verversen, dan wacht de klant hooguit even en telt de momentopname.
+  const match = (products: Product[]) => lines.map((l) => ({ line: l, r: resolveLine(products, l) }));
+  const catalog = d.catalog();
+  const quick = d.env.demoMode ? await catalog : await Promise.race([catalog, d.wait(CATALOG_WAIT_MS).then(() => snapshot.products as Product[])]);
+  let resolved = match(quick);
+  if (resolved.some((x) => !x.r)) resolved = match(await catalog);
   const unknown = resolved.find((x) => !x.r);
   if (unknown) return fail("validation", "Een product in je winkelmand bestaat niet meer. Haal het uit je winkelmand en probeer het opnieuw.", { fields: { lines: "Onbekend product." } });
 
@@ -162,7 +169,7 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       const item = await woo.getStockItem(l.productId, l.variationId || undefined);
       const managed = item.manage_stock === true && typeof item.stock_quantity === "number";
       const backorder = item.stock_status === "onbackorder";
-      if (!item.purchasable || item.stock_status === "outofstock" || (managed && !backorder && item.stock_quantity! < l.qty)) {
+      if (!item.purchasable || (item.status && item.status !== "publish") || item.stock_status === "outofstock" || (managed && !backorder && item.stock_quantity! < l.qty)) {
         return fail("out_of_stock", "Een product in je winkelmand is helaas niet (voldoende) op voorraad.", { fields: { lines: lineKey(l) } });
       }
       const priceCents = parseUsdToCents(item.price);

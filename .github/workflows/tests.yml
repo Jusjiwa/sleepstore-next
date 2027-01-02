@@ -1,0 +1,82 @@
+# Draait bij elke wijziging. Alleen lezen, geen sleutels: alles gebeurt in een lege proefwinkel die daarna weg is.
+name: Tests
+on:
+  push:
+  workflow_dispatch:
+defaults:
+  run:
+    shell: bash # stopt ook als het eerste deel van een pijp faalt
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npx next typegen && npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  plugin:
+    name: SleepStore Core (${{ matrix.proef }}, ${{ matrix.naam }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        proef: [modules, inloggen, bijwerken]
+        woo: ["11.1", ""]
+        include:
+          - { woo: "11.1", naam: zoals de winkel }
+          - { woo: "", naam: nieuwste WooCommerce }
+    env:
+      WINKEL: /tmp/winkel/www # geen .. in het pad, dan weigert WordPress uploads
+      WP: /tmp/wp
+      PHP_CLI_SERVER_WORKERS: 6
+      XDEBUG_MODE: "off"
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false, fetch-depth: 0 } # de hele geschiedenis, voor de vorige versie
+      - name: Database en WP-CLI
+        run: |
+          sudo systemctl start mysql
+          mysql -h127.0.0.1 -uroot -proot -e "CREATE DATABASE shop; CREATE USER shop@'%' IDENTIFIED BY 'shop'; GRANT ALL ON shop.* TO shop@'%'; GRANT PROCESS ON *.* TO shop@'%'"
+          cd "$RUNNER_TEMP"
+          u=https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
+          curl -fsSLo wp.phar $u && curl -fsSL $u.sha512 | awk '{print $1 "  wp.phar"}' | sha512sum -c
+          printf '#!/bin/bash\nexec php -d memory_limit=512M %s/wp.phar "$@"\n' "$RUNNER_TEMP" > "$WP" && chmod +x "$WP"
+          php -v
+      - name: Proefwinkel
+        run: |
+          wordpress-plugin/proefwinkel.sh "$WINKEL" "${{ matrix.woo }}"
+          php -d memory_limit=512M -S 127.0.0.1:8099 -t "$WINKEL" wordpress-plugin/router.php >"$RUNNER_TEMP/web.log" 2>&1 &
+      - name: Alle modules
+        if: matrix.proef == 'modules'
+        run: |
+          php wordpress-plugin/sleepstore-core/tests/phone-test.php
+          t=wordpress-plugin/sleepstore-core/modules/test.php
+          "$WP" --path="$WINKEL" eval-file $t
+          "$WP" --path="$WINKEL" eval-file $t | tee uit.txt
+          grep -qE '^Samen: [0-9]+ goed, 0 fout' uit.txt
+      - name: Inloggen
+        if: matrix.proef == 'inloggen'
+        run: |
+          "$WP" --path="$WINKEL" eval-file wordpress-plugin/sleepstore-core/tests/login-test.php | tee uit.txt
+          grep -qE '^[0-9]+ goed, 0 fout' uit.txt
+      - name: Bijwerken van oud naar nieuw en terug
+        if: matrix.proef == 'bijwerken'
+        run: wordpress-plugin/bijwerken/test.sh "$WINKEL"
+      - name: Logboek bij een fout
+        if: failure()
+        run: tail -n 60 "$WINKEL/../wordpress.log" "$RUNNER_TEMP/web.log" || true

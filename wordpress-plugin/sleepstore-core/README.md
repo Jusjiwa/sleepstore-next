@@ -10,8 +10,89 @@ De ene eigen plugin naast WooCommerce. De site praat ermee via `/wp-json/sleepst
 | `includes/login.php` | Inloggen met een code, bestaande klanten herkennen, nummer en mailadres wijzigen |
 | `includes/whatsapp.php` | Versturen via Meta, limieten, kosten, webhook |
 | `includes/checkout.php` | Hooguit één bestelling per checkout id |
-| `includes/admin.php` | WooCommerce, SleepStore: instellingen, kosten, nummers inlezen, nummer koppelen |
+| `includes/admin.php` | Het SleepStore scherm: tabs, overzicht, instellingen, nummers inlezen |
+| `includes/messages.php` | Tab WhatsApp en berichten sturen vanuit een bestelling |
 | `modules/<naam>/module.php` | Losse onderdelen, worden vanzelf geladen; schakelaar via `SSC_Store::enabled('<naam>')` |
+
+## Onderdelen (modules)
+
+Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt uit: geen haken in WooCommerce en geen routes.
+`modules/hulp.php` is de gedeelde basis: tabellen, routes, formulieren.
+
+| Module | Wat | Routes (`/sleepstore/v1`) |
+|---|---|---|
+| `koersen` | Hoeveel SRD en EUR één dollar is, voor site, kassa en berichten. Legt de koers per bestelling vast | `GET /rates` |
+| `voorraadmelding` | Klant laat een WhatsApp nummer achter en krijgt één bericht als een product weer binnen is | `POST /stock-alert` |
+| `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
+| `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
+| `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
+| `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
+| `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
+| `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
+| `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
+
+### Het scherm in WordPress
+
+Menu SleepStore, met tabs bovenaan. Alleen wat bij de headless site hoort; bestellingen, producten, prijzen en voorraad
+blijven in WooCommerce. Elke module zet zijn eigen tab neer met `SSC_Module::section()` en meldt werk met `SSC_Module::todo()`.
+De stijl is één klein bestand, `assets/admin.css`, dat alleen op dit scherm laadt.
+
+Het overzicht laat zien of alles werkt: laatste contact van de site en de kassa (hooguit elke 5 minuten bewaard), berichten
+die niet aankwamen, onverwachte fouten (alleen de plek in de code), mislukte achtergrondtaken en of de dagelijkse controle draait.
+
+Tab WhatsApp en het blok "WhatsApp naar de klant" bij een bestelling staan in `includes/messages.php`: per soort bericht aan of
+uit, de naam van het sjabloon bij Meta, aantallen, kosten en opnieuw sturen. De tekst zelf staat bij Meta vast. De factuur gaat als
+PDF mee (geüpload bij Meta, nooit een openbare link) en alleen naar een bevestigd nummer, of nadat de medewerker het nummer nakeek.
+
+### Claude koppelen
+
+Module `claude` maakt van SleepStore Core een connector voor claude.ai. Aanzetten bij Instellingen, daar op Koppelen
+klikken (geldt 15 minuten), het adres plakken in Claude, Connectors, eigen connector, en als beheerder kiezen voor alleen meekijken of ook aanpassen.
+
+- Een vaste lijst hulpmiddelen, die dezelfde functies gebruiken als de knoppen in het scherm. Geen SQL, bestanden, wachtwoorden,
+  terugbetalingen of verwijderen. Een nieuw hulpmiddel hoort in `SSC_Claude::tools()` met een `do_` functie en een test.
+- Alles wat naar Claude gaat, loopt door `mask()`: telefoonnummers en mailadressen deels verborgen. Namen wel, adressen nooit.
+- Een wijziging vertelt eerst wat er gebeurt en geeft een code; pas met die code en dezelfde velden gebeurt het. Hooguit 30 per uur,
+  in het logboek met "Claude". Een koers wijkt hooguit 20 procent af van gisteren.
+- Kies in Claude nooit "altijd toestaan" bij de hulpmiddelen die wijzigen, zeker niet bij `account_overzetten`. Trapt Claude in tekst van
+  een klant, dan is die vraag de laatste rem.
+- `status` bevat nooit tekst van klanten; een todo waar die in staat geeft ook `'kort'` mee.
+- Eén koppeling tegelijk, alleen met claude.ai. Sleutels staan gehasht in `ssc_claude`. Verbreken of module uit werkt meteen.
+- De webserver moet `/.well-known/oauth-authorization-server` en `/sleepstore-claude` aan WordPress doorgeven, zonder cache.
+
+### Andere eigen plugins op de shop
+
+| Plugin | Wat ermee |
+|---|---|
+| Woo SRD Display & Notes (Piralco) | Mag aan blijven tot de nieuwe site live is. Beide gebruiken dezelfde opties `pws_usd_to_srd` en `pws_usd_to_eur`, dus er is altijd één koers. Gaat hij uit, dan toont `koersen` de prijzen en bedragen zelf |
+| SleepStore POS Companion | Blijft aan. De code is besloten en deze repo openbaar, dus hij zit niet in deze map. Samenvoegen kan wel: leg `sleepstore-pos.php` uit de repo sleepstore-pos als `modules/kassa/companion.php` in de zip, zet module `kassa` aan en daarna de losse plugin uit. Zelfde tabel, dus de kassa merkt er niets van. Activeer de losse plugin daarna niet opnieuw: WordPress weigert dat met een foutmelding |
+| SleepStore Leads | Blijft aan zolang de december site draait. De aanmeldingen zijn over te nemen met een knop bij `voorraadmelding` |
+
+### De kassa
+
+De kassa gebruikt zijn eigen WooCommerce sleutel. In de repo sleepstore-pos zet `WOO_RATES=1` het overnemen van de koersen aan.
+
+### Klanten helpen
+
+Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op nummer, mailadres, naam, klantnummer of
+`#bestelnummer`. Elke wijziging vraagt een reden en staat met medewerker en tijd in het logboek van de klant.
+
+- Een gekoppeld nummer telt pas als de klant er zelf een code op invult, binnen 7 dagen.
+- Een losgemaakt nummer opent het account niet meer (`staff_unlink`). Na een nieuw mailadres, nieuw of los nummer of
+  "Overal uitloggen" moet de klant opnieuw inloggen. Een nieuw mailadres geeft ook bericht aan het oude adres.
+- Een bestelling verhuist met haar punten. Is er al ingewisseld, dan weigert het scherm dat als de punten niet kloppen.
+- Hoort een nummer of bestelling al bij een ander, dan verandert er niets tot de medewerker dat met een extra vinkje bevestigt.
+- Naar een account dat nog geen nummer of mailadres bevestigde gaan geen bestellingen of punten.
+- Samenvoegen maakt het nummer van het oude account los en zet het klaar bij het nieuwe, als dat nog geen nummer heeft.
+- Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
+
+### Spaarpunten, waar de regels vandaan komen
+
+Van Justin: 1 punt per betaalde dollar, 100 punten is 5 dollar, na 14 dagen te gebruiken, vervalt 12 maanden na de laatste
+aankoop, code 12 maanden geldig, iedereen begint op nul. Wie zonder account bestelde, kan de punten tot 12 maanden later nog
+ophalen (1 januari 2027); de module telt vanaf de betaling. Nog een voorstel: punten over de producten na korting, zonder
+verzendkosten, naar beneden afgerond. "Op nul" is het moment
+waarop de module voor het eerst aan gaat.
 
 ## Instellen (wp-config.php, nooit in de repo)
 
@@ -26,8 +107,13 @@ define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
 ```
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
+Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.
 Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
 zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
+
+## Bijwerken
+
+Altijd met het script in `../bijwerken`, zie de README daar.
 
 ## Aanzetten, in deze volgorde
 
@@ -77,3 +163,12 @@ wp eval-file .../tests/telling.php             # alleen lezen: wat bestaande kla
 
 De proeven `login-test.php` en `parallel-test.php` draaien alleen in een lege proefwinkel op localhost (`WP_ENVIRONMENT_TYPE` local, `SLEEPSTORE_WA_MODE`
 fake, eigen waarden voor `SLEEPSTORE_CORE_SECRET` en `SLEEPSTORE_WA_APP_SECRET`). `login-test.php` **wist daar alle klanten en bestellingen**.
+
+De modules hebben hun eigen test. De eerste keer zet het script de modules aan en stopt het; start het daarna nog een keer.
+
+```bash
+wp eval-file .../modules/test.php              # alle modules
+wp eval-file .../modules/test.php punten       # één module
+```
+
+Ook dit script **wist bestellingen, producten, coupons en punten** van de proefwinkel.
