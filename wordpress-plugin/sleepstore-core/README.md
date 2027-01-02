@@ -30,6 +30,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `meta` | Meldt een aankoop bij Meta zodra de betaling is bevestigd, alleen met toestemming van de klant | geen |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
+| `betaalbewijs` | Alles op het betaalscherm, en betaalbewijzen uploaden, bekijken en controleren. Zet een bestelling nooit zelf op betaald. Afspraken: `docs/contracts/betaalbewijs.md` | `POST /payment/view`, `/payment/proof`, `/payment/proof/remove`, `GET /me/proofs/:id` |
 | `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
 | `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
@@ -117,7 +118,11 @@ define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
 define('SLEEPSTORE_META_DATASET_ID', '...');  // module meta; leeg = uit
 define('SLEEPSTORE_META_TOKEN', '...');
 define('SLEEPSTORE_META_TEST_CODE', '');     // ingevuld = alleen naar Test Events bij Meta
+define('SLEEPSTORE_PROOF_DIR', '/pad/buiten/public_html'); // map voor betaalbewijzen; weglaten mag als private_html naast public_html staat
 ```
+
+Betaalbewijzen staan nooit in de webmap: Core weigert zo'n map en zet uploaden dan uit, met een melding op het overzicht.
+Neem de map mee in de reservekopie. Uploaden vraagt `post_max_size` van minstens 8 MB, GD en exif.
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
 Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.

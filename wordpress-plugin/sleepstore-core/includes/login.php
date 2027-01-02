@@ -437,7 +437,7 @@ final class SSC_Login {
                 'last' => self::last_key((string) $o->get_billing_last_name()),
                 'created' => $o->get_date_created() ? $o->get_date_created()->getTimestamp() : 0,
                 'live' => !$o->has_status(['cancelled', 'failed']),
-                'kassa' => (bool) $o->get_meta('_sspos_order'),
+                'kassa' => SleepStore_Core::is_kassa($o),
                 // Later aan de klant gekoppeld (winkel, samenvoegen, mail): zegt niet dat dit nummer van die klant is.
                 'linked' => (bool) $o->get_meta('_ssc_linked'),
             ];

@@ -71,7 +71,7 @@ foreach (get_posts(['post_type' => ['product', 'product_variation', 'shop_coupon
 $only = $args[0] ?? '';
 foreach ($names as $name) {
     if ($only && $only !== $name) continue;
-    foreach (['points', 'alert', 'search', 'reco', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
+    foreach (['points', 'alert', 'search', 'reco', 'proof', 'message', 'log', 'customer'] as $t) SSC_Store::run('DELETE FROM ' . SSC_Store::t($t));
     T::$sent = [];
     $before = T::$bad;
     $n = T::$good;
