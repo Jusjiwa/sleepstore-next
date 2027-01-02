@@ -17,7 +17,7 @@ if (!base || process.env.DEMO_MODE !== "false") {
     const off = missingRoutes(index, MODULE_ROUTES);
     if (off.length) console.warn(`SleepStore Core: deze onderdelen staan uit op de winkel, de site laat ze weg: ${off.join(", ")}`);
     if (missing.length) {
-      console.error(`SleepStore Core op de winkel is te oud voor deze site. Werk eerst de plugin bij. Ontbreekt: ${missing.join(", ")}`);
+      console.error(`SleepStore Core op de winkel past niet bij deze site: de plugin is te oud, of de module Betaalbewijs staat uit. Ontbreekt: ${missing.join(", ")}`);
       process.exit(1);
     }
     console.log("SleepStore Core: past bij deze site.");

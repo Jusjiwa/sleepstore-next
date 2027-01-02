@@ -1,18 +1,32 @@
 // Kern van het afrekenen: controleren, prijzen opnieuw opbouwen en (live) de WooCommerce order aanmaken.
 // Nooit prijzen uit de browser vertrouwen; nooit succes melden zonder een bevestigde WooCommerce order.
+import "server-only";
+import { cacheLife } from "next/cache";
 import { familyOfProduct } from "@/config/structure";
 import { SITE } from "@/config/site";
 import { MAX_QTY_PER_LINE, lineKey } from "@/lib/cart";
 import snapshot from "@/data/catalog-snapshot.json";
 import { variantText } from "@/lib/catalog/format";
+import { getCatalog } from "@/lib/catalog/source";
 import type { Product } from "@/lib/catalog/types";
-import { checkoutRequestSchema, type CheckoutInfo, type CheckoutRequest, type CheckoutResponse, type OrderSummary } from "@/lib/checkout-schema";
-import { RATES, allCurrencies, centsToDecimalString, parseUsdToCents } from "@/lib/money";
+import {
+  checkoutRequestSchema,
+  maxPoints,
+  pointsDiscountCents,
+  type CheckoutInfo,
+  type CheckoutRequest,
+  type CheckoutResponse,
+  type OrderSummary,
+  type PointsOffer,
+} from "@/lib/checkout-schema";
+import { RATES, allCurrencies, centsToDecimalString, parseUsdToCents, type Rates } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
-import type { CoreSession } from "./core";
+import { core, type CoreSession } from "./core";
 import { getEnv, wooConfigured, type ServerEnv } from "./env";
+import { getPoints, getShopRates } from "./modules";
 import { summaryFromWooOrder } from "./order-view";
-import { createWooClient, getMeta, type WooClient, type WooOrder } from "./woo";
+import { readSession } from "./session";
+import { createWooClient, getMeta, WooRefused, type WooClient, type WooOrder, type WooStockItem } from "./woo";
 
 export interface CheckoutContext {
   ip?: string;
@@ -34,6 +48,12 @@ export interface CheckoutDeps {
   resolve: (checkoutId: string, session?: CoreSession | null) => Promise<Resolved>;
   wait: (ms: number) => Promise<void>;
   catalog: () => Promise<Product[]>;
+  /** Wat deze klant aan punten heeft, of null als sparen uit staat of het nu niet te zien is. */
+  points: (session: CoreSession) => Promise<PointsOffer | null>;
+  /** Alleen voor checkoutInfo: bezorgtarief (bewaard), koersen en de ingelogde klant. */
+  delivery: () => Promise<number | null>;
+  rates: () => Promise<Rates | null>;
+  session: () => Promise<CoreSession | null>;
   now: () => number;
   /** Alleen order ID's en codes loggen, nooit persoonsgegevens. */
   log: (msg: string, data?: Record<string, unknown>) => void;
@@ -50,8 +70,22 @@ const UNCONFIRMED =
   "We konden je bestelling niet bevestigen. Betaal nog niets. Druk opnieuw op bestellen: je bestelling wordt niet dubbel geplaatst. Lukt het niet, neem dan contact op via WhatsApp.";
 const UNAVAILABLE = "We konden je bestelling nu niet verwerken. Er is niets besteld. Probeer het zo opnieuw of neem contact op via WhatsApp.";
 
-const fail = (code: Exclude<CheckoutResponse, { ok: true }>["code"], message: string, extra: { fields?: Record<string, string>; newTotalCents?: number } = {}): CheckoutResponse => ({ ok: false, code, message, ...extra });
+const ALREADY = "Deze bestelling is al geplaatst. Bekijk eerst die bestelling. Wil je nog iets bestellen, plaats dan een nieuwe bestelling.";
+
+type Failure = Extract<CheckoutResponse, { ok: false }>;
+const fail = (code: Failure["code"], message: string, extra: Omit<Failure, "ok" | "code" | "message"> = {}): CheckoutResponse => ({ ok: false, code, message, ...extra });
 const priceChanged = (newTotalCents: number) => fail("price_changed", "Het totaalbedrag is gewijzigd. Controleer het nieuwe bedrag en bevestig je bestelling opnieuw.", { newTotalCents });
+
+/** Punten kunnen niet zoals gevraagd. Er is dan niets besteld; de klant ziet eerst het nieuwe bedrag en kiest zelf opnieuw. */
+function pointsChanged(offer: PointsOffer | null, goodsCents: number, shippingCents: number): CheckoutResponse {
+  const usePoints = offer ? maxPoints(offer, goodsCents) : 0;
+  const newTotalCents = goodsCents + shippingCents - (offer ? pointsDiscountCents(offer, usePoints) : 0);
+  const message = usePoints ? `Je kunt nu ${usePoints} punten gebruiken. Controleer het nieuwe bedrag en bestel opnieuw.` : "Je kunt nu geen punten gebruiken. Controleer het nieuwe bedrag en bestel opnieuw.";
+  return fail("points_changed", message, { usePoints, newTotalCents });
+}
+/** Korting voor het gevraagde aantal, of null als dat aantal niet mag. */
+const discountFor = (offer: PointsOffer | null, points: number, goodsCents: number) =>
+  offer && points % offer.cost === 0 && points <= maxPoints(offer, goodsCents) ? pointsDiscountCents(offer, points) : null;
 
 /** Live bestellen kan alleen met sleutels, SleepStore Core (tegen dubbele bestellingen) en de expliciete schakelaar. */
 export const liveReady = (env: ServerEnv) => !env.demoMode && env.liveCheckoutEnabled && wooConfigured(env) && env.core.secret.length >= 32;
@@ -79,32 +113,44 @@ export function resolveLine(products: Product[], l: Line) {
   return { product, variation, name: variation ? `${name}, ${variantText(variation.attributes)}` : name };
 }
 
+/** Bezorgtarief voor de weergave, vijf minuten bewaard. Bij het bestellen vraagt de server het altijd vers op. */
+async function cachedDelivery(): Promise<number | null> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  const env = getEnv();
+  const m = await createWooClient(env).getShippingMethod(env.woo.shippingZoneId, env.woo.shippingInstanceId);
+  return m.enabled ? m.totalCents : null;
+}
+
 function deps(partial: Partial<CheckoutDeps>): CheckoutDeps {
   const env = partial.env ?? getEnv();
   return {
     env,
-    woo: partial.woo ?? createWooClient(env),
-    catalog: partial.catalog ?? (async () => (await import("@/lib/catalog/source")).getCatalog()),
-    resolve:
-      partial.resolve ??
-      (async (checkoutId, session) => (await import("./core")).core<Resolved>("POST", "/checkout/resolve", { env, body: { checkoutId, ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } })),
-    wait: partial.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
-    now: partial.now ?? Date.now,
-    log: partial.log ?? ((msg, data) => console.warn(`[checkout] ${msg}`, data ?? "")),
+    woo: createWooClient(env),
+    catalog: getCatalog,
+    resolve: (checkoutId, session) => core<Resolved>("POST", "/checkout/resolve", { env, body: { checkoutId, ...(session ? { customer: session.customerId, v: session.sessionVersion } : {}) } }),
+    points: (session) =>
+      getPoints(session).then(
+        ({ usable, cost, value }) => ({ usable, cost, value }),
+        () => null,
+      ),
+    delivery: () => cachedDelivery().catch(() => null),
+    rates: getShopRates,
+    session: readSession,
+    wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+    now: Date.now,
+    log: (msg, data) => console.warn(`[checkout] ${msg}`, data ?? ""),
+    ...partial,
   };
 }
 
-/** Voor de afrekenpagina: kan er besteld worden, en wat kost bezorgen. */
+/** Voor de afrekenpagina: kan er besteld worden, wat kost bezorgen, de koersen en de punten van een ingelogde klant. */
 export async function checkoutInfo(partial: Partial<CheckoutDeps> = {}): Promise<CheckoutInfo> {
   const d = deps(partial);
-  if (d.env.demoMode) return { demo: true, open: true, deliveryCents: d.env.demoShippingCents };
-  if (!liveReady(d.env)) return { demo: false, open: false, deliveryCents: null };
-  try {
-    const m = await d.woo.getShippingMethod(d.env.woo.shippingZoneId, d.env.woo.shippingInstanceId);
-    return { demo: false, open: true, deliveryCents: m.enabled ? m.totalCents : null };
-  } catch {
-    return { demo: false, open: true, deliveryCents: null };
-  }
+  const open = d.env.demoMode || liveReady(d.env);
+  const [session, rates, deliveryCents] = await Promise.all([open ? d.session() : null, d.env.demoMode ? RATES : d.rates(), d.env.demoMode ? d.env.demoShippingCents : open ? d.delivery() : null]);
+  const offer = session ? await d.points(session) : null;
+  return { demo: d.env.demoMode, open, deliveryCents, rates, points: offer && offer.usable >= offer.cost ? offer : null };
 }
 
 export async function processCheckout(body: unknown, ctx: CheckoutContext = {}, partial: Partial<CheckoutDeps> = {}): Promise<CheckoutResponse> {
@@ -134,19 +180,37 @@ export async function processCheckout(body: unknown, ctx: CheckoutContext = {}, 
   const unknown = resolved.find((x) => !x.r);
   if (unknown) return fail("validation", "Een product in je winkelmand bestaat niet meer. Haal het uit je winkelmand en probeer het opnieuw.", { fields: { lines: "Onbekend product." } });
 
-  return d.env.demoMode ? demoCheckout(req, resolved.map((x) => ({ line: x.line, r: x.r! })), d) : liveCheckout(req, lines, ctx, d);
+  return d.env.demoMode ? demoCheckout(req, resolved.map((x) => ({ line: x.line, r: x.r! })), ctx, d) : liveCheckout(req, lines, ctx, d);
 }
 
-function demoCheckout(req: CheckoutRequest, items: { line: Line; r: NonNullable<ReturnType<typeof resolveLine>> }[], d: CheckoutDeps): CheckoutResponse {
+/** Eindigt op het betaalscherm van de demo. Zonder ordernummer: er is niets besteld. */
+async function demoCheckout(req: CheckoutRequest, items: { line: Line; r: NonNullable<ReturnType<typeof resolveLine>> }[], ctx: CheckoutContext, d: CheckoutDeps): Promise<CheckoutResponse> {
   const sold = items.find(({ r }) => (r.variation?.stockStatus ?? r.product.stockStatus) === "outofstock");
   if (sold) return fail("out_of_stock", `${sold.r.name} is helaas niet op voorraad.`, { fields: { lines: sold.r.name } });
   const shippingCents = req.fulfilment.method === "delivery" ? d.env.demoShippingCents : 0;
   const priced = items.map(({ line, r }) => ({ name: r.name, qty: line.qty, lineTotalCents: (r.variation?.priceCents ?? r.product.priceCents) * line.qty }));
-  const totalCents = priced.reduce((s, l) => s + l.lineTotalCents, 0) + shippingCents;
+  const goodsCents = priced.reduce((s, l) => s + l.lineTotalCents, 0);
+  let discountCents = 0;
+  if (req.usePoints) {
+    const offer = ctx.session ? await d.points(ctx.session) : null;
+    const discount = discountFor(offer, req.usePoints, goodsCents);
+    if (discount === null) return pointsChanged(offer, goodsCents, shippingCents);
+    discountCents = discount;
+  }
+  const totalCents = goodsCents + shippingCents - discountCents;
   if (req.expectedTotalCents !== totalCents) return priceChanged(totalCents);
   const { srd, eur } = allCurrencies(totalCents, RATES);
   const order: OrderSummary = { mode: "demo", orderNumber: null, createdAt: new Date(d.now()).toISOString(), lines: priced, fulfilment: req.fulfilment.method, shippingCents, totalCents, srd, eur };
-  return { ok: true, mode: "demo", order };
+  return { ok: true, mode: "demo", order, redirect: `/bestelling/1?demo=${req.fulfilment.method === "delivery" ? "bezorgen" : "open"}${currencyParam(req)}` };
+}
+
+const currencyParam = (req: CheckoutRequest) => (req.currency ? `&munt=${req.currency}` : "");
+
+/** Is dit product er genoeg? Hoort de voorraad bij het hoofdproduct, dan tellen alle varianten in de mand samen. */
+function available(item: WooStockItem, wanted: number) {
+  if (!item.purchasable || (item.status && item.status !== "publish") || item.stock_status === "outofstock") return false;
+  const counted = item.manage_stock !== false && typeof item.stock_quantity === "number";
+  return !counted || item.backorders_allowed === true || item.stock_status === "onbackorder" || item.stock_quantity! >= wanted;
 }
 
 async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutContext, d: CheckoutDeps): Promise<CheckoutResponse> {
@@ -161,20 +225,23 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
     // SleepStore Core laat per checkoutId maar één order toe, ook bij gelijktijdige verzoeken.
     const known = await settled(req.checkoutId, ctx.session, d);
     if (known.busy) return fail("unavailable", UNCONFIRMED);
-    if (known.orderId) return await finishExisting(known.orderId, d);
+    if (known.orderId) return await finishExisting(known.orderId, req, lines, d);
 
     // (b) Voorraad en prijs per regel, rechtstreeks uit WooCommerce: die prijs is leidend.
+    const items: WooStockItem[] = [];
+    // Vier tegelijk: snel genoeg voor een volle mand, zonder de winkel te overvallen.
+    for (let i = 0; i < lines.length; i += 4) items.push(...(await Promise.all(lines.slice(i, i + 4).map((l) => woo.getStockItem(l.productId, l.variationId || undefined)))));
+    const stockOwner = (i: number) => (items[i].manage_stock === "parent" ? `product:${lines[i].productId}` : lineKey(lines[i]));
+    const wanted = new Map<string, number>();
+    lines.forEach((l, i) => wanted.set(stockOwner(i), (wanted.get(stockOwner(i)) ?? 0) + l.qty));
     const priced: { line: Line; priceCents: number }[] = [];
-    for (const l of lines) {
-      const item = await woo.getStockItem(l.productId, l.variationId || undefined);
-      const managed = item.manage_stock === true && typeof item.stock_quantity === "number";
-      const backorder = item.stock_status === "onbackorder";
-      if (!item.purchasable || (item.status && item.status !== "publish") || item.stock_status === "outofstock" || (managed && !backorder && item.stock_quantity! < l.qty)) {
-        return fail("out_of_stock", "Een product in je winkelmand is helaas niet (voldoende) op voorraad.", { fields: { lines: lineKey(l) } });
+    for (const [i, line] of lines.entries()) {
+      if (!available(items[i], wanted.get(stockOwner(i))!)) {
+        return fail("out_of_stock", "Een product in je winkelmand is helaas niet (voldoende) op voorraad.", { fields: { lines: lineKey(line) } });
       }
-      const priceCents = parseUsdToCents(item.price);
+      const priceCents = parseUsdToCents(items[i].price);
       if (priceCents === null) return fail("unavailable", UNAVAILABLE);
-      priced.push({ line: l, priceCents });
+      priced.push({ line, priceCents });
     }
 
     // (c) Bezorgen alleen met een bevestigd WooCommerce tarief. Ophalen is gratis.
@@ -190,7 +257,17 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
     }
 
     // (d) Wijkt het bedrag af van wat de klant zag, dan niets aanmaken.
-    const preTotal = priced.reduce((s, p) => s + p.priceCents * p.line.qty, 0) + shippingCents;
+    const goodsCents = priced.reduce((s, p) => s + p.priceCents * p.line.qty, 0);
+    let offer: PointsOffer | null = null;
+    let discountCents = 0;
+    if (req.usePoints) {
+      // customerId komt van Core zelf: alleen dan hoort de bestelling bij deze klant en mogen zijn punten eraf.
+      offer = known.customerId && ctx.session ? await d.points(ctx.session) : null;
+      const discount = discountFor(offer, req.usePoints, goodsCents);
+      if (discount === null) return pointsChanged(offer, goodsCents, shippingCents);
+      discountCents = discount;
+    }
+    const preTotal = goodsCents + shippingCents - discountCents;
     if (preTotal !== req.expectedTotalCents) return priceChanged(preTotal);
 
     // (e) Order aanmaken: onbetaald, bankoverschrijving, prijzen van WooCommerce zelf.
@@ -203,14 +280,15 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       { key: "_ssh_source", value: SITE.orderSource },
       { key: "_ssh_fulfilment", value: f.method },
       { key: "_ssh_expected_total_usd", value: centsToDecimalString(req.expectedTotalCents) },
-      { key: "_ssh_rate_srd", value: String(RATES.srdPerUsd) },
-      { key: "_ssh_rate_eur", value: String(RATES.eurPerUsd) },
+      // De koersen legt SleepStore Core vast bij het opslaan.
+      ...(req.usePoints ? [{ key: "_ssc_points_use", value: String(req.usePoints) }] : []),
       { key: "_ssh_consent", value: req.consent },
       { key: "_wc_order_attribution_source_type", value: "typein" },
       { key: "_wc_order_attribution_session_entry", value: sourceUrl(req.sourceUrl) },
     ];
     if (req.consent === "granted") {
-      const extra = { _ssh_fbp: ctx.fbp, _ssh_fbc: ctx.fbc, _ssh_user_agent: ctx.userAgent?.slice(0, 300), _ssh_client_ip: ctx.ip };
+      const clickId = (v?: string) => (v && /^fb\.\d\.\d{10,}\.[\w.-]{1,500}$/.test(v) ? v : undefined);
+      const extra = { _ssh_fbp: clickId(ctx.fbp), _ssh_fbc: clickId(ctx.fbc), _ssh_user_agent: ctx.userAgent?.slice(0, 300), _ssh_client_ip: ctx.ip };
       for (const [key, value] of Object.entries(extra)) if (value) meta.push({ key, value });
     }
     orderMayExist = true;
@@ -222,7 +300,7 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
       ...(known.customerId ? { customer_id: known.customerId } : {}),
       billing: { first_name: c.firstName, last_name: c.lastName, phone, email: c.email, ...address },
       ...(f.method === "delivery" ? { shipping: { first_name: c.firstName, last_name: c.lastName, ...address }, customer_note: DELIVERY_NOTE } : {}),
-      line_items: priced.map((p) => ({ product_id: p.line.productId, ...(p.line.variationId ? { variation_id: p.line.variationId } : {}), quantity: p.line.qty })),
+      line_items: priced.map((p) => ({ product_id: p.line.productId, ...(p.line.variationId ? { variation_id: p.line.variationId } : {}), quantity: p.line.qty, ...(p.line.reco ? { meta_data: [{ key: "_ssc_reco", value: p.line.reco }] } : {}) })),
       shipping_lines: [shippingLine],
       meta_data: meta,
     };
@@ -230,13 +308,18 @@ async function liveCheckout(req: CheckoutRequest, lines: Line[], ctx: CheckoutCo
     try {
       created = await woo.createOrder(payload);
     } catch (e) {
+      if (e instanceof WooRefused && offer) {
+        // Core weigerde de punten: er is geen bestelling. Nooit vanzelf opnieuw tegen een ander bedrag.
+        const left = e.code === "ssc_points" ? Number(e.data.usable) : e.code === "ssc_points_max" ? Number(e.data.max) : e.code === "ssc_off" ? 0 : null;
+        if (left !== null) return pointsChanged({ ...offer, usable: Math.min(offer.usable, left || 0) }, goodsCents, shippingCents);
+      }
       // Geen antwoord, of een ander verzoek was eerder. Kijk wat er echt staat voor we iets tegen de klant zeggen.
       const now = await settled(req.checkoutId, null, d);
-      if (now.orderId) return await finishExisting(now.orderId, d);
+      if (now.orderId) return await finishExisting(now.orderId, req, lines, d);
       orderMayExist = now.busy;
       throw e;
     }
-    return await finalize(created, req.expectedTotalCents, d);
+    return await finalize(created, req, d);
   } catch (e) {
     d.log("Woo fout tijdens checkout", { error: e instanceof Error ? e.message : "onbekend", orderMayExist });
     return fail("unavailable", orderMayExist ? UNCONFIRMED : UNAVAILABLE);
@@ -253,28 +336,42 @@ async function settled(checkoutId: string, session: CoreSession | null | undefin
   return r;
 }
 
-async function finishExisting(orderId: number, d: CheckoutDeps): Promise<CheckoutResponse> {
+/** De bestelling bestaat al. Alleen als hij precies is wat de klant nu bestelt, telt dit als gelukt. */
+async function finishExisting(orderId: number, req: CheckoutRequest, lines: Line[], d: CheckoutDeps): Promise<CheckoutResponse> {
   const order = await d.woo.getOrder(orderId);
   if (!order) return fail("unavailable", UNCONFIRMED);
-  // Zelfde regel als bij het aanmaken: het totaal moet zijn wat de klant toen bevestigde.
-  return finalize(order, parseUsdToCents(getMeta(order, "_ssh_expected_total_usd") ?? order.total) ?? -1, d);
+  const content = (l: { product?: number; variation?: number; qty: number }) => `${l.product}:${l.variation || 0}x${l.qty}`;
+  const same =
+    parseUsdToCents(getMeta(order, "_ssh_expected_total_usd")) === req.expectedTotalCents &&
+    getMeta(order, "_ssh_fulfilment") === req.fulfilment.method &&
+    order.line_items.map((i) => content({ product: i.product_id, variation: i.variation_id, qty: i.quantity })).sort().join() === lines.map((l) => content({ product: l.productId, variation: l.variationId, qty: l.qty })).sort().join();
+  const open = ["pending", "on-hold", "processing", "completed"].includes(order.status);
+  return same && open ? finalize(order, req, d) : fail("already_placed", ALREADY, { redirect: payPath(order, req) });
 }
 
-const sourceUrl = (url?: string) => (url && /^https:\/\/[^\s]+$/.test(url) ? url : SITE.url);
+const payPath = (order: WooOrder, req: CheckoutRequest) => `/bestelling/${order.id}?key=${encodeURIComponent(order.order_key)}${currencyParam(req)}`;
 
-/** Totaal van WooCommerce controleren en de status zetten (die stuurt de mails van WooCommerce). */
-async function finalize(order: WooOrder, confirmedCents: number, d: CheckoutDeps): Promise<CheckoutResponse> {
+/** Waar de klant binnenkwam, voor de herkomst in WooCommerce. Alleen een adres van onszelf. */
+function sourceUrl(url?: string) {
+  const own = URL.canParse(url ?? "") && new URL(url!).origin === new URL(SITE.url).origin;
+  return own ? url! : SITE.url;
+}
+
+/** Totaal van WooCommerce controleren en dan pas op "wacht op betaling" zetten: die status stuurt de mail naar de klant. */
+async function finalize(order: WooOrder, req: CheckoutRequest, d: CheckoutDeps): Promise<CheckoutResponse> {
   const total = parseUsdToCents(order.total);
-  if (total === null || order.currency !== "USD" || total !== confirmedCents) {
-    d.log("ordertotaal wijkt af, order geannuleerd", { orderId: order.id, wooTotal: order.total, confirmed: confirmedCents });
+  if (total === null || order.currency !== "USD" || total !== req.expectedTotalCents) {
+    d.log("ordertotaal wijkt af, order geannuleerd", { orderId: order.id, wooTotal: order.total, confirmed: req.expectedTotalCents });
     await d.woo
       .updateOrder(order.id, { status: "cancelled", meta_data: [{ key: "_ssh_cancel_reason", value: `total_mismatch:${order.total}` }] })
       .catch(() => d.log("annuleren mislukt", { orderId: order.id }));
     return fail("unavailable", "We konden het totaalbedrag niet bevestigen en hebben je bestelling niet aangenomen. Betaal niets en neem contact op via WhatsApp.");
   }
-  let current = order;
-  if (current.status === "pending" && d.env.woo.orderStatus === "on-hold") current = await d.woo.updateOrder(order.id, { status: "on-hold" });
-  const summary = summaryFromWooOrder(current);
-  if (!summary) return fail("unavailable", UNCONFIRMED);
-  return { ok: true, mode: "live", order: summary, redirect: `/bestelling/${order.id}?key=${encodeURIComponent(current.order_key)}` };
+  if (order.status === "pending") {
+    const hold = () => d.woo.updateOrder(order.id, { status: "on-hold" });
+    // De bestelling staat er, met het goede bedrag. Lukt deze stap niet, dan mag de klant daar niets van merken: het betaalscherm werkt al.
+    await hold().catch(hold).catch(() => d.log("status op on-hold zetten mislukt", { orderId: order.id }));
+  }
+  const summary = summaryFromWooOrder(order);
+  return summary ? { ok: true, mode: "live", order: summary, redirect: payPath(order, req) } : fail("unavailable", UNCONFIRMED);
 }

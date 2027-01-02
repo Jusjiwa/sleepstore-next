@@ -36,9 +36,17 @@ const nextConfig: NextConfig = {
       // De checkout is functioneel en hoort niet in zoekresultaten.
       { source: "/account/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
       { source: "/afrekenen", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // De betaalpagina bevat een ordersleutel in de URL: nooit indexeren, nooit als referrer meesturen.
+      // Het betaalscherm en de pagina voor een betaler hebben een sleutel in het adres: nooit indexeren, nooit als referrer meesturen.
       {
         source: "/bestelling/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
+        source: "/betalen/:path*",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },

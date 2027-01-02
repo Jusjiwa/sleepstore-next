@@ -10,7 +10,7 @@ const answer = (status: number, body: unknown) => fetchMock.mockResolvedValueOnc
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  for (const [k, v] of Object.entries({ WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: "x".repeat(32), SESSION_SECRET: "y".repeat(32) })) vi.stubEnv(k, v);
+  for (const [k, v] of Object.entries({ DEMO_MODE: "false", WOOCOMMERCE_URL: "https://winkel.test", WOOCOMMERCE_CONSUMER_KEY: "k", WOOCOMMERCE_CONSUMER_SECRET: "s", SLEEPSTORE_CORE_SECRET: "x".repeat(32), SESSION_SECRET: "y".repeat(32) })) vi.stubEnv(k, v);
   resetEnv();
 });
 afterEach(() => {
@@ -69,6 +69,7 @@ describe("POST /api/stock-alert", () => {
   it("weigert zonder toestemming, van een andere site en zonder instellingen", async () => {
     const { POST } = await import("@/app/api/stock-alert/route");
     expect((await POST(post("/api/stock-alert", { ...good, consent: false }))).status).toBe(400);
+    expect((await POST(post("/api/stock-alert", { ...good, phone: "468000" }))).status).toBe(400); // vast nummer
     expect((await POST(post("/api/stock-alert", good, "https://ander.test"))).status).toBe(403);
     vi.stubEnv("SLEEPSTORE_CORE_SECRET", "");
     resetEnv();
@@ -92,5 +93,28 @@ describe("POST /api/search-log", () => {
     expect((await POST(post("/api/search-log", { term: "kussen", results: 3 }))).status).toBe(204);
     expect((await POST(post("/api/search-log", { term: "", results: 3 }))).status).toBe(204);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /api/reco-log", () => {
+  const event = { type: "shown", place: "cart", from: 101, to: 202 };
+  it("geeft hooguit 20 geldige regels door, zonder bezoeker, en merkt een storing niet", async () => {
+    const { POST } = await import("@/app/api/reco-log/route");
+    fetchMock.mockRejectedValueOnce(new Error("weg"));
+    const bad = [{ events: [] }, { events: Array(21).fill(event) }, { events: [{ ...event, place: "home" }] }, { events: [{ ...event, from: "101" }] }];
+    for (const body of [{ events: [event] }, ...bad]) expect((await POST(post("/api/reco-log", body))).status).toBe(204);
+    expect((await POST(post("/api/reco-log", { events: [event] }, "https://ander.test"))).status).toBe(204);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ events: [event] });
+  });
+});
+
+describe("aanbeveling in de winkelmand", () => {
+  it("blijft bewaard, en een rare waarde valt weg", async () => {
+    const { addLines, parseStoredCart } = await import("@/lib/cart");
+    const line = { productId: 1, variationId: 0, qty: 1, name: "a", variant: "", image: null, priceCents: 100, href: "/a", reco: "cart:101" };
+    expect(parseStoredCart(JSON.stringify([line]))[0].reco).toBe("cart:101");
+    expect(parseStoredCart(JSON.stringify([{ ...line, reco: "x" }]))[0]).not.toHaveProperty("reco");
+    expect(addLines([line], [{ ...line, reco: "product:5" }])[0]).toMatchObject({ qty: 2, reco: "cart:101" });
   });
 });

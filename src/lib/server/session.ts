@@ -4,7 +4,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { getEnv } from "./env";
+import { sessionSecret } from "./env";
 import type { CoreSession } from "./core";
 
 export const SESSION_COOKIE = "ss_session";
@@ -35,11 +35,11 @@ export function decodeSession(raw: string | undefined, secret: string, now = Dat
 
 export async function readSession(): Promise<CoreSession | null> {
   await connection(); // de geldigheid hangt van de tijd af, dus nooit vooraf renderen
-  return decodeSession((await cookies()).get(SESSION_COOKIE)?.value, getEnv().sessionSecret);
+  return decodeSession((await cookies()).get(SESSION_COOKIE)?.value, sessionSecret());
 }
 
 export async function writeSession(s: CoreSession) {
-  (await cookies()).set(SESSION_COOKIE, encodeSession(s, getEnv().sessionSecret), {
+  (await cookies()).set(SESSION_COOKIE, encodeSession(s, sessionSecret()), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

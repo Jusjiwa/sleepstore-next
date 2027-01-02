@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { core, CoreError, type CoreSession } from "./core";
 import type { CorePath } from "./core-routes";
-import { getEnv } from "./env";
+import { sessionSecret } from "./env";
 import { readSession, writeSession } from "./session";
 
 const COOKIE = "ss_login";
@@ -79,7 +79,7 @@ async function visitor(ip?: string) {
     device = randomUUID();
     jar.set(DEVICE, device, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   }
-  const hash = (v: string) => createHmac("sha256", getEnv().sessionSecret).update(v).digest("hex");
+  const hash = (v: string) => createHmac("sha256", sessionSecret()).update(v).digest("hex");
   return { visitor: hash(`device:${device}`), ...(ip && ip !== "unknown" ? { ip: hash(`ip:${ip}`) } : {}) };
 }
 
