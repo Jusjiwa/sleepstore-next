@@ -186,7 +186,7 @@ final class SSC_Claude {
             'klant_bekijken' => [false, 'Klant bekijken', 'Koppeling van nummer en mail, toestemmingen, laatste bestellingen, punten en logboek van één klant.', ['klant' => $n('Klantnummer')], ['klant']],
             'bestelling_bekijken' => [false, 'Bestelling bekijken', 'Status, totaal, producten, ophalen of bezorgen, verstuurde berichten en welke berichten nog kunnen.', ['bestelling' => $n('Bestelnummer')], ['bestelling']],
             'berichten_bekijken' => [false, 'WhatsApp cijfers', 'Per soort en per maand: verstuurd, aangekomen, gelezen, mislukt en kosten, en wat de laatste 7 dagen mislukte.', [], []],
-            'winkel_bekijken' => [false, 'Zoekwoorden en voorraadvragen', 'Waar klanten 30 dagen lang op zochten, wat ze niet vonden, en op welke uitverkochte producten ze wachten.', [], []],
+            'winkel_bekijken' => [false, 'Zoekwoorden, aanbevelingen en voorraadvragen', 'Waar klanten 30 dagen lang op zochten, wat ze niet vonden, welke aanbevelingen werken, en op welke uitverkochte producten ze wachten.', [], []],
             'logboek_bekijken' => [false, 'Logboek', 'Laatste gebeurtenissen: wijzigingen door medewerkers en Claude, fouten en inlogacties.', ['alleen_fouten' => $b('Alleen onverwachte fouten')], []],
             'klant_aanpassen' => [true, 'Klant rechtzetten', 'Punten boeken, uitloggen, een blokkade wissen, of een nummer of bestelling losmaken.', $klant + [
                 'actie' => $s('Wat er moet gebeuren', ['punten', 'overal_uitloggen', 'blokkade_wissen', 'nummer_losmaken', 'bestelling_losmaken']),
@@ -402,7 +402,8 @@ final class SSC_Claude {
         $out = [];
         if (SSC_Store::enabled('zoeken')) foreach (['meest_gezocht' => false, 'niet_gevonden' => true] as $k => $none) $out[$k] = array_map(fn($r) => self::free($r->term) . " ($r->n keer)", SSC_Search::top($none));
         if (SSC_Store::enabled('voorraadmelding')) $out['wacht_op_voorraad'] = array_map(fn($r) => (($p = wc_get_product((int) ($r->variation_id ?: $r->product_id))) ? $p->get_name() : "product $r->product_id") . ": $r->n", $wpdb->get_results('SELECT product_id, variation_id, COUNT(*) n FROM ' . SSC_Store::t('alert') . " WHERE status IN ('waiting','manual') GROUP BY product_id, variation_id ORDER BY n DESC LIMIT 40"));
-        return $out ?: ['melding' => 'Zoeklogboek en voorraadmelding staan uit.'];
+        if (SSC_Store::enabled('aanbevelingen')) $out['aanbevelingen'] = array_map(fn($r) => "{$r['place']}, bij {$r['from']}: {$r['to']}. {$r['shown']} keer getoond, {$r['added']} keer toegevoegd, {$r['sold']} verkocht", SSC_Reco::report());
+        return $out ?: ['melding' => 'Zoeklogboek, aanbevelingen en voorraadmelding staan uit.'];
     }
 
     private static function do_logboek_bekijken(array $a): array {

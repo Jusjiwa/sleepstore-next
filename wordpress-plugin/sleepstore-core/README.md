@@ -26,6 +26,8 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `punten` | Sparen, inwisselen, vervallen, met grootboek en correcties | `GET /me/points`, `POST /me/points/redeem` |
 | `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
+| `aanbevelingen` | Hoe vaak een aanbeveling is getoond, toegevoegd en betaald, zonder te bewaren van wie | `POST /reco-log` |
+| `meta` | Meldt een aankoop bij Meta zodra de betaling is bevestigd, alleen met toestemming van de klant | geen |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
 | `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
@@ -112,12 +114,18 @@ define('SLEEPSTORE_WA_TOKEN', '...');
 define('SLEEPSTORE_WA_PHONE_ID', '...');
 define('SLEEPSTORE_WA_APP_SECRET', '...');
 define('SLEEPSTORE_WA_VERIFY_TOKEN', '...');
+define('SLEEPSTORE_META_DATASET_ID', '...');  // module meta; leeg = uit
+define('SLEEPSTORE_META_TOKEN', '...');
+define('SLEEPSTORE_META_TEST_CODE', '');     // ingevuld = alleen naar Test Events bij Meta
 ```
 
 Webhook bij Meta: `https://<wordpress>/wp-json/sleepstore/v1/wa/webhook`, veld `messages`. Teksten: `sjablonen.md`.
 Stuurt een klant STOP, dan gaat zijn toestemming voor aanbiedingen eraf.
 Meta stuurt per app naar één adres. Op de live winkel bestaat al een route `sleepstorewa/v1/webhook` van een andere plugin:
 zoek eerst uit of die nog gebruikt wordt, en zet het adres niet om zonder overleg.
+
+Stuurt een andere plugin (zoals Meta for WooCommerce) ook `Purchase` naar dezelfde dataset, zet dat daar dan uit voordat `meta` aan gaat:
+Meta herkent twee servers die hetzelfde melden niet als dubbel.
 
 ## Bijwerken
 
