@@ -4,6 +4,7 @@ import { KLEINE_TEGELS, TEGELS, sierkussenTegel } from "./beelden";
 import { LINKS } from "./links";
 import { teKoop } from "./producten";
 import type { Beeld } from "./types";
+import { TOON_SIERKUSSENS } from "./zichtbaar";
 
 export interface MenuRij {
   naam: string;
@@ -82,10 +83,12 @@ const PUNTEN: (Omit<MenuPunt, "rijen"> & { rijen: Bron[] })[] = [
 
 export async function menuPunten(): Promise<MenuPunt[]> {
   const producten = await teKoop();
+  const zichtbaar = (r: { href: string }) => TOON_SIERKUSSENS || r.href !== LINKS.sierkussens;
   return PUNTEN.map((punt) => ({
     ...punt,
+    telefoon: punt.telefoon.filter(zichtbaar),
     rijen: punt.rijen.flatMap((r): MenuRij[] => {
-      if (!("id" in r)) return [r];
+      if (!("id" in r)) return zichtbaar(r) ? [r] : [];
       const p = producten.get(r.id);
       return p ? [{ naam: r.naam, regel: r.regel, beeld: r.beeld, href: `/product/${p.slug}` }] : [];
     }),

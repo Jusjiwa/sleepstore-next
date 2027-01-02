@@ -2,11 +2,11 @@
 // menu met megamenu, en rechts account, zoeken en mand. De regel met recensies en USP's eronder scrolt gewoon weg.
 import Image from "next/image";
 import Link from "next/link";
-import type { ComponentType } from "react";
 import { LINKS } from "@/lib/view/links";
 import { menuPunten } from "@/lib/view/menu";
 import { UspRegel } from "../blokken/UspRij";
-import { SearchIcon, UserIcon } from "../Icons";
+import { UserIcon } from "../Icons";
+import { ZoekIcoon } from "../zoeken/ZoekKnop";
 import { CartButton } from "./CartButton";
 import { Megamenu } from "./Megamenu";
 import { TelefoonMenu } from "./TelefoonMenu";
@@ -14,12 +14,6 @@ import { TelefoonMenu } from "./TelefoonMenu";
 export const Logo = ({ className = "", eerst = false }: { className?: string; eerst?: boolean }) => (
   <Link href={LINKS.home} aria-label="SleepStore, naar de homepage" className="relative block after:absolute after:-inset-y-2 after:inset-x-0">
     <Image src="/brand/sleepstore-logo.png" width={1478} height={371} alt="" preload={eerst} sizes="163px" className={className} />
-  </Link>
-);
-
-const KopLink = ({ href, label, Teken }: { href: string; label: string; Teken: ComponentType<{ className?: string }> }) => (
-  <Link href={href} aria-label={label} className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full">
-    <Teken className="size-6" />
   </Link>
 );
 
@@ -39,8 +33,10 @@ export async function Header() {
           </div>
           <Megamenu punten={punten} />
           <div className="-mr-2 flex items-center justify-end kop:w-41 vol:w-58">
-            <KopLink href={LINKS.account} label="Mijn account" Teken={UserIcon} />
-            <KopLink href={LINKS.zoeken} label="Zoeken" Teken={SearchIcon} />
+            <Link href={LINKS.account} aria-label="Mijn account" className="grid h-11 w-10 place-items-center rounded-full focus-visible:rounded-full">
+              <UserIcon className="size-6" />
+            </Link>
+            <ZoekIcoon />
             <CartButton className="w-10!" />
           </div>
         </div>

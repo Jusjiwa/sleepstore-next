@@ -7,6 +7,7 @@ import { usdCentsToSrd } from "@/lib/money";
 import { TEGELS, sierkussenTegel } from "./beelden";
 import { LINKS } from "./links";
 import type { Beeld, CardProduct } from "./types";
+import { TOON_SIERKUSSENS } from "./zichtbaar";
 
 interface Opmaak {
   /** Product ID in WooCommerce. */
@@ -93,6 +94,16 @@ async function kaarten(lijst: Opmaak[]): Promise<CardProduct[]> {
   });
 }
 
+/** Een product met al zijn kleuren als één kaart: voor de zoekresultaten. Naam en beeld uit het ontwerp waar die er zijn. */
+export function familieKaart(v: FamilyView): CardProduct {
+  const ontwerp = HOOFDKUSSENS.find((o) => o.id === v.lead.id);
+  const foto = v.lead.images[0];
+  const kaart = naarKaart(v.lead, { naam: ontwerp?.naam ?? v.family.title, beeld: ontwerp?.beeld ?? (foto ? { src: foto.src, breedte: 584, hoogte: 732, alt: "" } : null) });
+  const kleuren = v.swatches.filter((s) => s.member.hex).map((s) => ({ naam: s.member.color, hex: s.member.hex, uitverkocht: s.product.stockStatus === "outofstock" }));
+  const cents = Math.min(...v.swatches.filter((s) => !v.inStock || s.product.stockStatus !== "outofstock").map((s) => laagstePrijs(s.product)));
+  return { ...kaart, prijsUsdCents: cents, prijsSrd: usdCentsToSrd(cents), kleuren: kleuren.length > 1 ? kleuren : [], mandregel: v.swatches.length > 1 ? null : kaart.mandregel };
+}
+
 export const hoofdkussens = () => kaarten(HOOFDKUSSENS);
 export const lakensets = () => kaarten(LAKENSETS);
 
@@ -121,7 +132,7 @@ const SIERKUSSENS_ONTWERP: [naam: string, beeld: string][] = [
 const SIERKUSSEN_SRD_ONTWERP = 1365;
 
 export const sierkussens = (): CardProduct[] =>
-  SIERKUSSENS_ONTWERP.map(([naam, beeld]) => ({
+  (TOON_SIERKUSSENS ? SIERKUSSENS_ONTWERP : []).map(([naam, beeld]) => ({
     slug: `sierkussen-${beeld}`,
     naam: `Sierkussen ${naam}`,
     href: LINKS.sierkussens,

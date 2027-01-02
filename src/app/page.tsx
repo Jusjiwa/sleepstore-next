@@ -19,6 +19,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const [kussens, sets] = await Promise.all([hoofdkussens(), lakensets()]);
+  const sier = sierkussens();
   return (
     <>
       {/* PLEK VOOR JSON-LD: hier komt het onderdeel uit src/lib/seo voor de homepage (Organization, LocalBusiness,
@@ -26,7 +27,8 @@ export default async function Home() {
       <Hero {...HERO} />
       <UspRij />
       <Productblok titel="Nieuwe hoofdkussens" kleur="dcb" producten={kussens} shop={{ tekst: "Shop hoofdkussens", href: LINKS.hoofdkussens }} />
-      <Productblok {...SIERKUSSENS_BLOK} kleur="ginger" producten={sierkussens()} naamregels={2} shop={{ tekst: "Shop sierkussens", href: LINKS.sierkussens }} />
+      {/* Leeg op de echte winkel zolang de sierkussens niet in WooCommerce staan. */}
+      {sier.length > 0 && <Productblok {...SIERKUSSENS_BLOK} kleur="ginger" producten={sier} naamregels={2} shop={{ tekst: "Shop sierkussens", href: LINKS.sierkussens }} />}
       <Productblok {...LAKENSETS_BLOK} kleur="mallard" producten={sets} naamregels={3} shop={{ tekst: "Shop lakensets", href: LINKS.lakensets }} />
       <KaartenRij titel={"Meer voor\nje slaapkamer"} tegels={SLAAPKAMER_TEGELS} shop={{ tekst: "Shop beddengoed", href: LINKS.hoeslakens }} />
       <Filmblok {...PARTNER} demo={IS_DEMO} />

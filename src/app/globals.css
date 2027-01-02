@@ -1430,6 +1430,17 @@ dialog.mand {
     border-radius: 0.75rem;
   }
 }
+/* Zoeken: op de telefoon het hele scherm, op desktop een vlak over de kop heen, met de donkere laag eronder. */
+@media (min-width: 68.75rem) {
+  dialog.zoek {
+    height: fit-content;
+    max-height: 100dvh;
+    overflow: visible;
+  }
+}
+dialog.zoek::backdrop {
+  background: var(--color-veil);
+}
 html:has(dialog.scherm[open], dialog.paneel[open]) {
   overflow: hidden;
 }
