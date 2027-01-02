@@ -1,7 +1,10 @@
 // Mijn account in de demo: de losse onderdelen op /ontwikkel/account en de hele reis op de echte pagina's.
 // Meer dan één klant, storingen en verlopen sessies staan in account-sessies.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
-import { inloggen } from "./betaalreis";
+import { eigenAdres, inloggen } from "./betaalreis";
+
+// De site telt inlogpogingen per internetadres: zonder eigen adres loopt de derde run binnen tien minuten tegen die rem.
+test.beforeEach(({ page }) => eigenAdres(page));
 
 test("inloggen met een code via WhatsApp, met fouten onderweg", async ({ page }) => {
   await page.goto("/ontwikkel/account");
