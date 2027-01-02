@@ -59,7 +59,7 @@ const w = await winkel(); // in de demo ook ontwerpgegevens, in productie nooit
 | `bespaarTekst(cents, procent)` | Aantalvakje | `Bespaar SRD 468 (10%)` |
 | `totaal(regels, bezorgkosten)` | Totaal | eerst dollars optellen, dan één keer omrekenen |
 
-De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). De browser heeft een eigen kopie en moet `setRates()` zelf krijgen.
+De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de koers van de winkel neer (`koersVoorWeergave()`); in de demo en op een preview is het `RATES` (39 SRD en 0,92). Client componenten hebben een eigen kopie van `money.ts`, op de server en in de browser. Daarvoor is `<Koers>` uit `src/lib/catalog/Koers.tsx`, om alles heen in `Kader.tsx`. Zonder dat rekenen zij met 39 en server componenten met de winkel.
 
 ### Teksten
 
@@ -100,7 +100,7 @@ Nog te doen:
 - `AAN` in `src/config/doorverwijzingen.ts` op `true`, samen met de nieuwe productpagina: de oude leest `?kleur=` niet.
 - De voorraad van dit moment over de pagina leggen: `GET /api/voorraad` en `voorraadNu()`, zie server-api.md.
 - Aanbevelingen reken je op de server uit. `from` en `to` zijn de product ID's voor het meten.
-- De koers in de browser zetten (`setRates`) en `await bezorgen()` doorgeven aan de teksten. Op de server klopt de koers al.
+- `<Koers koers={await koersVoorWeergave()}>` om alles heen in `Kader.tsx`, en `await bezorgen()` doorgeven aan de teksten.
 
 ## Iets toevoegen
 

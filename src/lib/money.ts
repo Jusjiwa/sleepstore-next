@@ -14,8 +14,8 @@ export type Rates = { srdPerUsd: number; eurPerUsd: number };
 export const RATES: Rates = { srdPerUsd: 39, eurPerUsd: 0.92 };
 
 // ponytail: één set koersen per proces in plaats van een React context, zodat de tientallen plekken die een bedrag
-// tonen niet elk een koers hoeven door te geven. Dat kan omdat de koers voor iedereen gelijk is. Op de server zet
-// koersVoorWeergave() hem; de browser heeft een eigen kopie en moet hem daar ook zetten. Afrekenen geeft de koers altijd zelf mee. Maak er een
+// tonen niet elk een koers hoeven door te geven. Dat kan omdat de koers voor iedereen gelijk is. In server
+// componenten zet koersVoorWeergave() hem; client componenten hebben een eigen kopie, die zet <Koers> (lib/catalog/Koers.tsx). Afrekenen geeft de koers altijd zelf mee. Maak er een
 // context van als koersen ooit per bezoeker verschillen.
 let current: Rates = RATES;
 export const setRates = (rates: Rates) => void (current = rates);

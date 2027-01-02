@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 
-// /afrekenen vraagt tijdens de bouw de koers aan de winkel en breekt zonder antwoord de hele bouw af: dus een nepwinkel.
+// Zonder koers van de winkel is afrekenen dicht en staan de prijzen in de ingebouwde koers: dus een nepwinkel die er een geeft.
 const winkel = createServer((req, res) => {
   const koers = req.url === "/wp-json/sleepstore/v1/rates";
   res.writeHead(koers ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify(koers ? { srd: 39, eur: 0.92 } : {}));

@@ -23,6 +23,11 @@ if (bouw !== 0) {
   process.exit(1);
 }
 
+// Staat er al een server op deze poort, dan zouden we die testen in plaats van deze bouw.
+if (await fetch(`http://127.0.0.1:${PORT}`).then(() => true, () => false)) {
+  console.error(`MISLUKT: er draait al iets op poort ${PORT}. Kies een andere met E2E_PORT.`);
+  process.exit(1);
+}
 const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"], { stdio: "ignore", env });
 const fouten: string[] = [];
 try {
