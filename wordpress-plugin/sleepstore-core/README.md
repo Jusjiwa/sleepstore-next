@@ -86,6 +86,13 @@ Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op numm
 - Samenvoegen maakt het nummer van het oude account los en zet het klaar bij het nieuwe, als dat nog geen nummer heeft.
 - Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
 
+### Punten gebruiken bij afrekenen
+
+De site stuurt `_ssc_points_use` mee met de bestelling (`docs/contracts/core.md`). Core reserveert de punten vóór de bestelling er is,
+achter het slot, en hangt ze eraan zodra hij een nummer heeft. Daarna houdt `settle()` ze gelijk met de bestelling: geannuleerd, mislukt,
+weggegooid of alles terug geeft ze terug, weer actief schrijft ze opnieuw af. De korting heet `spaarpunten` en bestaat alleen in dat ene
+verzoek; niemand kan hem als code invullen. Een code `ss-…` is voor in de winkel en werkt niet online.
+
 ### Spaarpunten, waar de regels vandaan komen
 
 Van Justin: 1 punt per betaalde dollar, 100 punten is 5 dollar, na 14 dagen te gebruiken, vervalt 12 maanden na de laatste
