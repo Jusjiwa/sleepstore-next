@@ -105,15 +105,21 @@ Wat de site snel houdt, en wat je dus niet per ongeluk weghaalt:
 2. **Geen zod in de browser.** Een client-onderdeel haalt uit `lib/checkout-schema.ts` alleen types; waarden staan in `lib/checkout-regels.ts`. `npm run test:bouw` bewaakt dit.
 3. **Later tekenen.** `sectie` en de voet hebben `later-tekenen` (`globals.css`): de browser slaat bij het openen over wat nog niet in beeld is. `Uittekenen` (in `Kader.tsx`) maakt de rest daarna op, één sectie per rustig moment; vanaf dan is alles zoals zonder later-tekenen. Tot dat moment snijdt een sectie af wat er onder of boven uitsteekt, dus een schaduw moet binnen de sectie passen, zoals in `Recensieblok`.
 4. **React en Next meteen lezen.** `leesMeteen` in `next.config.ts` zet na de bouw één regel boven de scripts die elke pagina laadt.
-5. **Afrekenen en Mijn account** hebben hun eerste scherm al in de vooraf gebouwde pagina: een klein script leest of de mand leeg is, of dat hier eerder is ingelogd, nog voor er iets te zien is.
+5. **Afrekenen en Mijn account** hebben hun eerste scherm al in de vooraf gebouwde pagina: een klein script leest of de mand leeg is, of dat hier eerder is ingelogd, nog voor er iets te zien is. Bij afrekenen is dat het formulier zelf (`laden` in `Afrekenen.tsx`, `KassaLaden` in `Kassa.tsx`): nog niet te bedienen, en de bedragen die van de mand afhangen zijn onzichtbaar (`in-data-laden:invisible`) tot de browser de mand heeft gelezen. Zet je daar een nieuw bedrag bij, geef het dan die klasse. Zou het formulier daarna verspringen (ingelogd, eerder bezorgen gekozen, bestellen dicht), dan staat er eerst "Even geduld". `tests/e2e/afrekenen-eerste-beeld.spec.ts` bewaakt dit.
 
 ## Vóór livegang
 
 `npm run test:livegang` zegt wat er nog moet voor de winkel open kan. Hij hoort niet bij de gewone reeks: wat hij nakijkt is geen fout in de code maar iets waar de eigenaar over beslist, en hij mag dus rood zijn zolang de site niet live is. Hij leest alleen de openbare winkel van dat moment (`WOOCOMMERCE_URL`, anders sleepstore.sr) en de instellingen uit de omgeving of `.env.local`. Draai hem vóór livegang met de instellingen van productie. Hij kijkt of:
 
-- het product uit de hero van de homepage op voorraad is (`HERO` in `src/lib/view/home.ts`);
+- het kussen uit de hero van de homepage op voorraad is. Is het dat niet, dan is er niets mis: de homepage toont dan zelf de neutrale tekst (zie hieronder);
 - de vier hoofdkussens kosten wat in de ontwerpoverdracht staat: $85, $58, $48 en $48;
 - het privacybeleid nieuwer is dan de tekst van 26 juli 2024, en de algemene voorwaarden een datum hebben;
 - de demo uit staat, zoekmachines de site mogen opnemen, echt bestellen aan staat en de sleutels van de winkel zijn ingevuld.
 
+Zet op de dag van livegang zelf `PRIVACY_BIJGEWERKT` in `src/content/privacybeleid.ts` op die datum: het is de dag waarop de tekst op de site komt. Nu staat er 2 januari 2027, en het script ziet dat als goed.
+
 Zolang bestellen dicht is (`LIVE_CHECKOUT_ENABLED` niet `true`, of geen koers of betaalscherm in de winkel) toont `/afrekenen` het besteloverzicht met WhatsApp en telefoon, en geen formulier.
+
+## De hero van de homepage
+
+Twee teksten, allebei in `src/lib/view/home.ts`; `heroVoor(opVoorraad)` kiest. "Onze favoriet is terug" staat er alleen als het Memory Foam Pillow op voorraad is volgens de catalogus (dezelfde bron als de kaart en de productpagina) én de winkel dat zelf bevestigt (`src/lib/server/hero.ts`). Nalevering, uitverkocht, onbekend of een winkel die niet antwoordt: de neutrale tekst. De homepage blijft vooraf gebouwd: de server kijkt hooguit eens per vijf minuten, en meteen na het signaal van de webhook. In de demo telt de momentopname; de andere toestand staat op `/ontwikkel/hero`.

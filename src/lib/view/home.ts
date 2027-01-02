@@ -2,6 +2,7 @@
 import { productbeeld, TEGELS } from "./beelden";
 import { LINKS } from "./links";
 
+/** De hero als het kussen er is. Of dat zo is zegt lib/server/hero.ts; de homepage kiest met heroVoor. */
 export const HERO = {
   titel: "Onze favoriet\nis terug",
   tekst: "Het Memory Foam kussen ligt weer klaar. Bestel online en haal gratis op in de Hermitage Mall.",
@@ -16,6 +17,15 @@ export const HERO = {
     { naam: "Bamboekatoen lakensets", regel: "Ademend, zacht en 100% natuurlijk.", href: LINKS.lakensets, beeld: { src: "/ontwerp/banner-lakenset.webp", breedte: 420, hoogte: 214, alt: "" } },
   ],
 };
+
+/** Zolang het kussen niet op voorraad is, of als we dat niet weten (besluit van de eigenaar, 2 januari 2027). */
+const HERO_NEUTRAAL = {
+  // Afgebroken, anders loopt hij op een tablet op één regel door haar gezicht.
+  titel: "Memory\nFoam Pillow",
+  tekst: "Afstelbaar naar jouw eigen voorkeur. Verkoelend door CryoTex©.",
+  tekstTelefoon: "Afstelbaar naar jouw eigen voorkeur. Verkoelend door CryoTex©.",
+};
+export const heroVoor = (opVoorraad: boolean): typeof HERO => (opVoorraad ? HERO : { ...HERO, ...HERO_NEUTRAAL });
 
 export const SIERKUSSENS_BLOK = {
   titel: "Sierkussens",

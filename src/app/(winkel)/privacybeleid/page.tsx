@@ -1,4 +1,4 @@
-// Privacybeleid, overgenomen van de huidige sleepstore.sr. Zelfde opzet als de algemene voorwaarden.
+// Privacybeleid, goedgekeurd door de eigenaar op 2 januari 2027. Zelfde opzet als de algemene voorwaarden.
 import { JsonLd } from "@/components/JsonLd";
 import { Artikelen } from "@/components/paginas/Artikelen";
 import { PaginaKop } from "@/components/paginas/PaginaKop";

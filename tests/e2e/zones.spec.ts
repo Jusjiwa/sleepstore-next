@@ -1,7 +1,7 @@
 // De drie zones: (winkel) mag meten, (prive) en (kaal) nooit. In de gewone demobouw laadt er nergens iets. Met METEN=1
 // (npm run test:meten, een bouw buiten de demo met nepnummers) laden de scripts in de winkel wel, en is dit het echte bewijs.
 import { expect, test, type Page } from "@playwright/test";
-import { bestelknop } from "./betaalreis";
+import { bedienbaar, bestelknop } from "./betaalreis";
 
 const METEN = process.env.METEN === "1";
 const MEETDIENST = /(^|\.)(facebook\.(com|net)|google-analytics\.com|googletagmanager\.com|analytics\.google\.com|doubleclick\.net|hotjar\.(com|io))$/;
@@ -95,6 +95,7 @@ test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/product/hotel-verenkussen" }])));
   await beginInWinkel(page, "/afrekenen", verzoeken);
   // Zolang het formulier kort open staat wacht de site zelf even; zie components/afrekenen/Kassa.tsx.
+  await bedienbaar(page);
   await page.getByLabel("Voornaam").fill("Test");
   await page.getByLabel("Achternaam").fill("Klant");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
@@ -202,6 +203,7 @@ test("OrderSubmitted gaat nog weg voordat het betaalscherm laadt, nooit een Purc
   await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
   await page.addInitScript(() => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/product/hotel-verenkussen" }])));
   await page.goto("/afrekenen");
+  await bedienbaar(page);
   await page.getByLabel("Voornaam").fill("Test");
   await page.getByLabel("Achternaam").fill("Klant");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");

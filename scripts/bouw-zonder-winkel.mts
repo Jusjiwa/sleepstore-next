@@ -54,7 +54,10 @@ try {
     const res = await haal(pad);
     if (res.status !== 200) fouten.push(`${pad} geeft ${res.status}`);
     // Zoals de browser: het bewijs van de afrekenpagina gaat mee, en pas na drie seconden (tegen robots).
-    startToken = /startToken\\?":\\?"([^"\\]+)/.exec(await res.text())?.[1];
+    const html = await res.text();
+    startToken = /startToken\\?":\\?"([^"\\]+)/.exec(html)?.[1];
+    // Zonder winkel is de voorraad onbekend: dan belooft de homepage niets.
+    if (pad === "/" && (html.includes("is terug") || !/<h1[^>]*>(<[^>]+>)*Memory\sFoam Pillow</.test(html))) fouten.push("de homepage zegt dat het kussen er is, of mist de gewone titel");
   }
   if (!startToken) fouten.push("/afrekenen geeft geen startToken");
   await new Promise((r) => setTimeout(r, 3_200));

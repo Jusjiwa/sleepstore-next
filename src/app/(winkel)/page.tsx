@@ -10,9 +10,10 @@ import { Winkelblok } from "@/components/blokken/Winkelblok";
 import { JsonLd } from "@/components/JsonLd";
 import { homepageVragen, vragenVoor } from "@/content/vragen";
 import { IS_DEMO } from "@/lib/flags";
+import { heroOpVoorraad } from "@/lib/server/hero";
 import { bezorgen } from "@/lib/server/winkelbedragen";
 import { homepageBlokken, metadataVan, PAGINAS } from "@/lib/seo";
-import { HERO, LAKENSETS_BLOK, PARTNER, SIERKUSSENS_BLOK, SLAAPKAMER_TEGELS } from "@/lib/view/home";
+import { heroVoor, LAKENSETS_BLOK, PARTNER, SIERKUSSENS_BLOK, SLAAPKAMER_TEGELS } from "@/lib/view/home";
 import { LINKS } from "@/lib/view/links";
 import { productrijen } from "@/lib/view/producten";
 import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
@@ -20,11 +21,11 @@ import { HOMEPAGE_RECENSIES } from "@/lib/view/recensies";
 export const metadata = metadataVan(PAGINAS.home);
 
 export default async function Home() {
-  const [{ hoofdkussens, sierkussens, lakensets }, kosten] = await Promise.all([productrijen(), bezorgen()]);
+  const [{ hoofdkussens, sierkussens, lakensets }, kosten, opVoorraad] = await Promise.all([productrijen(), bezorgen(), heroOpVoorraad()]);
   return (
     <>
       <JsonLd blokken={homepageBlokken(undefined, kosten.kostenUsdCents)} />
-      <Hero {...HERO} />
+      <Hero {...heroVoor(opVoorraad)} />
       <UspRij />
       <Productblok titel="Nieuwe hoofdkussens" kleur="dcb" producten={hoofdkussens} shop={{ tekst: "Shop hoofdkussens", href: LINKS.hoofdkussens }} />
       {/* Leeg op de echte winkel zolang de sierkussens niet in WooCommerce staan; een leeg blok verdwijnt vanzelf. */}

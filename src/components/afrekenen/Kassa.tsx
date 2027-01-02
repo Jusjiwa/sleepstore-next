@@ -68,17 +68,44 @@ const Bezig = () => (
     <Wacht className="mt-6" />
   </Lijf>
 );
-/** Tot de mand is gelezen. Is hij leeg, dan zegt de pagina dat meteen: MAND_LEEG in app/(winkel)/afrekenen/page.tsx zet data-leeg. */
-export const KassaLaden = () => (
+const DEMO = "Demo: je kunt alles proberen. Er wordt geen echte bestelling geplaatst.";
+const niets = () => {};
+
+/*
+ * Tot de mand is gelezen staat het formulier er al, nog niet te bedienen: zo ziet de klant het meteen en niet pas na alle
+ * scripts. Zou het daarna verspringen, dan staat er "Even geduld", en bij een lege mand staat dat er meteen. VOORAF in
+ * app/(winkel)/afrekenen/page.tsx leest dat nog voor er iets te zien is en zet data-leeg, of anders data-in (hier is
+ * ingelogd, maar de vooraf gebouwde pagina weet niet van wie) en data-bezorgen (de klant koos dat al, met adresvelden).
+ */
+// Staat vóór het formulier: wat eerst in de HTML staat, staat ook het eerst in beeld.
+const Anders = ({ wacht }: { /** Wanneer "Even geduld" er staat. */ wacht: string }) => (
   <>
-    <div className="group-data-leeg/mand:hidden">
-      <Bezig />
-    </div>
     <div className="hidden group-data-leeg/mand:block">
       <LegeMand />
     </div>
+    <div className={wacht}>
+      <Bezig />
+    </div>
   </>
 );
+/** Kan het formulier er al staan voor de mand er is? Niet als het straks anders is: bestellen dicht, of de punten van deze klant onder het totaal. */
+const kanVooraf = (info: CheckoutInfo) => info.open && !info.points;
+
+/** Wat er staat tot de server heeft geantwoord. info: wat voor elke klant hetzelfde is. */
+export function KassaLaden({ info, recensies }: { info: CheckoutInfo; recensies: Recensie[] }) {
+  // Wie hier binnen de site naartoe gaat heeft de mand al, en dan leest VOORAF hem niet.
+  const { lines, ready } = useCart();
+  if (ready && lines.length === 0) return <LegeMand />;
+  if (!kanVooraf(info)) return <Anders wacht="group-data-leeg/mand:hidden" />;
+  return (
+    <>
+      <Anders wacht="hidden group-data-bezorgen/mand:block group-data-in/mand:block" />
+      <div className="group-data-bezorgen/mand:hidden group-data-in/mand:hidden group-data-leeg/mand:hidden">
+        <Afrekenen laden regels={lines} bezorgCents={info.deliveryCents} koers={info.rates} bewaard={ready ? bewaardeInvoer() : null} meldingen={info.demo ? [DEMO] : []} recensies={recensies} onInloggen={niets} onWijzig={niets} onBestel={async () => null} />
+      </div>
+    </>
+  );
+}
 
 export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo; ingelogd: boolean; klant?: Parameters<typeof Afrekenen>[0]["klant"]; recensies: Recensie[] }) {
   const { lines, ready } = useCart();
@@ -168,34 +195,39 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
   };
 
   if (klaar) return <Bezig />; // ook als de pagina met een lege mand openging
-  if (!ready) return <KassaLaden />;
-  if (lines.length === 0) return <LegeMand />;
+  if (!ready && !kanVooraf(info)) return <Anders wacht="group-data-leeg/mand:hidden" />;
+  if (ready && lines.length === 0) return <LegeMand />;
 
   const later = lines.filter((l) => winkel.info?.regels[lineKey(l)]?.nalevering);
   return (
     <>
-      <Afrekenen
-        regels={lines.map((l) => (later.includes(l) ? { ...l, melding: "Nog niet op voorraad. Ophalen in de winkel." } : l))}
-        bezorgCents={info.deliveryCents}
-        koers={info.rates}
-        punten={info.points}
-        ingelogd={ingelogd}
-        klant={klant}
-        bewaard={bewaardeInvoer()}
-        onInvoer={onInvoer}
-        meldingen={[
-          ...(info.demo ? ["Demo: je kunt alles proberen. Er wordt geen echte bestelling geplaatst."] : []),
-          ...(winkel.prijsGewijzigd ? ["Een prijs in je winkelmand is gewijzigd. Hieronder staat het nieuwe bedrag."] : []),
-        ]}
-        onbekend={winkel.info ? lines.map(lineKey).filter((k) => !winkel.info?.regels[k]) : []}
-        dicht={!info.open}
-        recensies={recensies}
-        preorder={later.length === 0 ? undefined : alleenOphalen(lines.map((l) => later.includes(l))) ? {} : { let: { vet: later.length === 1 ? `Let op: ${later[0].name} is nog niet op voorraad.` : "Let op: een deel van je bestelling is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } }}
-        onInloggen={openInloggen}
-        onWijzig={cart.open}
-        onNieuw={opnieuw}
-        onBestel={bestel}
-      />
+      {!ready && <Anders wacht="hidden group-data-bezorgen/mand:block" />}
+      {/* Voor en na het lezen van de mand hetzelfde onderdeel op dezelfde plek: er wordt niets opnieuw opgebouwd. */}
+      <div className={ready ? undefined : "group-data-bezorgen/mand:hidden group-data-leeg/mand:hidden"}>
+        <Afrekenen
+          laden={!ready}
+          regels={lines.map((l) => (later.includes(l) ? { ...l, melding: "Nog niet op voorraad. Ophalen in de winkel." } : l))}
+          bezorgCents={info.deliveryCents}
+          koers={info.rates}
+          punten={info.points}
+          ingelogd={ingelogd}
+          klant={klant}
+          bewaard={ready ? bewaardeInvoer() : null}
+          onInvoer={onInvoer}
+          meldingen={[
+            ...(info.demo ? [DEMO] : []),
+            ...(winkel.prijsGewijzigd ? ["Een prijs in je winkelmand is gewijzigd. Hieronder staat het nieuwe bedrag."] : []),
+          ]}
+          onbekend={winkel.info ? lines.map(lineKey).filter((k) => !winkel.info?.regels[k]) : []}
+          dicht={!info.open}
+          recensies={recensies}
+          preorder={later.length === 0 ? undefined : alleenOphalen(lines.map((l) => later.includes(l))) ? {} : { let: { vet: later.length === 1 ? `Let op: ${later[0].name} is nog niet op voorraad.` : "Let op: een deel van je bestelling is nog niet op voorraad.", tekst: "Je betaalt nu voor je hele bestelling." } }}
+          onInloggen={openInloggen}
+          onWijzig={cart.open}
+          onNieuw={opnieuw}
+          onBestel={bestel}
+        />
+      </div>
       {venster}
     </>
   );

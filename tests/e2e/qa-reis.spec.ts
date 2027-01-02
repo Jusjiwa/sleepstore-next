@@ -1,7 +1,7 @@
 // De reis van een klant, met alles wat hem kan laten vastlopen: herladen, de terugknop, twee tabbladen, alleen een toetsenbord,
 // een klein of ingezoomd scherm en een browser zonder JavaScript. Alles in de demo; de winkel zelf zit in qa-winkel.spec.ts.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { bestelknop, eigenAdres, foto, KUSSEN, naarAfrekenen, vulIn } from "./betaalreis";
+import { bedienbaar, bestelknop, eigenAdres, foto, KUSSEN, naarAfrekenen, vulIn } from "./betaalreis";
 import { BREEDTES, PRIVE, WINKEL } from "./qa-paginas";
 
 const LAKENSET = "/product/signature-4-delige-beddengoedset-desert-brown";
@@ -272,6 +272,7 @@ test("alleen met het toetsenbord: van product tot betaalscherm", async ({ page }
   await naar(/^Afrekenen/, 20);
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/afrekenen/);
+  await bedienbaar(page);
   await expect(page.getByLabel("Voornaam")).toBeVisible();
   await naar(/^Voornaam/, 40);
   await page.keyboard.type("Ana");

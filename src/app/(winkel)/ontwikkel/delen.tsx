@@ -11,6 +11,7 @@ export const alleenDemo = () => {
 
 const PAGINAS = [
   ["", "Algemeen"],
+  ["/hero", "Hero, kussen op voorraad"],
   ["/product", "Product"],
   ["/categorie", "Categorie"],
   ["/winkelmand", "Winkelmand en zoeken"],
