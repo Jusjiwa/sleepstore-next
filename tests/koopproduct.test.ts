@@ -5,6 +5,7 @@ import { bouwWinkel, regelVan, paginaSlugs, productpagina, variantHref, variantU
 import { filters, kopfoto, vergelijking } from "@/lib/view/categorie";
 import { begin, gekozen, leesAdres, maakAdres } from "@/lib/view/koop";
 import { bekijkOok, bovenkant, koopProduct, specificatiesVan, type Pagina } from "@/lib/view/koopproduct";
+import { metDemoprijzen } from "@/config/demoprijzen";
 import { MOMENTOPNAME } from "./hulp/producten";
 
 const winkel = bouwWinkel(MOMENTOPNAME, { ontwerp: true });
@@ -23,8 +24,8 @@ describe.each(paginas.map((p) => [p.canoniek, p] as const))("%s", (_, pagina) =>
       expect(v.regel).toEqual(regelVan(pagina.product, bron));
     }
   });
-  it("heeft drie punten, een foto en andere producten eronder", () => {
-    expect(punten).toHaveLength(3);
+  it("heeft drie punten (Memory Foam vier), een foto en andere producten eronder", () => {
+    expect(punten).toHaveLength(pagina.product.sleutel === "cryotex-memory-foam-kussen" ? 4 : 3);
     expect(bovenkant(pagina).fotos.length).toBeGreaterThan(0);
     // Onder de gift voucher staat in Paper niets.
     if (pagina.product.categorie !== "gift-vouchers") expect(bekijkOok(winkel, pagina).length).toBeGreaterThanOrEqual(3);
@@ -36,6 +37,18 @@ describe.each(paginas.map((p) => [p.canoniek, p] as const))("%s", (_, pagina) =>
     // Het keurmerk staat in Paper alleen bij deze twee kussens.
     if (!["3d-sense-kussen", "cryotex-orthiflex-kussen"].includes(pagina.product.sleutel)) expect(namen).not.toMatch(/certificering/i);
   });
+});
+
+describe("aantaltegels bij de hoofdkussens, met de prijzen van de demo", () => {
+  const demo = bouwWinkel(metDemoprijzen(MOMENTOPNAME));
+  const tegels = (slug: string) =>
+    koopProduct(productpagina(demo, slug) as Pagina).groepen.flatMap((g) => (g.soort === "aantal" ? g.opties.map((o) => [o.toon, o.aantal, o.populair, o.korting]) : []));
+  it.each([
+    ["cryotex-cooling-pillow", [["1 kussen", 1, false, undefined], ["2 kussens", 2, true, 1200]]],
+    ["3d-sense-cotton-pillow", [["1 kussen", 1, false, undefined], ["2 kussens", 2, false, 500], ["4 kussens", 4, true, 1900]]],
+    ["cryotex-orthiflex-pillow", [["1 kussen", 1, false, undefined], ["2 kussens", 2, true, undefined]]],
+    ["hotel-verenkussen", []],
+  ])("%s", (slug, rij) => expect(tegels(slug)).toEqual(rij));
 });
 
 describe("categorie", () => {

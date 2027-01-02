@@ -1,6 +1,8 @@
 // Teksten op elke pagina: regels uit de ontwerpoverdracht (deel 3, 4 en 6) die nergens op de site gebroken mogen worden.
 import { expect, test, type Page } from "@playwright/test";
 import snapshot from "../../src/data/catalog-snapshot.json" with { type: "json" };
+import { metDemoprijzen } from "../../src/config/demoprijzen";
+import type { Product } from "../../src/lib/catalog/types";
 import { bestelknop, eigenAdres, KUSSEN, naarAfrekenen } from "./betaalreis";
 import { BREEDTES, PRIVE, WINKEL } from "./qa-paginas";
 
@@ -32,6 +34,8 @@ test("geen verboden namen, gedachtestreepjes, vanafprijzen, dollarcenten of ster
     await page.goto(pad);
     const tekst = (await lees(page)).join("\n");
     expect.soft(tekst, pad).not.toMatch(/prima ?vera|dreamhouse|eigen merk/i);
+    // De kortingspil noemt alleen het bedrag.
+    expect.soft(tekst, pad).not.toMatch(/bespaar SRD|korting \(/i);
     expect.soft(tekst, pad).not.toMatch(/[\u2013\u2014]/);
     expect.soft(tekst, pad).not.toMatch(/(vanaf|v\.a\.)\s*(SRD|\$|€)\s*\d/i);
     expect.soft(tekst, pad).not.toMatch(/\$\s?\d+[.,]\d\d\b/);
@@ -50,7 +54,7 @@ test("alleen klantenservice@sleepstore.sr als mailadres (overdracht 6.4)", async
 test("prijzen kloppen met de catalogus: kaart alleen SRD, product met dollars erbij", async ({ page }) => {
   test.setTimeout(120_000);
   // De sierkussens staan nog niet in de winkel: $35 en $42 komen uit de overdracht (4.4).
-  const centen = [3500, 4200, ...snapshot.products.flatMap((p) => [p.priceCents, ...p.variations.map((v) => v.priceCents)])];
+  const centen = [3500, 4200, ...metDemoprijzen(snapshot.products as unknown as Product[]).flatMap((p) => [p.priceCents, ...p.variations.map((v) => v.priceCents)])];
   const srd = [...new Set(centen.map((c) => Math.round((c / 100) * 39)))];
   for (const pad of ["/", "/hoofdkussens", "/lakensets", "/dekbedden", "/hoeslakens", "/dekbedovertrekken", "/kussenslopen", "/zoeken?q=kussen"]) {
     await page.goto(pad);

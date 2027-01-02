@@ -1,9 +1,9 @@
 "use client";
-// Rechterkolom van elke productpagina, van boven naar beneden: naam, recensieregel, prijs, drie punten, keuzes,
-// voorraadregel, bestelknop en puntenbalk. De keuze zelf staat in ProductBovenkant, want de galerij kijkt mee.
+// Rechterkolom van elke productpagina, van boven naar beneden: naam, recensieregel, prijs, voorraadregel, punten,
+// keuzes, bestelknop en puntenbalk. De keuze zelf staat in ProductBovenkant, want de galerij kijkt mee.
 import { useEffect, useId, useRef, useState } from "react";
 import { bedragKaart, dollars } from "@/lib/money";
-import { bestaat, gekozen, laagste, optieUit, seintjeOver, seintjeVoor, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import { bestaat, gekozen, laagste, optieUit, seintjeOver, seintjeVoor, voorraadBij, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 import type { CartLine } from "@/lib/cart";
 import { spaarpunten } from "@/lib/checkout-regels";
 import type { ProductPunt } from "@/lib/view/types";
@@ -33,7 +33,7 @@ export interface KoopProduct {
   foto: string | null;
   /** false: geen puntenbalk (gift voucher). */
   spaarpunten?: boolean;
-  /** Korte regel onder de prijs: "Inclusief kussenslopen". */
+  /** Korte regel tussen de voorraadregel en de punten: "Inclusief kussenslopen". */
   toelichting?: string;
   /** Staat nog niet in WooCommerce: te bekijken, niet te koop. */
   ontwerp?: boolean;
@@ -68,10 +68,9 @@ export function Koopdeel({
   const variant = gekozen(varianten, keuze);
   const cents = variant?.cents ?? laagste(varianten, keuze) ?? laagste(varianten, {}) ?? 0;
   const passend = varianten.filter((v) => Object.entries(keuze).every(([g, w]) => v.keuzes[g] === w));
-  const uitverkocht = passend.every((v) => v.voorraad === "uitverkocht");
+  const voorraad = voorraadBij(varianten, keuze);
+  const uitverkocht = voorraad === "uitverkocht";
   const naam = passend[0]?.naam ?? product.naam;
-  // Nog geen maat gekozen: "Op voorraad" zodra er een maat direct mee kan.
-  const voorraad = variant?.voorraad ?? passend.find((v) => v.voorraad === "op-voorraad" || v.voorraad === "bijna-uitverkocht")?.voorraad ?? passend[0]?.voorraad ?? "uitverkocht";
 
   // De balk komt pas als de bestelknop boven uit beeld is geschoven: nooit twee grote knoppen tegelijk.
   useEffect(() => {
@@ -146,14 +145,17 @@ export function Koopdeel({
       <div className="mt-2">
         <RecensieScore plek="product" />
       </div>
-      <p aria-live="polite" className="mt-4 flex items-baseline gap-2">
-        <span className="letter-prijs">
-          <span className="sr-only">SRD </span>
-          {bedragKaart(cents)}
-        </span>
-        <span className="text-tekst text-muted">{dollars(cents)}</span>
-      </p>
-      {product.toelichting && <p className="letter-klein mt-1 text-muted">{product.toelichting}</p>}
+      <div aria-live="polite" className="mt-4 grid gap-2">
+        <p className="flex items-baseline gap-2">
+          <span className="letter-prijs">
+            <span className="sr-only">SRD </span>
+            {bedragKaart(cents)}
+          </span>
+          <span className="text-tekst text-muted">{dollars(cents)}</span>
+        </p>
+        <VoorraadRegel voorraad={voorraad} voluit />
+      </div>
+      {product.toelichting && <p className="mt-4 text-knop leading-5">{product.toelichting}</p>}
       <div className="mt-4">
         <ProductPunten punten={product.punten} />
       </div>
@@ -180,7 +182,6 @@ export function Koopdeel({
           />
         ) : (
           <>
-            <VoorraadRegel voorraad={voorraad} />
             <Knop ref={knop} groot onClick={bestel} disabled={product.ontwerp}>
               In winkelmand
             </Knop>

@@ -23,14 +23,14 @@ const ICONEN = {
   tijd: ClockIcon,
 } satisfies Record<IcoonNaam, typeof GiftIcon>;
 
-/** De drie punten onder de prijs, elk met een eigen icoon en nooit een vinkje. */
+/** De punten onder de voorraadregel, elk met een eigen icoon en nooit een vinkje. Loopt een punt door, dan staat het icoon bij de eerste regel. */
 export function ProductPunten({ punten }: { punten: ProductPunt[] }) {
   return (
     <ul className="grid gap-2">
       {punten.map(({ icoon, tekst }) => {
         const Icoon = ICONEN[icoon];
         return (
-          <li key={tekst} className="flex items-center gap-2 text-knop leading-5">
+          <li key={tekst} className="flex items-start gap-2 text-knop leading-5">
             <Icoon className="size-5" />
             {tekst}
           </li>

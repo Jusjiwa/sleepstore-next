@@ -31,17 +31,18 @@ export const MEMORY_FOAM: { product: KoopProduct; fotos: Foto[] } = {
     ditProduct: "dit kussen",
     foto: productbeeld("cryotex-cooling-pillow").src,
     punten: [
-      { icoon: "hoogte", tekst: "Bepaal zelf de dikte" },
-      { icoon: "wind", tekst: "Verkoelende CryoTex© tijk" },
-      { icoon: "wolk", tekst: "Antiallergisch en hypoallergeen" },
+      { icoon: "hoogte", tekst: "Afstelbaar naar jouw eigen voorkeur" },
+      { icoon: "houding", tekst: "Zorgt voor goede ondersteuning van het lichaam" },
+      { icoon: "hart", tekst: "Vermindert jouw nekklachten" },
+      { icoon: "wind", tekst: "Verkoelend door CryoTex©" },
     ],
     groepen: [
       {
         naam: "Aantal",
         soort: "aantal",
         opties: [
-          { naam: "1 kussen", beeld: KUSSEN_LOS },
-          { naam: "2 kussens", beeld: KUSSEN_LOS, korting: { cents: 1200, procent: 10 } },
+          { naam: "1 kussen", aantal: 1, beeld: KUSSEN_LOS },
+          { naam: "2 kussens", aantal: 2, populair: true, beeld: KUSSEN_LOS, korting: 1200 },
         ],
       },
     ],

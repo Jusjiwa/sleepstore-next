@@ -114,11 +114,11 @@ test("een bewaarde mand krijgt de prijs van nu, en de staffelkorting staat bij d
   await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
   await expect(venster(page)).toContainText("SRD 3.861 ($99)");
   expect((await regelsIn(page))[0].priceCents).toBe(9900);
-  // De korting zit in de prijs van de winkel; de demo heeft er nu geen, dus hier een antwoord met korting.
-  await page.route("**/afrekenen/mand?*", (r) => r.fulfill({ json: { ingelogd: true, regels: { "20559:20561": { cents: 9900, bespaarCents: 1000, procent: 9 } }, aanraders: [] } }));
+  // De korting zit in de prijs van de winkel, alleen bij kussens; hier een lakenset met een nagemaakte korting.
+  await page.route("**/afrekenen/mand?*", (r) => r.fulfill({ json: { ingelogd: true, regels: { "20559:20561": { cents: 9900, bespaarCents: 1000 } }, aanraders: [] } }));
   await page.reload();
   await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
-  await expect(venster(page).getByText("Bespaar SRD 390 (9%)")).toBeVisible();
+  await expect(venster(page).getByText("SRD 390 korting", { exact: true })).toBeVisible();
   await expect(venster(page)).toContainText("Met deze bestelling spaar je 99 punten.");
 });
 

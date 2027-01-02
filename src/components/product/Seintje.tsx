@@ -1,8 +1,7 @@
 "use client";
-// Uitverkocht: op de plek van voorraadregel en bestelknop. Een veld, een bericht.
+// Uitverkocht: op de plek van de bestelknop. Dat het op is staat al onder de prijs (Koopdeel). Een veld, een bericht.
 import { useId, useState } from "react";
 import { normalizePhone, phoneProblem } from "@/lib/phone";
-import { VoorraadRegel } from "../blokken/Winkelkaart";
 import { FoutIcon, GeluktIcon } from "../Icons";
 import { TelefoonVeld } from "../ui/TelefoonVeld";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
@@ -59,7 +58,6 @@ export function Seintje({
   return (
     // Met data-hj-suppress: een opname van Hotjar mag het nummer nooit laten zien.
     <div data-hj-suppress="" className="grid gap-3">
-      <VoorraadRegel voorraad="uitverkocht" />
       {uitslag === "gelukt" ? (
         <p role="status" className="verschijn letter-knop flex gap-2">
           <GeluktIcon className="mt-0.5 size-5 text-bottle" />

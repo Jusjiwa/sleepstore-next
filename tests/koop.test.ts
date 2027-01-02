@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spaarpunten } from "@/lib/checkout-schema";
-import { begin, gekozen, kies, laagste, leesAdres, maakAdres, optieUit, seintjeOver, seintjeVoor, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import { begin, gekozen, kies, laagste, leesAdres, maakAdres, optieUit, seintjeOver, seintjeVoor, voorraadBij, type KeuzeGroep, type Variant } from "@/lib/view/koop";
 
 const v = (kleur: string, maat: string, cents: number, voorraad: Variant["voorraad"] = "op-voorraad", id = cents): Variant => ({ productId: 1, variationId: id, keuzes: { Kleur: kleur, Maat: maat }, cents, voorraad, href: "/product/x", regel: null });
 const VARIANTEN = [v("Wit", "80", 1300), v("Wit", "180", 2500), v("Wit", "200", 2700, "uitverkocht"), v("Paars", "80", 1100, "uitverkocht", 5), v("Paars", "180", 2500, "uitverkocht", 6)];
@@ -42,6 +42,21 @@ describe("prijs", () => {
   it("is bij een uitverkochte kleur de laagste prijs van die kleur", () => expect(laagste(VARIANTEN, { Kleur: "Paars" })).toBe(1100));
   it("bestaat niet voor een combinatie die er niet is", () => expect(laagste(VARIANTEN, { Kleur: "Groen" })).toBeNull());
   it("geeft een punt per hele dollar", () => expect([spaarpunten(1300), spaarpunten(9999), spaarpunten(50)]).toEqual([13, 99, 0]));
+});
+
+describe("voorraadregel", () => {
+  const rij = (...voorraad: Variant["voorraad"][]) => voorraad.map((x, i) => v("Wit", String(i), 100, x, i));
+  it("is bij een volle keuze precies die variant", () => {
+    const alle = rij("op-voorraad", "bijna-uitverkocht", "nalevering", "uitverkocht");
+    expect(alle.map((x) => voorraadBij(alle, x.keuzes))).toEqual(alle.map((x) => x.voorraad));
+  });
+  it("noemt het pas schaars als er niets anders meer is, en uitverkocht als alles op is", () => {
+    expect(voorraadBij(rij("bijna-uitverkocht", "op-voorraad", "uitverkocht"), { Kleur: "Wit" })).toBe("op-voorraad");
+    expect(voorraadBij(rij("uitverkocht", "bijna-uitverkocht"), { Kleur: "Wit" })).toBe("bijna-uitverkocht");
+    expect(voorraadBij(rij("uitverkocht", "nalevering"), { Kleur: "Wit" })).toBe("nalevering");
+    expect(voorraadBij(rij("uitverkocht", "uitverkocht"), { Kleur: "Wit" })).toBe("uitverkocht");
+    expect(voorraadBij(rij("op-voorraad"), { Kleur: "Groen" })).toBe("uitverkocht");
+  });
 });
 
 describe("uitverkocht", () => {

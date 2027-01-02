@@ -10,7 +10,6 @@ export interface RegelInfo {
   cents: number;
   /** Staffelkorting die al in de prijs zit, per stuk van deze regel. */
   bespaarCents?: number;
-  procent?: number;
   /** Te bestellen maar nog niet op voorraad. */
   nalevering?: true;
 }
@@ -58,7 +57,7 @@ export function mandinfo(winkel: WinkelProduct[], mand: Mandproduct[]): Omit<Man
       const v = p.varianten.find((x) => x.productId === m.productId && x.variationId === m.variationId);
       if (!v) continue;
       const s = staffel(p).find((x) => x.variant === v);
-      regels[lineKey(m)] = { cents: v.prijsUsdCents, ...(s?.bespaarUsdCents ? { bespaarCents: s.bespaarUsdCents, procent: s.procent } : {}), ...(v.voorraad === "nalevering" ? { nalevering: true as const } : {}) };
+      regels[lineKey(m)] = { cents: v.prijsUsdCents, ...(s?.bespaarUsdCents ? { bespaarCents: s.bespaarUsdCents } : {}), ...(v.voorraad === "nalevering" ? { nalevering: true as const } : {}) };
       break;
     }
   }

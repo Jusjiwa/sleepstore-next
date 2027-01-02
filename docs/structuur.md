@@ -28,7 +28,7 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 |---|---|
 | Producten, prijzen, voorraad | `const w = await winkel()` uit `@/lib/catalog`, daarna de functies uit `@/lib/catalog/winkel`: `kaartenIn`, `kaartVanSlug`, `productpagina`, `paginaSlugs`, `laagstePrijs`, `voorraadVanProduct`, `staffel`, `naarMandregel`, `variantHref`, `variantUitAdres` |
 | Kaart in beeld | `kaartenIn` geeft een `CardProduct` (`@/lib/view/types`) en past zo in `Winkelkaart`, `Raster` en `Productblok` |
-| Bedragen | `@/lib/money`: `bedragKaart`, `bedragMand`, `bedragDelen`, `bespaarTekst`, `dollars`, `allCurrencies`. Nergens zelf omrekenen of afronden |
+| Bedragen | `@/lib/money`: `bedragKaart`, `bedragMand`, `bedragDelen`, `kortingTekst`, `dollars`, `allCurrencies`. Nergens zelf omrekenen of afronden |
 | Teksten | `@/content`: `PRODUCTTEKSTEN[p.sleutel]`, `CATEGORIETEKSTEN[slug]`, `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP`, `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina`, `voorwaarden`, `CONTACTRIJEN`. Geef `await bezorgen()` mee aan vragen en voorwaarden |
 | Matrashoogte van de lakenset | `LAKENSET_MATRASHOOGTE` in `@/content/specificaties`: één getal voor elke tekst, vraag en specificatie. Daar staan ook de specificaties die de winkel niet heeft |
 | Titel, omschrijving, vast adres | `@/lib/seo`: `metadataVan(PAGINAS.contact)`, `metadataVan(categorieSeo(slug))`, `metadataVan(productSeo(pagina), beeld)` |

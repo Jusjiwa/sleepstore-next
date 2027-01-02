@@ -53,19 +53,29 @@ describe("verboden woorden", () => {
 });
 
 describe("teksten per product", () => {
-  it("heeft drie punten met een bestaand icoon voor elk product in het ontwerp", () => {
+  it("heeft drie punten (Memory Foam vier) met een bestaand icoon voor elk product in het ontwerp", () => {
     for (const p of demo.filter((x) => !["oplegmatrassen", "bad-en-beauty"].includes(x.categorie))) {
       const t = PRODUCTTEKSTEN[p.sleutel];
       expect(t, p.sleutel).toBeDefined();
-      expect(t!.punten, p.sleutel).toHaveLength(3);
+      expect(t!.punten, p.sleutel).toHaveLength(p.sleutel === "cryotex-memory-foam-kussen" ? 4 : 3);
       expect(PRODUCTVRAGEN[p.sleutel]?.length, `vragen bij ${p.sleutel}`).toBeGreaterThan(0);
       for (const punt of t!.punten) {
         expect(existsSync(`node_modules/lucide-react/dist/esm/icons/${punt.icoon}.mjs`) || existsSync(`node_modules/lucide-react/dist/esm/icons/${punt.icoon}.js`), punt.icoon).toBe(true);
-        expect(punt.tekst.length, punt.tekst).toBeLessThanOrEqual(42);
+        // De vier van Memory Foam zijn letterlijk van de eigenaar en staan in de test hieronder.
+        if (t!.punten.length === 3) expect(punt.tekst.length, punt.tekst).toBeLessThanOrEqual(42);
       }
     }
     const sleutels = WINKEL_FAMILIES.map((f) => f.slug);
     for (const s of [...Object.keys(PRODUCTTEKSTEN), ...Object.keys(PRODUCTVRAGEN), ...Object.keys(KUSSENKAARTEN)]) expect(sleutels).toContain(s);
+  });
+
+  it("heeft bij de hoofdkussens de punten en het label van de eigenaar", () => {
+    const van = (sleutel: string) => [PRODUCTTEKSTEN[sleutel]!.populair, PRODUCTTEKSTEN[sleutel]!.punten.map((p) => `${p.icoon}: ${p.tekst}`)];
+    expect(van("cryotex-memory-foam-kussen")).toEqual([2, ["move-vertical: Afstelbaar naar jouw eigen voorkeur", "person-standing: Zorgt voor goede ondersteuning van het lichaam", "heart: Vermindert jouw nekklachten", "wind: Verkoelend door CryoTex©"]]);
+    expect(van("cryotex-orthiflex-kussen")).toEqual([2, ["person-standing: Orthopedisch, ontworpen met artsen", "layers: Drie losse lagen, zelf aan te passen", "wind: Verkoelende CryoTex© tijk"]]);
+    expect(van("3d-sense-kussen")).toEqual([4, ["flower-2: 100% percale katoen", "wind: 3D Sense ventilatieband", "cloud: Antiallergisch en hypoallergeen"]]);
+    expect(van("hotel-verenkussen")).toEqual([undefined, ["flower-2: Tijk van 100% percale katoen", "feather: Kern van ganzenveren", "layers: Medium tot stevige ondersteuning"]]);
+    expect(Object.values(PRODUCTTEKSTEN).filter((t) => t?.populair)).toHaveLength(3);
   });
 
   it("vindt elk gekozen beeld terug, voor elke kleur", () => {

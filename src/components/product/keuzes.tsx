@@ -2,7 +2,7 @@
 // De keuzes in het koopdeel. Elk onderdeel krijgt de opties kant en klaar en meldt alleen wat er gekozen is.
 import Image from "next/image";
 import { useId, type Ref } from "react";
-import { bedragKaart, dollars } from "@/lib/money";
+import { bedragKaart, dollars, kortingTekst } from "@/lib/money";
 import type { AantalGroep, BolletjesGroep, FotoGroep, LijstGroep, VakkenGroep } from "@/lib/view/koop";
 import { Streep } from "../ui/Kleurbolletjes";
 import { Keuzerij, Keuzevak } from "../ui/Keuzevak";
@@ -70,7 +70,8 @@ export function Fotokeuze({ groep, gekozen, onKies, uitverkocht }: Omit<Basis<Fo
               <span className={naam ? "h-13" : ""} />
             )}
             {naam && <span className="text-center text-knop font-bold leading-5">{o.naam}</span>}
-            {weg && <span className="letter-klein text-soldout">Uitverkocht</span>}
+            {/* Zonder naam is de tegel te laag voor een regel tekst: dan dezelfde streep als bij de bolletjes. */}
+            {weg && (naam ? <span className="letter-klein text-soldout">Uitverkocht</span> : <Streep maat={72} />)}
           </Keuzevak>
         );
       })}
@@ -78,29 +79,36 @@ export function Fotokeuze({ groep, gekozen, onKies, uitverkocht }: Omit<Basis<Fo
   );
 }
 
-/** Een, twee of vier kussens. Alleen hier staat wat je bespaart. */
+/**
+ * Een, twee of vier kussens. Alleen hier staat de korting. De pil staat achter de prijs en valt eronder als hij daar niet past; dat
+ * volgt uit de ruimte, niet uit een breekpunt.
+ */
 export function Aantalkeuze({ groep, gekozen, onKies, prijs }: Omit<Basis<AantalGroep>, "uitverkocht">) {
   const naamgroep = useId(); // twee koopdelen op een pagina mogen elkaars keuze niet wissen
   return (
-    <Keuzerij naam={groep.naam} className="grid gap-2">
+    <Keuzerij naam={groep.naam} className="grid gap-4">
       {groep.opties.map((o) => {
         const cents = prijs(o.naam);
+        const korting = kortingTekst(o.korting ?? 0);
         return (
-          <Keuzevak key={o.naam} groep={naamgroep} waarde={o.naam} gekozen={o.naam === gekozen} onKies={onKies} className="min-h-18 items-center gap-3 px-3 py-1.5">
+          <Keuzevak key={o.naam} groep={naamgroep} waarde={o.naam} gekozen={o.naam === gekozen} onKies={onKies} className="min-h-18 items-center gap-3 py-1.5 pl-3.5 pr-2">
             <span className="grid h-15 w-24 shrink-0 place-items-center">
               {o.beeld && <Image src={o.beeld.src} width={o.beeld.breedte} height={o.beeld.hoogte} alt="" sizes="96px" className="h-15 w-24 object-cover mix-blend-multiply" />}
             </span>
-            <span className="grid gap-1">
+            <span className="grid min-w-0 flex-1 gap-1">
               <span className="text-knop font-bold leading-5">{o.toon ?? o.naam}</span>
-              <span className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
-                <span className="text-knop leading-5 text-muted">{prijsregel(cents)}</span>
-                {o.korting && (
-                  <span className="letter-klein rounded-full bg-soldout px-2 font-bold text-white">
-                    Bespaar SRD {bedragKaart(o.korting.cents)} ({o.korting.procent}%)
-                  </span>
-                )}
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="whitespace-nowrap text-knop leading-5 text-muted">{prijsregel(cents)}</span>
+                {korting && <span className="letter-klein whitespace-nowrap rounded-full bg-soldout px-2 font-bold text-white">{korting}</span>}
               </span>
             </span>
+            {o.aantal > 1 && (
+              // De naam ernaast zegt het al.
+              <span aria-hidden="true" className="letter-klein absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-ink font-bold text-white">
+                {o.aantal}×
+              </span>
+            )}
+            {o.populair && <span className="letter-klein absolute -top-2.5 right-6 rounded-full bg-ink px-2 font-bold text-white">Populair</span>}
           </Keuzevak>
         );
       })}

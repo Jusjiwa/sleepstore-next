@@ -451,8 +451,6 @@ export interface Staffel {
   variant: WinkelVariant;
   /** 0 als de winkel geen korting geeft. */
   bespaarUsdCents: number;
-  /** Hele procenten. */
-  procent: number;
 }
 
 /**
@@ -463,8 +461,5 @@ export function staffel(p: WinkelProduct): Staffel[] {
   const rijen = p.varianten.flatMap((v) => (v.keuzes.Aantal ? [{ aantal: aantalUit(v.keuzes.Aantal), variant: v }] : [])).sort((a, b) => a.aantal - b.aantal);
   const los = rijen.find((r) => r.aantal === 1)?.variant.prijsUsdCents;
   if (!los || rijen.length < 2) return [];
-  return rijen.map((r) => {
-    const bespaarUsdCents = Math.max(0, los * r.aantal - r.variant.prijsUsdCents);
-    return { ...r, bespaarUsdCents, procent: Math.round((bespaarUsdCents * 100) / (los * r.aantal)) };
-  });
+  return rijen.map((r) => ({ ...r, bespaarUsdCents: Math.max(0, los * r.aantal - r.variant.prijsUsdCents) }));
 }

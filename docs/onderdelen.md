@@ -61,7 +61,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Productblok` | `titel`, `kleur: "dcb"\|"ginger"\|"mallard"`, `producten: CardProduct[]`, `shop: {tekst, href}`, `tekst?`, `beeld?`, `naamregels?`. Leeg bij nul producten |
 | `KaartenRij` | `titel`, `tegels: {naam, href, beeld}[]`, `shop` |
 | `Winkelkaart` | `product: CardProduct`, `naamregels?`, `maat?` (sizes van de foto), `eerst?` (direct in beeld) |
-| `VoorraadRegel` | `voorraad`: op voorraad, bijna uitverkocht, uitverkocht of nog niet op voorraad (nalevering) |
+| `VoorraadRegel` | `voorraad`: op voorraad, bijna uitverkocht, uitverkocht of nog niet op voorraad (nalevering). `voluit?`: ook op de telefoon de hele zin (productpagina, direct onder de prijs) |
 | `ProductblokKaart`, `NaamKaart`, `ShopTegel` | `product`, `naamregels?`; `naam`, `href`, `beeld`; `tekst`, `href`, `vulHoogte?` |
 | `MandKnop` (c) | `product`. Zonder keuze meteen in de mand, met alleen `maten` opent Kies je maat, anders naar de productpagina |
 | `Recensieblok` | `recensies: Recensie[]`, `titel?` |

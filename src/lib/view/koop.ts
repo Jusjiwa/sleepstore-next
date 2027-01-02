@@ -54,7 +54,7 @@ export interface LijstGroep extends Groep {
 /** Vakken onder elkaar met foto, prijs en het kortingsvakje (alleen kussens). */
 export interface AantalGroep extends Groep {
   soort: "aantal";
-  opties: { naam: string; /** Zoals de klant het leest, als de winkel het anders noemt: "1 kussen". */ toon?: string; beeld: Beeld | null; /** Alleen als de winkel korting geeft. */ korting?: { cents: number; procent: number } }[];
+  opties: { naam: string; /** Zoals de klant het leest, als de winkel het anders noemt: "1 kussen". */ toon?: string; beeld: Beeld | null; /** Hoeveel kussens: 2 of meer geeft het rondje "2×" op de foto. */ aantal: number; /** Het label op de tegel, een vaste keuze per product. */ populair?: boolean; /** In dollarcenten. Alleen als de winkel korting geeft. */ korting?: number }[];
 }
 /** Vakken naast elkaar met een prijs: de vulling van een sierkussen, of de waarde van een gift voucher (alleen prijs). */
 export interface VakkenGroep extends Groep {
@@ -85,6 +85,13 @@ export function laagste(varianten: Variant[], keuze: Keuze): number | null {
   const prijzen = (teKoop.length ? teKoop : passend).map((v) => v.cents);
   return prijzen.length ? Math.min(...prijzen) : null;
 }
+
+const STANDEN: Variant["voorraad"][] = ["op-voorraad", "bijna-uitverkocht", "nalevering", "uitverkocht"];
+/**
+ * De voorraadregel bij deze keuze. Is er nog een maat te kiezen, dan het beste wat er is: een schaarse maat zegt niets over de rest
+ * (zelfde regel als op de kaart, voorraadVanProduct).
+ */
+export const voorraadBij = (varianten: Variant[], keuze: Keuze): Variant["voorraad"] => STANDEN.find((stand) => varianten.some((v) => past(v, keuze) && v.voorraad === stand)) ?? "uitverkocht";
 
 /** Is deze optie bij de rest van de keuze uitverkocht? Een combinatie die niet bestaat is ook niet te koop. */
 export function optieUit(varianten: Variant[], keuze: Keuze, groep: string, waarde: string): boolean {

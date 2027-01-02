@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { countItems, lineKey, MAX_QTY_PER_LINE, subtotalCents, type CartLine } from "@/lib/cart";
 import { SITE } from "@/config/site";
-import { bedragDelen, bespaarTekst } from "@/lib/money";
+import { bedragDelen, kortingTekst } from "@/lib/money";
 import { LINKS, voorladen } from "@/lib/view/links";
 import { spaarpunten as punten } from "@/lib/checkout-regels";
 import type { Mandinfo, RegelInfo } from "@/lib/view/mandinfo";
@@ -39,7 +39,7 @@ const aantalTekst = (n: number) => (n === 1 ? "1 artikel" : `${n} artikelen`);
 
 function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInfo; onAantal: (sleutel: string, aantal: number) => void }) {
   const sleutel = lineKey(regel);
-  const korting = bespaarTekst((info?.bespaarCents ?? 0) * regel.qty, info?.procent ?? 0);
+  const korting = kortingTekst((info?.bespaarCents ?? 0) * regel.qty);
   const naam = regel.variant ? `${regel.name}, ${regel.variant}` : regel.name;
   const stap = "relative after:absolute after:-inset-px grid size-10.5 place-items-center rounded-full indruk focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
   return (

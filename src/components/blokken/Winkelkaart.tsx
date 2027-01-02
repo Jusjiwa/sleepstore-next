@@ -14,7 +14,7 @@ export const UitverkochtLabel = () => (
 );
 
 /** Regel met een vinkje, kruisje of, bij nalevering, een klok. Een verwachte week staat er niet bij: die geeft de winkel niet. */
-export function VoorraadRegel({ voorraad }: { voorraad: CardProduct["voorraad"] }) {
+export function VoorraadRegel({ voorraad, voluit }: { voorraad: CardProduct["voorraad"]; /** Ook op de telefoon de hele zin: op de productpagina is daar plek voor, op een kaart niet. */ voluit?: boolean }) {
   const stijl = "letter-klein flex h-5 items-center gap-1.5 font-semibold";
   if (voorraad === "nalevering") {
     return (
@@ -36,7 +36,9 @@ export function VoorraadRegel({ voorraad }: { voorraad: CardProduct["voorraad"] 
   return (
     <p className={`${stijl} ${bijna ? "text-oker" : "text-bottle"}`}>
       <CheckIcon className="size-3" strokeWidth={3} />
-      {bijna ? (
+      {bijna && voluit ? (
+        "Let op, bijna uitverkocht!"
+      ) : bijna ? (
         <>
           <span className="md:hidden">Bijna uitverkocht</span>
           <span className="max-md:hidden">Let op, bijna uitverkocht!</span>

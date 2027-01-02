@@ -1,4 +1,4 @@
-// Teksten per product: de drie punten naast de foto, verhaal, specificaties en vaste rijen. Sleutel: WinkelProduct.sleutel.
+// Teksten per product: de punten naast de foto, verhaal, specificaties en vaste rijen. Sleutel: WinkelProduct.sleutel.
 // Bron: Paper (pagina 2 en 3, NU GELDIG) en de decembersite (blokken onder het koopdeel van de vier kussens en de dekbedset).
 // Wat Paper niet heeft en wij zelf schreven staat op bron "eigen", met alleen feiten uit het SEO document en de winkel.
 // Het blok met punten op de foto ("kijkje in het kussen") en de video's staan in src/config/extras.ts.
@@ -43,7 +43,10 @@ export interface Vergelijking {
 }
 
 export interface Producttekst {
-  punten: [Punt, Punt, Punt];
+  /** Drie, bij Memory Foam vier (eigenaar, 2 januari 2027). */
+  punten: [Punt, Punt, Punt] | [Punt, Punt, Punt, Punt];
+  /** Alleen bij hoofdkussens: op welk aantal het label "Populair" staat. Een vaste keuze van de eigenaar, geen verkoopcijfer. */
+  populair?: number;
   /** "eigen": nog niet door de eigenaar gezien. */
   bron: "paper" | "eigen";
   /** Uitklappers onder het koopdeel. Ontbreekt dit, gebruik dan WinkelProduct.specificaties (uit WooCommerce). */
@@ -90,6 +93,7 @@ export const PRODUCTTEKSTEN: Record<string, Producttekst | undefined> = {
   "cryotex-orthiflex-kussen": {
     bron: "paper",
     punten: [{ icoon: "person-standing", tekst: "Orthopedisch, ontworpen met artsen" }, { icoon: "layers", tekst: "Drie losse lagen, zelf aan te passen" }, { icoon: "wind", tekst: "Verkoelende CryoTex© tijk" }],
+    populair: 2,
     geschikt: {
       kop: "Voor wie is OrthiFlex geschikt?",
       inleiding: "OrthiFlex is bijzonder geschikt voor mensen die:",
@@ -141,7 +145,13 @@ export const PRODUCTTEKSTEN: Record<string, Producttekst | undefined> = {
   },
   "cryotex-memory-foam-kussen": {
     bron: "paper",
-    punten: [{ icoon: "move-vertical", tekst: "Bepaal zelf de dikte" }, { icoon: "wind", tekst: "Verkoelende CryoTex© tijk" }, ANTIALLERGISCH],
+    punten: [
+      { icoon: "move-vertical", tekst: "Afstelbaar naar jouw eigen voorkeur" },
+      { icoon: "person-standing", tekst: "Zorgt voor goede ondersteuning van het lichaam" },
+      { icoon: "heart", tekst: "Vermindert jouw nekklachten" },
+      { icoon: "wind", tekst: "Verkoelend door CryoTex©" },
+    ],
+    populair: 2,
     geschikt: {
       kop: "Voor wie is dit kussen geschikt?",
       inleiding: "Omdat je de vulling zelf aanpast, past dit kussen bij bijna iedereen. Ideaal als je:",
@@ -189,6 +199,7 @@ export const PRODUCTTEKSTEN: Record<string, Producttekst | undefined> = {
   "3d-sense-kussen": {
     bron: "paper",
     punten: [PERCALE, { icoon: "wind", tekst: "3D Sense ventilatieband" }, ANTIALLERGISCH],
+    populair: 4,
     geschikt: {
       kop: "Voor wie is 3D Sense geschikt?",
       inleiding: "Dit kussen is ideaal voor iedereen die:",

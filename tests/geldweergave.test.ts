@@ -1,6 +1,6 @@
 // Eén koers, hele bedragen, en nooit afgeronde regels optellen.
 import { afterEach, describe, expect, it } from "vitest";
-import { bedragDelen, bedragKaart, bedragMand, bespaarTekst, dollars, RATES, setRates, allCurrencies } from "@/lib/money";
+import { bedragDelen, bedragKaart, bedragMand, dollars, kortingTekst, RATES, setRates, allCurrencies } from "@/lib/money";
 
 afterEach(() => setRates(RATES));
 
@@ -19,8 +19,8 @@ describe("weergave per plek", () => {
   });
 
   it("noemt alleen een echte korting", () => {
-    expect(bespaarTekst(1200, 10)).toBe("Bespaar SRD 468 (10%)");
-    expect(bespaarTekst(0, 0)).toBeNull();
+    expect([1200, 500, 1900].map((c) => kortingTekst(c))).toEqual(["SRD 468 korting", "SRD 195 korting", "SRD 741 korting"]);
+    expect(kortingTekst(0)).toBeNull();
   });
 });
 

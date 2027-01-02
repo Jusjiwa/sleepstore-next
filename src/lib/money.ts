@@ -96,5 +96,5 @@ export const bedragMand = (cents: number, rates?: Rates): string => Object.value
 /** "SRD 3.471" en "($89)" los, waar het tweede deel kleiner en grijs is. */
 export const bedragDelen = (cents: number, rates?: Rates): { srd: string; usd: string } => ({ srd: formatSrd(usdCentsToSrd(cents, rates)), usd: `(${dollars(cents)})` });
 
-/** In het aantalvakje bij kussens: "Bespaar SRD 468 (10%)". null als er geen korting is. */
-export const bespaarTekst = (bespaarCents: number, procent: number, rates?: Rates): string | null => (bespaarCents > 0 && procent > 0 ? `Bespaar ${formatSrd(usdCentsToSrd(bespaarCents, rates))} (${procent}%)` : null);
+/** De rode pil bij kussens, in het aantalvakje en in de winkelmand: "SRD 468 korting". Alleen het bedrag, nooit een percentage. null als er geen korting is. */
+export const kortingTekst = (cents: number, rates?: Rates): string | null => (cents > 0 ? `${formatSrd(usdCentsToSrd(cents, rates))} korting` : null);

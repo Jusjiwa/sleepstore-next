@@ -33,7 +33,7 @@ export default async function Pagina() {
             <MandVoorbeeld begin={MANDREGELS.slice(0, 1)} zonder />
           </Vak>
           <Vak naam="Met staffelkorting (voorbeeldcijfers)">
-            <MandVoorbeeld begin={MANDREGELS.slice(0, 1)} zonder regelinfo={{ [lineKey(MANDREGELS[0])]: { cents: MANDREGELS[0].priceCents, bespaarCents: 1000, procent: 10 } }} />
+            <MandVoorbeeld begin={MANDREGELS.slice(0, 1)} zonder regelinfo={{ [lineKey(MANDREGELS[0])]: { cents: MANDREGELS[0].priceCents, bespaarCents: 1000 } }} />
           </Vak>
           <Vak naam="Leeg">
             <MandVoorbeeld begin={[]} />

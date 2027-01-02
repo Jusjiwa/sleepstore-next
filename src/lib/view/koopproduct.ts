@@ -98,7 +98,7 @@ function groepenVan(p: WinkelProduct): KeuzeGroep[] {
         : { naam: "Kleur", soort: "bolletjes", adres, opties: p.kleuren.map((k) => ({ naam: k.naam, hex: k.hex })) },
     );
   }
-  const korting = new Map(staffel(p).map((s) => [s.variant.keuzes.Aantal, s]));
+  const staffels = new Map(staffel(p).map((s) => [s.variant.keuzes.Aantal, s]));
   for (const { naam, waarden } of p.opties) {
     const adres = woorden(waarden);
     if (naam === "Maat") {
@@ -120,8 +120,9 @@ function groepenVan(p: WinkelProduct): KeuzeGroep[] {
         soort: "aantal",
         adres,
         opties: waarden.map((w) => {
-          const s = korting.get(w);
-          return { naam: w, toon: w.replace("hoofdkussen", "kussen"), beeld: beeld && { ...beeld, alt: "" }, korting: s?.bespaarUsdCents ? { cents: s.bespaarUsdCents, procent: s.procent } : undefined };
+          const s = staffels.get(w);
+          const aantal = s?.aantal ?? 1;
+          return { naam: w, toon: w.replace("hoofdkussen", "kussen"), beeld: beeld && { ...beeld, alt: "" }, aantal, populair: PRODUCTTEKSTEN[p.sleutel]?.populair === aantal, korting: s?.bespaarUsdCents || undefined };
         }),
       });
     } else {

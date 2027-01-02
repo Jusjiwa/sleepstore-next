@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test("aantal: prijs, korting en punten gaan mee met de keuze", async ({ page }) => {
   const kussen = deel(page, "Kussen: aantal");
-  await expect(kussen.getByText("Bespaar SRD 468 (10%)")).toBeVisible();
+  await expect(kussen.getByText("SRD 468 korting", { exact: true })).toBeVisible();
   await expect(kussen.getByText("58 spaarpunten")).toBeVisible();
   await kussen.getByText("2 kussens", { exact: true }).click();
   await expect(kussen.getByText("104 spaarpunten")).toBeVisible();

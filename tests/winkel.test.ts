@@ -160,12 +160,12 @@ describe("prijzen en voorraad", () => {
     const [p] = uit([19021, [[1, { Aantal: "1 kussen" }, 60], [2, { Aantal: "2 kussens" }, 108], [4, { Aantal: "4 kussens" }, 200]]]);
     expect(laagstePrijs(p)).toBe(6000);
     // Het Memory Foam Pillow verkopen we per 1 of 2; de bundel van 4 uit de winkel blijft verborgen.
-    expect(staffel(p).map((s) => [s.aantal, s.variant.prijsUsdCents, s.bespaarUsdCents, s.procent])).toEqual([[1, 6000, 0, 0], [2, 10800, 1200, 10]]);
+    expect(staffel(p).map((s) => [s.aantal, s.variant.prijsUsdCents, s.bespaarUsdCents])).toEqual([[1, 6000, 0], [2, 10800, 1200]]);
   });
 
   it("verzint geen korting: kost een bundel evenveel als losse kussens, dan is er niets te besparen", () => {
     const [p] = uit([23162, [[1, { Aantal: "1 kussen" }, 50], [2, { Aantal: "2 kussens" }, 100]]]);
-    expect(staffel(p).map((s) => s.procent)).toEqual([0, 0]);
+    expect(staffel(p).map((s) => s.bespaarUsdCents)).toEqual([0, 0]);
     expect(staffel(uit([23160, 48])[0])).toEqual([]);
   });
 
