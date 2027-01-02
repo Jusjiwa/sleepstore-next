@@ -779,6 +779,10 @@ body:has([data-buybar]) .site-footer {
 .rij > li > * {
   transition: opacity var(--duration-menu) ease;
 }
+/* Een kaart die in beeld komt houdt zijn witte ondergrond tot hij helemaal dekt, anders schijnt het gekleurde vlak erdoor. */
+.rij > li[data-buiten="false"] {
+  transition: background-color var(--duration-menu) step-end;
+}
 /* Elke rij die je met de muis sleept (components/ui/useSleepRij.ts). */
 [data-sleept="true"] {
   scroll-snap-type: none;
@@ -986,13 +990,17 @@ dialog.paneel[open] {
 }
 dialog.scherm::backdrop,
 dialog.paneel::backdrop {
-  background: var(--color-veil);
+  background: transparent; /* een venster dat alles bedekt heeft geen donkere laag nodig; die zou tijdens de fade grijs doorschijnen */
   opacity: 0;
   /* Even lang als het venster zelf, zodat ze als een geheel bewegen. Oudere browsers geven de namen niet door aan ::backdrop. */
   transition:
     opacity var(--uit, var(--duration-venster-uit)) var(--curve, ease),
     overlay var(--uit, var(--duration-venster-uit)) allow-discrete,
     display var(--uit, var(--duration-venster-uit)) allow-discrete;
+}
+dialog.zoek::backdrop,
+dialog.paneel::backdrop {
+  background: var(--color-veil);
 }
 dialog.scherm[open]::backdrop,
 dialog.paneel[open]::backdrop {
@@ -1058,7 +1066,12 @@ dialog.zij::backdrop {
 dialog.paneel[data-maakt-plaats]:not([open]) {
   --dicht: none;
   --dicht-licht: 0;
-  --uit: var(--duration-venster);
+  --uit: min(var(--duration-venster), var(--in));
+  transition-duration: var(--uit), var(--uit), var(--in), var(--in);
+}
+/* De twee donkere lagen wisselen even snel, anders licht de pagina tussendoor op. */
+dialog.paneel[data-maakt-plaats]:not([open])::backdrop {
+  transition-duration: var(--in, var(--duration-blad));
 }
 /* Onder je vinger volgt het blad zonder overgang; net losgelaten en niet ver genoeg: snel terug (useVeegDicht.ts). */
 dialog.paneel[data-veegt] {

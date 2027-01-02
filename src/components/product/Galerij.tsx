@@ -53,7 +53,9 @@ export function Galerij({
   const sleepSpoor = useSleepRij(spoor);
   const sleepGroot = useSleepRij(groot);
   const [plek, setPlek] = useState(0);
-  const [zoom, setZoom] = useState<number | null>(null);
+  // null: nog nooit geopend, dan zijn de grote foto's er ook nog niet. Daarna blijft het venster staan, zodat het ook netjes dichtgaat.
+  const [zoom, setZoom] = useState<{ foto: number; open: boolean } | null>(null);
+  const zoomOpen = zoom?.open ?? false;
 
   // Een andere kleur: terug naar de eerste foto. Niet bij het laden, want dan kan iemand al aan het vegen zijn.
   const eersteFoto = lijst[0]?.src;
@@ -70,11 +72,11 @@ export function Galerij({
     return () => cancelAnimationFrame(beeld);
   }, []);
   useEffect(() => {
-    if (zoom === null) return;
+    if (!zoom || !zoomOpen) return;
     if (!venster.current?.open) venster.current?.showModal();
-    groot.current?.scrollTo({ left: zoom * groot.current.clientWidth });
+    groot.current?.scrollTo({ left: zoom.foto * groot.current.clientWidth });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alleen bij openen; daarna bladert de klant zelf
-  }, [zoom === null]);
+  }, [zoomOpen]);
 
   if (lijst.length === 0) {
     return (
@@ -117,7 +119,7 @@ export function Galerij({
               {v === "film" ? (
                 <Film film={film!} />
               ) : (
-                <button type="button" onClick={() => setZoom(v)} aria-label={`Vergroot foto ${v + 1} van ${lijst.length}`} className="block size-full cursor-zoom-in focus-visible:-outline-offset-4">
+                <button type="button" onClick={() => setZoom({ foto: v, open: true })} aria-label={`Vergroot foto ${v + 1} van ${lijst.length}`} className="block size-full cursor-zoom-in focus-visible:-outline-offset-4">
                   <Image
                     src={f!.src}
                     alt={alt(v)}
@@ -145,8 +147,8 @@ export function Galerij({
           ))}
         </div>
       )}
-      {zoom !== null && (
-        <dialog ref={venster} className="scherm" aria-label={`Foto's van ${titel}`} onClose={() => setZoom(null)}>
+      {zoom && (
+        <dialog ref={venster} className="scherm" aria-label={`Foto's van ${titel}`} onClose={() => setZoom(zoom && { ...zoom, open: false })}>
           <div className="flex h-full flex-col">
             <div className="flex shrink-0 justify-end p-2">
               <SluitKnop onClick={() => venster.current?.close()} label="Foto's sluiten" />
