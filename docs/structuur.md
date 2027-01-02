@@ -63,7 +63,8 @@ Nooit wijzigen: `docs/contracts` (dat is de afspraak met de plugin).
 2. **Uitverkocht na het laden.** Zegt de winkel dat een product net op is, dan maakt de knop plaats voor het seintje en schuift wat eronder staat op.
 3. **`getReviews()`** leest recensies uit SleepStore Core, maar geen scherm gebruikt hem.
 4. **Oude adressen zonder besluit** geven een 404: zie onderaan `src/config/doorverwijzingen.ts`.
-5. **Zonder JavaScript** is een 404 pagina leeg; het antwoord is wel 404. Dat doet Next zelf bij `notFound()`.
+5. **Winkel onbereikbaar.** Elk bestaand adres blijft werken met de laatst gebouwde pagina. Een adres dat niet bestaat geeft dan 500 in plaats van 404: een fout uit `"use cache"` stopt het bouwen van een nieuwe pagina, ook als de aanroeper hem opvangt (zie `src/lib/server/bewaren.ts`).
+6. **Zonder JavaScript** is een 404 pagina leeg; het antwoord is wel 404. Dat doet Next zelf bij `notFound()`.
 
 ## Voor je stopt
 
