@@ -344,7 +344,7 @@ final class SSC_WhatsApp {
         $phone = SSC_Phone::normalize((string) $o->get_billing_phone());
         if (!$phone || !$phone['whatsapp'] || !self::allowed_country($phone['digits'])) return;
         if ($kind === 'order_received' && !$o->has_status(['pending', 'on-hold'])) return; // intussen geannuleerd of al betaald
-        if ($kind === 'order_paid' && (!$o->is_paid() || !$o->get_date_paid())) return;
+        if ($kind === 'order_paid' && (!$o->has_status('processing') || !$o->get_date_paid())) return; // Afgerond: de klant heeft hem al
         [$params, $button] = self::order_params($o, $kind);
         $result = self::deliver($phone['digits'], $kind, $params, $button, "$kind:$order_id");
         if ($result === 'retry' && $attempt < 4) self::queue_order($order_id, $kind, 300 * $attempt * $attempt, $attempt + 1);
@@ -355,6 +355,25 @@ final class SSC_WhatsApp {
         foreach (['_ssh_fulfilment', '_ssd_fulfilment'] as $k) if (in_array($o->get_meta($k), ['delivery', 'pickup'], true)) return $o->get_meta($k);
         foreach ($o->get_shipping_methods() as $s) return in_array($s->get_method_id(), ['local_pickup', 'pickup_location'], true) ? 'pickup' : ($s->get_method_id() ? 'delivery' : '');
         return '';
+    }
+
+    /** De zaterdag na dit moment, in Suriname (altijd UTC min 3). Op zaterdag zelf: de week erna. Leeg als die dag al voorbij is. */
+    public static function saturday(int $paid): string {
+        $local = $paid - 3 * HOUR_IN_SECONDS;
+        $day = $local + ((6 - (int) gmdate('w', $local)) ?: 7) * DAY_IN_SECONDS;
+        if (gmdate('Ymd', $day) < gmdate('Ymd', time() - 3 * HOUR_IN_SECONDS)) return '';
+        return 'zaterdag ' . gmdate('j', $day) . ' ' . ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][(int) gmdate('n', $day) - 1];
+    }
+
+    /** Na betaling: hoe krijgt de klant zijn bestelling? Alleen wat zeker is. */
+    private static function next_step(WC_Order $o): string {
+        $ready = SSC_Unpaid::ready($o);
+        if ($ready === 'none') return 'Hij is nog niet op voorraad. We sturen je een bericht zodra hij binnen is.';
+        $how = self::fulfilment($o);
+        $day = $how === 'delivery' && $o->get_date_paid() ? self::saturday($o->get_date_paid()->getTimestamp()) : '';
+        if ($ready === '' || $how === '' || ($how === 'delivery' && $day === '')) return 'Op je bestelpagina zie je hoe je hem ontvangt.';
+        if ($ready === 'some') return ($how === 'delivery' ? "Een deel bezorgen we $day." : 'Een deel kun je ophalen in Hermitage Mall, Unit 54.') . ' De rest is nog niet op voorraad. We sturen je een bericht zodra die binnen is.';
+        return $how === 'delivery' ? "We bezorgen hem $day." : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.';
     }
 
     /** Variabelen per sjabloon. Nooit een naam of adres: een typefout in het nummer stuurt het bericht naar een vreemde. */
@@ -374,6 +393,7 @@ final class SSC_WhatsApp {
         if ($kind === 'order_ready') {
             return [[$number, self::fulfilment($o) === 'delivery' ? 'We bezorgen hem zaterdag.' : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.'], null];
         }
+        if ($kind === 'order_paid') return [[$number, self::next_step($o)], $link];
         if ($kind === 'payment_reminder') return [[$number, SSC_Expire::last_day($o)], $link];
         if ($kind === 'proof_rejected') return [[$number, SSC_Proof::why($o)], $link];
         if ($kind === 'invoice' || $kind === 'receipt') return [[$number], null];
@@ -383,13 +403,12 @@ final class SSC_WhatsApp {
     public static function hooks(): void {
         add_action('ssc_order_message', [self::class, 'send_order'], 10, 3);
         // Bij het bestellen zelf gaat er geen WhatsApp (besluit eigenaar, 2 januari 2027): pas als er betaald is.
-        // Wie aan de kassa betaalt en alles meeneemt, krijgt niets: "We maken je bestelling klaar" klopt dan niet.
-        $paid = function ($id) {
+        // In behandeling is betaald, Afgerond is betaald en meegenomen of bezorgd (besluit eigenaar, 2 januari 2027). Alleen bij het eerste
+        // gaat er dus een bericht, ook als de winkel de status met de hand zet.
+        add_action('woocommerce_order_status_processing', function ($id) {
             $o = wc_get_order($id);
-            if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid() && !($o->has_status('completed') && SleepStore_Core::is_kassa($o))) self::queue_order($o->get_id(), 'order_paid');
-        };
-        add_action('woocommerce_order_status_processing', $paid);
-        add_action('woocommerce_order_status_completed', $paid);
+            if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid()) self::queue_order($o->get_id(), 'order_paid');
+        });
     }
 
     // Webhook van Meta: bezorgstatus en berichten van klanten (modules/betaalbewijs/whatsapp.php). Aanmelden met GET, meldingen met POST en een handtekening over de ruwe body.

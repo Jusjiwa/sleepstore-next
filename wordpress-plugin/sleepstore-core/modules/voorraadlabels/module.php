@@ -62,6 +62,17 @@ final class SSC_Stock {
         return $out;
     }
 
+    /**
+     * Is deze regel nu een pre order: te bestellen, maar niet (helemaal) op voorraad? Wat voor deze regel zelf al is afgeboekt, telt mee
+     * als aanwezig, anders lijkt het laatste stuk na betaling een pre order.
+     */
+    public static function preorder(WC_Order_Item_Product $i): bool {
+        $p = $i->get_product();
+        if (!$p) return false;
+        if (!$p->managing_stock() || 'yes' !== get_option('woocommerce_manage_stock')) return $p->get_stock_status() === 'onbackorder';
+        return $p->backorders_allowed() && (float) $p->get_stock_quantity() + (float) $i->get_meta('_reduced_stock') < $i->get_quantity();
+    }
+
     public static function boot(): void {
         $clear = fn() => delete_transient(self::CACHE);
         foreach (['woocommerce_product_set_stock', 'woocommerce_variation_set_stock', 'woocommerce_product_set_stock_status', 'woocommerce_variation_set_stock_status', 'woocommerce_update_product', 'woocommerce_new_product', 'woocommerce_update_product_variation', 'wp_trash_post'] as $h) add_action($h, $clear);

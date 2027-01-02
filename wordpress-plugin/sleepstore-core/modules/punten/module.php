@@ -79,9 +79,9 @@ final class SSC_Points {
         return !$o->get_meta('_ssh_source') && SleepStore_Core::is_kassa($o) && in_array($o->get_meta('_ssc_linked'), ['auto', 'phone', 'mail', 'order'], true);
     }
 
-    /** Standaard uit. Besluit eigenaar: winkelaankopen sparen als de medewerker de klant koppelt. */
+    /** Standaard aan. Besluit eigenaar, 2 januari 2027: ook een aankoop die vanzelf is gekoppeld, spaart. */
     private static function shop_on(): bool {
-        return get_option('ssc_points_shop') === 'yes';
+        return get_option('ssc_points_shop') !== 'no';
     }
 
     public static function set_shop(bool $on): string {

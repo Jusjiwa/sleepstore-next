@@ -36,6 +36,20 @@ die niet in `SLEEPSTORE_WA_ONLY` staan. Betaalbewijs via WhatsApp en de factuur 
 weer openen aan de kassa en een geweigerde winkelcode. Hij maakt eigen proefgegevens en ruimt precies die weer op. Zet hem buiten de openbare
 map en start vanuit `public_html`: `wp --user=<beheerder> eval-file ../private_html/nakijken.php`.
 
+## Op commando herinneren, vervallen en opruimen
+
+Voor één proefbestelling van de nieuwe site, vanuit `public_html`:
+
+```bash
+wp eval-file ../private_html/klok.php herinner <nummer>   # dag 6: de herinnering gaat uit
+wp eval-file ../private_html/klok.php verval <nummer>     # laatste dag voorbij: vervallen en terug te halen
+wp eval-file ../private_html/klok.php opruimen <nummer>   # een uur op pending en nooit geplaatst: geannuleerd, reden unfinished
+```
+
+Er is een telefoonnummer en een adres uit `SLEEPSTORE_TEST_MAIL` nodig (of `example.com`, dan komt er geen mail aan). De kopie blijft zelf op
+meekijken staan. Ligt er een bewijs bij of houdt de kassa hem vast, dan gebeurt er niets, zoals het hoort. De vaste taken heten `ssc_expire`
+en `ssc_unfinished`: `wp cron event run ssc_unfinished` draait er een meteen, zonder de klok te verzetten.
+
 ## Nooit
 
 * **Nooit Push** in Cloudways van de kopie naar de echte winkel: dat overschrijft nieuwe bestellingen.

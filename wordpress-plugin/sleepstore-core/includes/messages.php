@@ -14,15 +14,15 @@ final class SSC_Messages {
      */
     const KINDS = [
         'code' => ['Inlogcode', 'Als een klant inlogt. Altijd aan.', 'Meta bepaalt deze tekst zelf: "123456 is je verificatiecode."'],
-        'phone_changed' => ['Nummer gewijzigd', 'Naar het oude nummer, voor de veiligheid. Altijd aan.', 'Het WhatsApp nummer van je account bij SleepStore is gewijzigd. Het nieuwe nummer eindigt op {1}. Heb jij dit niet gedaan? Bel dan meteen 468 000.'],
+        'phone_changed' => ['Nummer gewijzigd', 'Naar het oude nummer, voor de veiligheid. Altijd aan.', 'De gegevens van je klantaccount bij SleepStore zijn bijgewerkt. Berichten over je bestellingen gaan vanaf nu naar het telefoonnummer dat eindigt op {1}. Heb jij dit niet gedaan? Bel dan meteen 468 000.'],
         'order_received' => ['Bestelling ontvangen', 'Alleen met de hand, vanuit de bestelling, met hoe je betaalt.', "We hebben je bestelling {1} ontvangen. Hij is nog niet betaald.\n\nTe betalen: {2}. Zet het bestelnummer in de omschrijving van je overboeking.\n\nJe bestelling is definitief zodra je betaling binnen is."],
-        'order_paid' => ['Betaling ontvangen', 'Zodra een bestelling van de nieuwe site betaald is.', 'Je betaling voor bestelling {1} is binnen. Dank je wel. We maken je bestelling klaar en sturen je een bericht zodra hij zover is.'],
+        'order_paid' => ['Betaling ontvangen', 'Zodra een bestelling van de nieuwe site op In behandeling komt.', "Je betaling voor bestelling {1} is binnen. Dank je wel.\n\n{2} Vragen? Bel 468 000."],
         'order_ready' => ['Klaar of onderweg', 'Alleen met de hand, vanuit de bestelling.', 'Je bestelling {1} is klaar. {2} Vragen? Bel 468 000.'],
         'invoice' => ['Factuur', 'Alleen met de hand, vanuit de bestelling, met de PDF erbij.', 'Hier is je factuur van bestelling {1}. Vragen? Bel 468 000.'],
         'receipt' => ['Kassabon', 'Alleen met de hand, voor een aankoop in de winkel, met de PDF erbij.', 'Hier is de bon van je aankoop {1} bij SleepStore. Vragen? Bel 468 000.'],
         'payment_reminder' => ['Herinnering betaalbewijs', 'Een dag voor een onbetaalde bestelling vervalt.', "We hebben nog geen betaalbewijs voor je bestelling {1}. Zonder betaalbewijs vervalt hij op {2}.\n\nHeb je betaald? Open dan je bestelling en stuur je betaalbewijs."],
         'order_soldout' => ['Uitverkocht voor betaling', 'In plaats van de herinnering, als iets intussen op is. Ook met de hand.', "Niet alles uit je bestelling {1} is nog op voorraad. Betaal daarom niet meer.\n\nHeb je al betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000."],
-        'order_cancelled' => ['Bestelling vervallen', 'Als een bestelling vanzelf vervalt.', "Je bestelling {1} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.\n\nHeb je wel betaald of wil je alsnog betalen? Open dan je bestelling."],
+        'order_cancelled' => ['Bestelling vervallen', 'Als een bestelling vanzelf vervalt.', "Je bestelling {1} is geannuleerd, omdat we geen betaalbewijs hebben ontvangen.\n\nHeb je wel betaald? Open dan je bestelling en stuur je betaalbewijs. Vragen? Bel 468 000."],
         'proof_rejected' => ['Betaalbewijs klopt niet', 'Als een medewerker een betaalbewijs afkeurt.', "We konden je betaalbewijs voor bestelling {1} niet goedkeuren: {2}.\n\nOpen je bestelling en stuur een nieuw betaalbewijs. Vragen? Bel 468 000."],
         'back_in_stock' => ['Weer op voorraad', 'Eén keer, naar wie zich voor een product aanmeldde.', "Goed nieuws: {1} is weer op voorraad. Je vroeg ons om een bericht zodra het binnen was.\n\nWe houden niets vast tot je bestelt, dus wacht niet te lang als je het graag wilt hebben."],
         'review_ask' => ['Vraag om recensie', 'Hooguit eens per jaar, een paar dagen nadat een bestelling is afgerond.', "Bevalt je aankoop bij SleepStore? Met een korte recensie help je andere mensen in Suriname kiezen. Dat duurt één minuut.\n\nLiever geen berichten? Stuur STOP of bel 468 000."],
@@ -174,7 +174,7 @@ final class SSC_Messages {
         if ($short) $list['order_soldout'] = 'Niet alles is er nog';
         elseif ($waits) $list['order_received'] = 'Hoe je betaalt';
         if (!$short && SSC_Expire::will_expire($o)) $list['payment_reminder'] = 'Vraag om het betaalbewijs';
-        if ($site && $paid && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
+        if ($site && $o->has_status('processing') && $o->get_date_paid()) $list['order_paid'] = 'Betaling ontvangen';
         if ($how !== '' && $paid) $list['order_ready'] = $how === 'delivery' ? 'We bezorgen zaterdag' : 'Klaar om op te halen';
         if (function_exists('wcpdf_get_document') && $paid) $list += SleepStore_Core::is_kassa($o) ? ['receipt' => 'Kassabon als PDF'] : ['invoice' => 'Factuur als PDF'];
         if (SSC_Expire::expired($o)) $list['order_cancelled'] = 'Bestelling geannuleerd';
@@ -446,7 +446,7 @@ final class SSC_Messages {
     }
 
     public static function hooks(): void {
-        add_filter('ssc_defaults', fn($d) => $d + ['template_names' => [], 'stock_send' => true, 'review_url' => '']);
+        add_filter('ssc_defaults', fn($d) => $d + ['template_names' => [], 'stock_send' => true, 'review_url' => 'https://www.facebook.com/sleepstore.sr/reviews']);
         add_action('ssc_notify', [self::class, 'run_queue'], 10, 5);
         add_action('ssc_message_failed', fn($wamid) => self::late_failure((string) $wamid));
         add_action('ssc_tab_whatsapp', function () {
