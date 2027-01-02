@@ -5,15 +5,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { CartLine } from "@/lib/cart";
 import { cart, useCart } from "@/lib/cart-store";
-import type { CardProduct } from "@/lib/view/types";
+import { meldGetoond } from "@/lib/reco";
 import { Toegevoegd } from "./Toegevoegd";
+import { useMandinfo } from "./useMandinfo";
 import { Winkelmand } from "./Winkelmand";
 
-export function MandVenster({ nieuw, toegevoegd, naarMand, aanraders, ingelogd }: { nieuw: CartLine[]; toegevoegd: boolean; naarMand: () => void; aanraders?: CardProduct[]; ingelogd?: boolean }) {
+export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]; toegevoegd: boolean; naarMand: () => void }) {
   const { lines, open } = useCart();
   const router = useRouter();
   const dialoog = useRef<HTMLDialogElement>(null);
   const mandOpen = open && !toegevoegd;
+  // Al bij "Toegevoegd": dan staat "Past hier goed bij" er meteen als de mand opengaat.
+  const { info, mislukt } = useMandinfo(lines, open);
+  // Wat intussen in de mand ligt valt meteen weg, ook voordat de nieuwe keuze er is.
+  const aanraders = info?.aanraders.filter((a) => !lines.some((l) => l.productId === a.naar));
 
   useEffect(() => {
     const el = dialoog.current;
@@ -21,6 +26,10 @@ export function MandVenster({ nieuw, toegevoegd, naarMand, aanraders, ingelogd }
     if (mandOpen && !el.open) el.showModal();
     if (!mandOpen && el.open) el.close();
   }, [mandOpen]);
+
+  useEffect(() => {
+    if (mandOpen && info) meldGetoond("cart", info.aanraders.map((a) => ({ from: a.van, to: a.naar })));
+  }, [mandOpen, info]);
 
   return (
     <>
@@ -37,7 +46,8 @@ export function MandVenster({ nieuw, toegevoegd, naarMand, aanraders, ingelogd }
           <Winkelmand
             regels={lines}
             aanraders={aanraders}
-            ingelogd={ingelogd}
+            ingelogd={info?.ingelogd ?? (mislukt ? false : null)}
+            regelinfo={info?.regels}
             titelId="mand-titel"
             onAantal={cart.setQty}
             onSluit={cart.close}

@@ -30,7 +30,8 @@ export function addLines(lines: CartLine[], add: CartLine[]): CartLine[] {
   const next = lines.map((l) => ({ ...l }));
   for (const a of add) {
     const existing = next.find((l) => lineKey(l) === lineKey(a));
-    if (existing) existing.qty = clamp(existing.qty + a.qty);
+    // De nieuwste prijs wint; waar hij vandaan kwam (reco) blijft van de eerste keer.
+    if (existing) Object.assign(existing, { qty: clamp(existing.qty + a.qty), priceCents: a.priceCents });
     else if (next.length < MAX_LINES) next.push({ ...a, qty: clamp(a.qty) });
   }
   return next.filter((l) => l.qty > 0);
@@ -38,6 +39,12 @@ export function addLines(lines: CartLine[], add: CartLine[]): CartLine[] {
 
 export function setLineQty(lines: CartLine[], key: string, qty: number): CartLine[] {
   return lines.map((l) => (lineKey(l) === key ? { ...l, qty: clamp(qty) } : l)).filter((l) => l.qty > 0);
+}
+
+/** Zet de prijzen van nu op een bewaarde mand. Geeft dezelfde lijst terug als er niets verandert. */
+export function repriceLines(lines: CartLine[], prices: Record<string, number | undefined>): CartLine[] {
+  const changed = (l: CartLine) => (prices[lineKey(l)] ?? l.priceCents) !== l.priceCents;
+  return lines.some(changed) ? lines.map((l) => (changed(l) ? { ...l, priceCents: prices[lineKey(l)]! } : l)) : lines;
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;

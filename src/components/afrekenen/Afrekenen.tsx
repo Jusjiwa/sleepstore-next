@@ -1,18 +1,19 @@
 "use client";
-// Het hele afrekenscherm, zonder server: wat de klant kiest gaat via onBestel naar buiten. Lukt het niet, dan geeft
-// onBestel een melding terug en blijft alles wat is ingevuld staan.
-import { useId, useRef, useState, type FormEvent } from "react";
-import { allCurrencies, usdCentsToSrd } from "@/lib/money";
-import { controleer, puntenInzet, puntenKorting, veldFout, type Fouten, type Gegevens } from "@/lib/view/afrekenen";
+// Het hele afrekenscherm, zonder server: wat de klant kiest gaat via onBestel naar buiten (components/afrekenen/Kassa.tsx).
+// Lukt het niet, dan geeft onBestel terug waarom en blijft alles wat is ingevuld staan.
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { maxPoints, pointsDiscountCents, type PointsOffer } from "@/lib/checkout-schema";
+import { lineKey } from "@/lib/cart";
+import { RATES, type Rates } from "@/lib/money";
+import { controleer, straatFout, veldFout, type Fouten, type Gegevens, type Tegenslag } from "@/lib/view/afrekenen";
 import { punten as gespaard } from "@/lib/view/koop";
-import { inMunt, type Munt } from "@/lib/view/munt";
+import { inMunt, inMunten, metKoers, type Munt } from "@/lib/view/munt";
 import type { Recensie } from "@/lib/view/types";
 import { RecensieScore } from "../blokken/RecensieScore";
 import { Recensiekaart } from "../blokken/Recensiekaart";
 import { Blauwblok } from "../betalen/Blauwblok";
 import { Heading } from "../Heading";
 import { FoutIcon } from "../Icons";
-import { DIAL_CODES, fullPhone } from "../PhoneField";
 import { Knop } from "../ui/Knop";
 import { Slider } from "../ui/Slider";
 import { TelefoonVeld } from "../ui/TelefoonVeld";
@@ -21,68 +22,125 @@ import { Besteloverzicht, type Ontvangst, type OverzichtRegel } from "./Bestelov
 import { Betaalkeuze, Groep, KomLangs, Ontvangstkeuze, type Adres, type Betaalwijze } from "./keuzes";
 import { Inlogbalk, PuntenGebruiken } from "./punten";
 
-export interface Bestelling {
+/** Wat de klant invult en kiest. Dit blijft bewaard tot de bestelling er is. */
+export interface Invoer {
+  /** telefoon met landcode: "+597 8123456". */
   gegevens: Gegevens;
   ontvangst: Ontvangst;
-  adres: Adres | null;
+  adres: Adres;
   munt: Munt;
-  /** Hoeveel punten eraf gaan; 0 is niet. */
-  punten: number;
   aanbiedingen: boolean;
 }
+export interface Bestelling extends Omit<Invoer, "adres"> {
+  adres: Adres | null;
+  /** Hoeveel punten eraf gaan; 0 is niet. */
+  punten: number;
+  /** Het totaal in dollarcenten dat de klant zag toen hij op de knop drukte. */
+  totaalCents: number;
+}
+
+const LEEG: Invoer = { gegevens: { voornaam: "", achternaam: "", telefoon: "", email: "" }, ontvangst: "ophalen", adres: { straat: "", wijk: "" }, munt: "SRD", aanbiedingen: false };
+
+/** Vult alleen aan wat nog leeg is: wat de klant zelf typte wint van wat we al van hem weten. */
+const vulAan = <T extends object>(nu: T, bekend: Partial<T> = {}): T => Object.fromEntries(Object.entries(nu).map(([k, v]) => [k, v || (bekend[k as keyof T] ?? v)])) as T;
 
 export function Afrekenen({
   regels,
   bezorgCents,
+  koers = RATES,
   ingelogd = false,
-  saldo = 0,
-  begin,
+  punten = null,
+  klant,
+  bewaard,
+  onInvoer,
+  meldingen = [],
   recensies = [],
   preorder,
+  onbekend = [],
+  dicht = false,
   onInloggen,
   onWijzig,
+  onNieuw,
   onBestel,
 }: {
   regels: OverzichtRegel[];
   /** Tarief uit de winkel; null: niet bekend, dan kan bezorgen niet. */
   bezorgCents: number | null;
+  /** null: geen betrouwbare koers, dan staat alles in dollars. */
+  koers?: Rates | null;
   ingelogd?: boolean;
-  /** Te gebruiken punten van de ingelogde klant. */
-  saldo?: number;
-  /** Ingevulde gegevens van de ingelogde klant; telefoon zonder landcode. */
-  begin?: Partial<Gegevens>;
+  /** Spaarpunten van de ingelogde klant; null: geen of te weinig. */
+  punten?: PointsOffer | null;
+  /** Wat we van de ingelogde klant al weten. Telefoon met landcode, of zoals hij hem ooit schreef. */
+  klant?: Partial<Gegevens> & { adres?: Adres };
+  /** Eerder ingevuld in dit tabblad. */
+  bewaard?: Partial<Invoer> | null;
+  onInvoer?: (invoer: Invoer) => void;
+  /** Boven het formulier, bijvoorbeeld dat dit een demo is. */
+  meldingen?: string[];
   recensies?: Recensie[];
   /** Zit er een pre-order bij: de melding boven de knop, vet en gewoon. */
   preorder?: { vet: string; tekst: string };
+  /** Regels (lineKey) die de winkel niet meer kent; alleen te zien als bestellen daarop vastloopt. */
+  onbekend?: string[];
+  /** Online bestellen staat uit: alles is te zien, de knop doet niets. */
+  dicht?: boolean;
   onInloggen: () => void;
   onWijzig: () => void;
-  /** Geeft null als het gelukt is (dan gaat de klant naar het betaalscherm), anders een zin voor de klant. */
-  onBestel: (bestelling: Bestelling) => Promise<string | null>;
+  /** Na "deze bestelling is al geplaatst": toch nog een nieuwe bestelling. */
+  onNieuw?: () => void;
+  /** Geeft null als het gelukt is (dan gaat de klant naar het betaalscherm), anders waarom niet. */
+  onBestel: (bestelling: Bestelling) => Promise<Tegenslag | null>;
 }) {
   const id = useId();
   const formulier = useRef<HTMLFormElement>(null);
-  const [gegevens, setGegevens] = useState<Gegevens>({ voornaam: "", achternaam: "", telefoon: "", email: "", ...begin, ...(begin?.telefoon && { telefoon: fullPhone(DIAL_CODES[0].code, begin.telefoon) }) });
-  const [ontvangst, setOntvangst] = useState<Ontvangst>("ophalen");
-  const [adres, setAdres] = useState<Adres>({ straat: "", wijk: "" });
+  const onderweg = useRef(false);
+  const [invoer, setInvoer] = useState<Invoer>(() => {
+    const b = { ...LEEG, ...bewaard };
+    return { ...b, gegevens: vulAan({ ...LEEG.gegevens, ...b.gegevens }, klant), adres: vulAan({ ...LEEG.adres, ...b.adres }, klant?.adres) };
+  });
+  // Logt de klant hier in, dan vullen we zijn lege velden in. Het telefoonveld begint dan opnieuw met dat nummer.
+  const [bekend, setBekend] = useState(klant);
+  const [telefoonVersie, setTelefoonVersie] = useState(0);
+  if (klant !== bekend) {
+    setBekend(klant);
+    if (klant) {
+      if (!invoer.gegevens.telefoon && klant.telefoon) setTelefoonVersie((v) => v + 1);
+      setInvoer((i) => ({ ...i, gegevens: vulAan(i.gegevens, klant), adres: vulAan(i.adres, klant.adres) }));
+    }
+  }
   const [betaalwijze, setBetaalwijze] = useState<Betaalwijze>("overboeken");
-  const [munt, setMunt] = useState<Munt>("SRD");
   const [gebruikt, setGebruikt] = useState(false);
-  const [aanbiedingen, setAanbiedingen] = useState(false);
+  /** Wat de server het laatst aan punten toestond; lager dan we zelf dachten. */
+  const [puntenTot, setPuntenTot] = useState(Infinity);
   const [fouten, setFouten] = useState<Fouten>({});
   /** Velden die de klant heeft verlaten: pas dan komt er een groen vinkje. */
-  const [klaar, setKlaar] = useState<Partial<Record<keyof Gegevens, boolean>>>({});
-  const [melding, setMelding] = useState<string | null>(null);
+  const [klaar, setKlaar] = useState<Partial<Record<keyof Fouten, boolean>>>({});
+  const [tegen, setTegen] = useState<(Tegenslag & { bij: string }) | null>(null);
   const [bezig, setBezig] = useState(false);
 
-  const producten = regels.reduce((n, r) => n + r.priceCents * r.qty, 0);
-  const inzet = ingelogd ? puntenInzet(saldo, producten) : 0;
-  const korting = gebruikt ? puntenKorting(inzet) : 0;
-  const ontvangstCents = ontvangst === "ophalen" ? 0 : (bezorgCents ?? 0);
-  // Eén dollartotaal, daarna pas één keer omrekenen naar elke munt.
-  const totaal = allCurrencies(producten - korting + ontvangstCents);
+  useEffect(() => onInvoer?.(invoer), [invoer, onInvoer]);
 
+  const { gegevens, adres, aanbiedingen } = invoer;
+  const reken = metKoers(koers);
+  const munt = koers ? invoer.munt : "USD";
+  const ontvangst = bezorgCents === null ? "ophalen" : invoer.ontvangst;
+  const regelsom = regels.reduce((n, r) => n + r.priceCents * r.qty, 0);
+  const inzet = ingelogd && punten ? Math.min(maxPoints(punten, regelsom), puntenTot) : 0;
+  const puntenAan = gebruikt && inzet > 0;
+  const korting = puntenAan && punten ? pointsDiscountCents(punten, inzet) : 0;
+  const ontvangstCents = ontvangst === "ophalen" ? 0 : (bezorgCents ?? 0);
+  // Noemt de winkel een ander totaal, dan geldt dat tot de klant iets wijzigt aan wat hij bestelt.
+  const inhoud = JSON.stringify([regels.map((r) => [lineKey(r), r.qty, r.priceCents]), ontvangst, puntenAan ? inzet : 0]);
+  const berekend = regelsom - korting + ontvangstCents;
+  const totaalCents = tegen?.totaalCents !== undefined && tegen.bij === inhoud ? tegen.totaalCents : berekend;
+  const producten = totaalCents - ontvangstCents + korting;
+  // Eén dollartotaal, daarna pas één keer omrekenen naar elke munt.
+  const totaal = inMunten(totaalCents, koers);
+
+  const wijzig = (deel: Partial<Invoer>) => setInvoer((i) => ({ ...i, ...deel }));
   const zet = (veld: keyof Gegevens) => (waarde: string) => {
-    setGegevens((g) => ({ ...g, [veld]: waarde }));
+    setInvoer((i) => ({ ...i, gegevens: { ...i.gegevens, [veld]: waarde } }));
     // Een fout gaat weg zodra hij is opgelost, niet pas bij de volgende poging.
     if (fouten[veld] && !veldFout[veld](waarde)) setFouten((f) => ({ ...f, [veld]: undefined }));
   };
@@ -90,31 +148,49 @@ export function Afrekenen({
     fout: fouten[naam],
     goed: !!klaar[naam] && !veldFout[naam](gegevens[naam]),
   });
+  const verlaten = (naam: keyof Fouten) => setKlaar((k) => ({ ...k, [naam]: true }));
   const tekstveld = (naam: keyof Gegevens) => ({
     id: `${id}${naam}`,
     value: gegevens[naam],
     onChange: (e: { target: { value: string } }) => zet(naam)(e.target.value),
-    onBlur: () => setKlaar((k) => ({ ...k, [naam]: true })),
+    onBlur: () => verlaten(naam),
     ...veld(naam),
   });
+  const toonFouten = (nieuw: Fouten) => {
+    setFouten(nieuw);
+    setKlaar({ voornaam: true, achternaam: true, telefoon: true, email: true, straat: true });
+    // Na het tekenen: naar het eerste veld dat nog niet goed is.
+    requestAnimationFrame(() => formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+  };
 
   const verstuur = async (e: FormEvent) => {
     e.preventDefault();
-    if (bezig) return;
+    // De ref telt meteen, ook bij twee klikken vóór de volgende weergave.
+    if (onderweg.current || betaalwijze === "winkel") return;
     const nieuw = controleer(gegevens, ontvangst === "bezorgen" ? adres.straat : null);
-    setFouten(nieuw);
-    setKlaar({ voornaam: true, achternaam: true, telefoon: true, email: true });
     if (Object.keys(nieuw).length > 0) {
-      setMelding("Controleer de gemarkeerde velden.");
-      // Na het tekenen: naar het eerste veld dat nog niet goed is.
-      requestAnimationFrame(() => formulier.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-      return;
+      setTegen({ soort: "validation", tekst: "Controleer de gemarkeerde velden.", bij: inhoud, ...(tegen?.bij === inhoud ? { totaalCents: tegen.totaalCents } : {}) });
+      return toonFouten(nieuw);
     }
-    setMelding(null);
+    setFouten({});
+    onderweg.current = true;
     setBezig(true);
-    const fout = await onBestel({ gegevens, ontvangst, adres: ontvangst === "bezorgen" ? adres : null, munt, punten: gebruikt ? inzet : 0, aanbiedingen }).catch(() => "Er ging iets mis. Probeer het opnieuw.");
+    const uit = await onBestel({ ...invoer, munt, ontvangst, adres: ontvangst === "bezorgen" ? adres : null, punten: puntenAan ? inzet : 0, totaalCents }).catch(
+      (): Tegenslag => ({ soort: "geen_antwoord", tekst: "Er ging iets mis. Probeer het opnieuw." }),
+    );
+    onderweg.current = false;
     setBezig(false);
-    setMelding(fout);
+    if (!uit) return setTegen(null);
+    let bij = inhoud;
+    if (uit.punten !== undefined) {
+      // De keuze gaat naar wat nu wel kan. Bestellen doet de klant zelf opnieuw.
+      setPuntenTot(uit.punten);
+      setGebruikt(uit.punten > 0);
+      bij = JSON.stringify([...JSON.parse(inhoud).slice(0, 2), uit.punten]);
+    }
+    // Is het gewijzigde bedrag zelf weer achterhaald of ging er daarna iets anders mis, dan blijft het laatste bedrag van de winkel staan.
+    setTegen({ ...uit, bij, ...(uit.totaalCents === undefined && totaalCents !== berekend ? { totaalCents } : {}) });
+    if (uit.velden) toonFouten(uit.velden);
   };
 
   const bedrag = inMunt(munt, totaal);
@@ -131,12 +207,18 @@ export function Afrekenen({
       </Slider>
     </div>
   );
+  const nummer = /^(\+\d+) (.*)$/.exec(gegevens.telefoon);
 
   return (
     <div className="inhoud pt-6 md:pt-10">
       <Heading as="h1" className="letter-sectie">
         Afrekenen
       </Heading>
+      {meldingen.map((m) => (
+        <p key={m} className="letter-tekst mt-6 rounded-xl bg-sand p-4">
+          {m}
+        </p>
+      ))}
       {betaalwijze === "overboeken" && (
         <div className="mt-6 md:mt-8">
           <Inlogbalk punten={gespaard(producten - korting)} ingelogd={ingelogd} onInloggen={onInloggen} />
@@ -145,26 +227,43 @@ export function Afrekenen({
       {/* Telefoon: overzicht, formulier, recensies. Desktop: formulier links, overzicht met recensies rechts. */}
       <div className="mt-6 grid gap-10 md:mt-8 kop:grid-cols-[minmax(0,1fr)_26rem] kop:grid-rows-[auto_1fr] kop:gap-x-10 kop:gap-y-0 vol:gap-x-20">
         <div className="min-w-0 kop:col-start-2 kop:row-start-1">
-          <Besteloverzicht regels={regels} ontvangst={ontvangst} ontvangstCents={ontvangstCents} kortingCents={korting} totaal={totaal} munt={munt} onWijzig={onWijzig}>
-            {betaalwijze === "overboeken" && <PuntenGebruiken punten={saldo} inzet={inzet} kortingSrd={usdCentsToSrd(puntenKorting(inzet))} gebruikt={gebruikt} onWissel={setGebruikt} />}
+          <Besteloverzicht
+            regels={regels.map((r) => {
+              if (!tegen?.mand || tegen.bij !== inhoud) return r;
+              if (tegen.regel === lineKey(r)) return { ...r, fout: "Niet (genoeg) op voorraad." };
+              return !tegen.regel && onbekend.includes(lineKey(r)) ? { ...r, fout: "Niet meer te bestellen." } : r;
+            })}
+            ontvangst={ontvangst}
+            ontvangstCents={ontvangstCents}
+            productenCents={producten}
+            kortingCents={korting}
+            totaal={totaal}
+            munt={munt}
+            reken={reken}
+            onWijzig={onWijzig}
+          >
+            {betaalwijze === "overboeken" && punten && <PuntenGebruiken punten={punten.usable} inzet={inzet} korting={reken(pointsDiscountCents(punten, inzet)).srd} gebruikt={puntenAan} onWissel={setGebruikt} />}
           </Besteloverzicht>
         </div>
         <form ref={formulier} noValidate onSubmit={verstuur} className="grid min-w-0 content-start gap-10 kop:col-start-1 kop:row-span-2 kop:row-start-1">
           <Ontvangstkeuze
             gekozen={ontvangst}
             onKies={(o) => {
-              setOntvangst(o);
+              wijzig({ ontvangst: o });
               if (o === "bezorgen") setBetaalwijze("overboeken");
             }}
             bezorgCents={bezorgCents}
+            reken={reken}
             adres={adres}
             onAdres={(a) => {
-              setAdres(a);
-              if (a.straat.trim()) setFouten((f) => ({ ...f, straat: undefined }));
+              wijzig({ adres: a });
+              if (!straatFout(a.straat)) setFouten((f) => ({ ...f, straat: undefined }));
             }}
+            onVerlaat={() => verlaten("straat")}
             straatFout={fouten.straat}
+            straatGoed={!!klaar.straat && !straatFout(adres.straat)}
           />
-          <Betaalkeuze gekozen={betaalwijze} onKies={setBetaalwijze} munt={munt} onMunt={setMunt} totaal={totaal} winkel={preorder ? "weg" : ontvangst === "bezorgen" ? "bezorgen" : "kan"} />
+          <Betaalkeuze gekozen={betaalwijze} onKies={setBetaalwijze} munt={munt} onMunt={(m) => wijzig({ munt: m })} totaal={totaal} winkel={preorder ? "weg" : ontvangst === "bezorgen" ? "bezorgen" : "kan"} />
           {betaalwijze === "winkel" ? (
             <KomLangs />
           ) : (
@@ -175,25 +274,50 @@ export function Afrekenen({
                     <TekstVeld label="Voornaam" autoComplete="given-name" maxLength={60} {...tekstveld("voornaam")} />
                     <TekstVeld label="Achternaam" autoComplete="family-name" maxLength={60} {...tekstveld("achternaam")} />
                   </div>
-                  <div onBlur={() => setKlaar((k) => ({ ...k, telefoon: !!gegevens.telefoon }))}>
-                    <TelefoonVeld id={`${id}telefoon`} beginNummer={begin?.telefoon} onWaarde={zet("telefoon")} {...veld("telefoon")} />
+                  <div onBlur={() => gegevens.telefoon && verlaten("telefoon")}>
+                    <TelefoonVeld key={telefoonVersie} id={`${id}telefoon`} beginCode={nummer?.[1]} beginNummer={nummer?.[2] ?? gegevens.telefoon} onWaarde={zet("telefoon")} {...veld("telefoon")} />
                   </div>
                   <TekstVeld label="E-mailadres" type="email" inputMode="email" autoComplete="email" maxLength={120} {...tekstveld("email")} />
                   <label className="letter-klein -my-3 flex min-h-11 w-fit cursor-pointer items-center gap-2">
-                    <input type="checkbox" checked={aanbiedingen} onChange={(e) => setAanbiedingen(e.target.checked)} className="size-5" />
+                    <input type="checkbox" checked={aanbiedingen} onChange={(e) => wijzig({ aanbiedingen: e.target.checked })} className="size-5" />
                     Stuur mij aanbiedingen per e-mail
                   </label>
                 </div>
               </Groep>
               <div className="grid gap-4">
                 {preorder && <Blauwblok vet={preorder.vet}>{preorder.tekst}</Blauwblok>}
-                {melding && (
-                  <p role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
+                {tegen && (
+                  <div role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
                     <FoutIcon className="mt-0.5 size-5 shrink-0" />
-                    {melding}
-                  </p>
+                    <div className="min-w-0">
+                      <p>{tegen.tekst}</p>
+                      {tegen.totaalCents !== undefined && tegen.bij === inhoud && <p>Nieuw totaal: {bedrag}.</p>}
+                      {tegen.mand && (
+                        <button type="button" onClick={onWijzig} className="streep -mb-2 min-h-11 text-ink">
+                          Winkelmand wijzigen
+                        </button>
+                      )}
+                      {tegen.bestelling && (
+                        <p className="-mb-2 flex flex-wrap gap-x-6 text-ink">
+                          <a href={tegen.bestelling} className="streep inline-flex min-h-11 items-center">
+                            Bekijk je bestelling
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTegen(null);
+                              onNieuw?.();
+                            }}
+                            className="streep min-h-11"
+                          >
+                            Nieuwe bestelling plaatsen
+                          </button>
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 )}
-                <Knop type="submit" vol bezig={bezig} className="px-3!">
+                <Knop type="submit" vol bezig={bezig} disabled={dicht} className="px-3!">
                   {preorder ? (
                     `Pre-orderen en nu ${bedrag} overboeken`
                   ) : (

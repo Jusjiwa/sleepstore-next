@@ -78,6 +78,7 @@ test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
   await page.addInitScript(() => localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/" }])));
   await beginInWinkel(page, "/afrekenen", verzoeken);
+  // Zolang het formulier kort open staat wacht de site zelf even; zie components/afrekenen/Kassa.tsx.
   await page.getByLabel("Voornaam").fill("Test");
   await page.getByLabel("Achternaam").fill("Klant");
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
@@ -87,6 +88,37 @@ test("ook niet via het afrekenen naar het betaalscherm", async ({ page }) => {
   await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim");
   expect(await nogMerk(page)).toBe(false);
   await niets(page, verzoeken);
+});
+
+// Het script van Meta wordt hier nagebootst en komt pas na de bestelling binnen: het slechtste geval voor de wachtrij.
+test("OrderSubmitted gaat nog weg voordat het betaalscherm laadt, nooit een Purchase en nooit de sleutel", async ({ page }) => {
+  test.skip(!METEN, "alleen met npm run test:meten");
+  const gemeld: URL[] = [];
+  await page.route((url) => MEETDIENST.test(url.hostname), async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/fbevents.js")) {
+      await new Promise((k) => setTimeout(k, 3200));
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: `(() => { const stuur = (...a) => { if (a[0].startsWith("track")) new Image().src = "https://www.facebook.com/tr?ev=" + a[1] + "&dl=" + encodeURIComponent(location.href) + "&cd=" + encodeURIComponent(JSON.stringify(a[2] ?? {})); };
+          window.fbq.queue.forEach((a) => stuur(...a)); window.fbq.callMethod = stuur; })();`,
+      }).catch(() => {});
+    }
+    if (url.pathname === "/tr") gemeld.push(url);
+    return route.abort();
+  });
+  await page.route("**/api/checkout", (r) => r.fulfill({ json: { ok: true, mode: "live", order: { orderNumber: "1", totalCents: 5800 }, redirect: "/bestelling/1?key=wc_order_geheim" } }));
+  await page.addInitScript(() => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify([{ productId: 23160, variationId: 1, qty: 1, name: "Hotel Verenkussen", variant: "", image: null, priceCents: 5800, href: "/" }])));
+  await page.goto("/afrekenen");
+  await page.getByLabel("Voornaam").fill("Test");
+  await page.getByLabel("Achternaam").fill("Klant");
+  await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8000000");
+  await page.getByLabel("E-mailadres").fill("test@example.com");
+  await page.locator("main form").evaluate((f: HTMLFormElement) => f.requestSubmit());
+  await expect(page).toHaveURL("/bestelling/1?key=wc_order_geheim", { timeout: 15_000 });
+  expect(gemeld.map((u) => u.searchParams.get("ev"))).toEqual(["PageView", "InitiateCheckout", "OrderSubmitted"]);
+  expect(JSON.parse(gemeld[2].searchParams.get("cd")!)).toEqual({ currency: "USD", value: 58, order_id: "1" });
+  expect(gemeld.map(String).join(" ")).not.toContain("geheim");
 });
 
 test("een oude link met een sleutel op een winkelpagina wordt niet gemeten, een campagnelink wel", async ({ page }) => {

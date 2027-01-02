@@ -2,29 +2,10 @@
 // Het betaalbewijs in al zijn toestanden. Dit onderdeel kiest en toont; versturen doet wie het gebruikt, en die geeft de
 // nieuwe stand terug. Onder het vak staan "of" en de WhatsApp knop, tot er een bewijs binnen is.
 import { useId, useRef } from "react";
-import { AFGEKEURD, BEWIJS_FOUT, BEWIJS_SOORTEN, bewijsFout, type Afkeuring, type BewijsFout } from "@/lib/view/bewijs";
+import { AFGEKEURD, BEWIJS_FOUT, BEWIJS_SOORTEN, bewijsFout, teVerkleinen, type BewijsFout, type BewijsStand } from "@/lib/view/bewijs";
 import { BestandIcon, BonIcon, FoutIcon, GeluktIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
-
-export type BewijsStand =
-  | { soort: "leeg" }
-  | { soort: "bezig"; naam: string; /** 0 tot 1 */ deel: number }
-  | {
-      soort: "ontvangen";
-      /** Bestandsnaam; alleen direct na het uploaden bekend. */
-      naam?: string;
-      pdf?: boolean;
-      /** Adres van het voorbeeld (URL.createObjectURL). Alleen voor wie hem zelf net stuurde, of ingelogd de eigen bon. */
-      voorbeeld?: string;
-      /** "2 januari, 14:10": bij later terugkomen, zonder voorbeeld. */
-      op?: string;
-      /** Na de controle kan vervangen en verwijderen niet meer. */
-      vast?: boolean;
-    }
-  | { soort: "fout"; fout: BewijsFout }
-  /** Eigen uitwerking: een medewerker keurde de bon af, dus het uploadvak komt terug. */
-  | { soort: "afgekeurd"; reden: Afkeuring };
 
 const link = "letter-klein streep min-h-11";
 
@@ -33,6 +14,8 @@ export function BetaalbewijsUpload({
   onBestand,
   onFout,
   onVerwijder,
+  onOpnieuw,
+  nogEen = false,
   whatsapp,
 }: {
   stand: BewijsStand;
@@ -41,13 +24,17 @@ export function BetaalbewijsUpload({
   /** Het gekozen bestand mag niet. */
   onFout: (fout: BewijsFout) => void;
   onVerwijder?: () => void;
+  /** Hetzelfde bestand nog een keer versturen, na een fout in de verbinding. Zonder: opnieuw kiezen. */
+  onOpnieuw?: () => void;
+  /** Er is een bewijs dat niet te vervangen is (van iemand anders, of uit een eerder bezoek), maar een ander erbij kan nog. */
+  nogEen?: boolean;
   /** Adres voor "Stuur betaalbewijs via WhatsApp"; null: geen knop. */
   whatsapp: string | null;
 }) {
   const id = useId();
   const kiezer = useRef<HTMLInputElement>(null);
   const kies = () => kiezer.current?.click();
-  const melding = stand.soort === "fout" ? BEWIJS_FOUT[stand.fout] : stand.soort === "afgekeurd" ? AFGEKEURD[stand.reden] : null;
+  const melding = stand.soort === "fout" ? (stand.tekst ?? BEWIJS_FOUT[stand.fout]) : stand.soort === "afgekeurd" ? AFGEKEURD[stand.reden] : null;
   const Teken = stand.soort === "ontvangen" && stand.pdf ? BestandIcon : BonIcon;
 
   return (
@@ -66,7 +53,7 @@ export function BetaalbewijsUpload({
             // Leegmaken, zodat hetzelfde bestand nog een keer kiezen ook telt.
             e.target.value = "";
             if (!bestand) return;
-            const fout = bewijsFout(bestand, bestand.type.startsWith("image/") ? Infinity : undefined);
+            const fout = bewijsFout(bestand, teVerkleinen(bestand) ? Infinity : undefined);
             if (fout) onFout(fout);
             else onBestand(bestand);
           }}
@@ -96,7 +83,13 @@ export function BetaalbewijsUpload({
                 {stand.naam && <p className="letter-klein mt-1 truncate text-muted">{stand.naam}</p>}
               </div>
             </div>
-            {(!stand.vast || (stand.pdf && stand.voorbeeld)) && (
+            {stand.melding && (
+              <p role="alert" className="letter-knop mt-3 flex gap-2 text-accent">
+                <FoutIcon className="mt-0.5 size-5 shrink-0" />
+                {stand.melding}
+              </p>
+            )}
+            {(!stand.vast || nogEen || (stand.pdf && stand.voorbeeld)) && (
               <div className="-mb-2 mt-2 flex flex-wrap gap-x-6">
                 {stand.pdf && stand.voorbeeld && (
                   <a href={stand.voorbeeld} target="_blank" rel="noopener" className={`${link} inline-flex items-center`}>
@@ -113,6 +106,11 @@ export function BetaalbewijsUpload({
                     Verwijderen
                   </button>
                 )}
+                {stand.vast && nogEen && (
+                  <button type="button" onClick={kies} className={link}>
+                    Nog een betaalbewijs sturen
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -124,7 +122,7 @@ export function BetaalbewijsUpload({
                 {melding}
               </p>
             )}
-            <Knop soort="tweede" onClick={kies} className="bg-transparent">
+            <Knop soort="tweede" onClick={stand.soort === "fout" && stand.fout === "verbinding" && onOpnieuw ? onOpnieuw : kies} className="bg-transparent">
               {stand.soort === "fout" && stand.fout === "verbinding" ? "Opnieuw proberen" : "Kies een bestand"}
             </Knop>
             {stand.soort === "leeg" && <p className="letter-klein mt-2 text-muted">Foto, schermafbeelding of pdf</p>}

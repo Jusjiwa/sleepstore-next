@@ -3,7 +3,7 @@
 // (besluit eigenaar). Eronder zit een gewone radio.
 import { useId, type ReactNode } from "react";
 import { bedragDelen } from "@/lib/money";
-import type { Bedragen, Munt } from "@/lib/view/munt";
+import type { Bedragen, Munt, Reken } from "@/lib/view/munt";
 import { Muntkeuze } from "../betalen/Muntkeuze";
 import { Heading } from "../Heading";
 import { CheckIcon } from "../Icons";
@@ -47,9 +47,9 @@ export interface Adres {
 }
 
 /** Ophalen of bezorgen; de adresvelden staan er alleen bij bezorgen. */
-export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, straatFout }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; straatFout?: string }) {
+export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, onVerlaat, straatFout, straatGoed, reken = bedragDelen }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; /** De klant ging uit het veld voor de straat. */ onVerlaat?: () => void; straatFout?: string; straatGoed?: boolean; reken?: Reken }) {
   const groep = useId();
-  const tarief = bezorgCents === null ? null : bedragDelen(bezorgCents);
+  const tarief = bezorgCents === null ? null : reken(bezorgCents);
   return (
     <Groep kop="Hoe wil je je bestelling ontvangen?">
       <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst="Hermitage Mall, Unit 54 (boven de DA), Paramaribo. Ma t/m za, 09:00 tot 21:00." rechts="Gratis" />
@@ -70,8 +70,8 @@ export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, s
       />
       {gekozen === "bezorgen" && (
         <div className="grid gap-4 pt-1">
-          <TekstVeld id={`${groep}straat`} label="Straat en huisnummer" autoComplete="street-address" value={adres.straat} onChange={(e) => onAdres({ ...adres, straat: e.target.value })} fout={straatFout} />
-          <TekstVeld id={`${groep}wijk`} label="Wijk of herkenningspunt (optioneel)" value={adres.wijk} onChange={(e) => onAdres({ ...adres, wijk: e.target.value })} />
+          <TekstVeld id={`${groep}straat`} label="Straat en huisnummer" autoComplete="address-line1" maxLength={120} goed={straatGoed} value={adres.straat} onChange={(e) => onAdres({ ...adres, straat: e.target.value })} onBlur={onVerlaat} fout={straatFout} />
+          <TekstVeld id={`${groep}wijk`} label="Wijk of herkenningspunt (optioneel)" autoComplete="address-line2" maxLength={120} value={adres.wijk} onChange={(e) => onAdres({ ...adres, wijk: e.target.value })} />
           <p className="letter-klein text-muted">Plaats: Paramaribo, Suriname. We controleren je adres en nemen contact op als het buiten ons bezorggebied valt.</p>
         </div>
       )}

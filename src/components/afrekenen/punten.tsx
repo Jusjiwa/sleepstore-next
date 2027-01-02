@@ -1,5 +1,4 @@
 "use client";
-import { formatSrd } from "@/lib/money";
 import { ChevronRightIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
 import { VarkenRondje } from "../ui/Spaarvarken";
@@ -31,7 +30,7 @@ export function Inlogbalk({ punten, ingelogd, onInloggen }: { punten: number; in
 }
 
 /** Spaarpunten aan of uit, onder het totaal. Niets te zien zolang er te weinig punten zijn. */
-export function PuntenGebruiken({ punten, inzet, kortingSrd, gebruikt, onWissel }: { /** Wat de klant heeft. */ punten: number; /** Hoeveel er in één keer af kan: 100, 200, ... 0 is te weinig. */ inzet: number; /** Korting voor die inzet in SRD. */ kortingSrd: number; gebruikt: boolean; onWissel: (gebruik: boolean) => void }) {
+export function PuntenGebruiken({ punten, inzet, korting, gebruikt, onWissel }: { /** Wat de klant heeft. */ punten: number; /** Hoeveel er in één keer af kan: 100, 200, ... 0 is te weinig. */ inzet: number; /** Korting voor die inzet: "SRD 195". */ korting: string; gebruikt: boolean; onWissel: (gebruik: boolean) => void }) {
   if (inzet <= 0) return null;
   return (
     <div className="mt-6" aria-live="polite">
@@ -39,7 +38,7 @@ export function PuntenGebruiken({ punten, inzet, kortingSrd, gebruikt, onWissel 
         <VarkenRondje />
         {gebruikt ? `Je gebruikt ${aantalPunten(inzet)}` : `Je hebt ${aantalPunten(punten)}`}
       </p>
-      <p className="text-tekst mt-2 font-medium text-muted">{gebruikt ? `Je houdt ${aantalPunten(punten - inzet)} over.` : `Gebruik ${aantalPunten(inzet)} voor ${formatSrd(kortingSrd)} korting.`}</p>
+      <p className="text-tekst mt-2 font-medium text-muted">{gebruikt ? `Je houdt ${aantalPunten(punten - inzet)} over.` : `Gebruik ${aantalPunten(inzet)} voor ${korting} korting.`}</p>
       {gebruikt ? (
         <button type="button" onClick={() => onWissel(false)} className="letter-klein streep min-h-11">
           Toch niet gebruiken

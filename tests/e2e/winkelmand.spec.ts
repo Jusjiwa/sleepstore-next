@@ -72,3 +72,67 @@ test("homepage: een lakenset gaat met de echte maten uit de catalogus in de mand
   expect(regel.variationId).toBeGreaterThan(0);
   await expect(page.getByRole("dialog", { name: "Toegevoegd" })).toContainText("Bamboekatoen lakenset");
 });
+
+/** De lakenset in 180 × 200 uit de catalogus van de demo; de prijs mag een oude zijn. */
+const LAKENSET = { productId: 20559, variationId: 20561, qty: 1, name: "Bamboekatoen lakenset", variant: "Desert Brown, 180 × 200 cm", image: null, priceCents: 9900, href: "/" };
+const metMand = (page: Page, regels: object[]) => page.addInitScript((r) => localStorage.getItem("ss_cart_v1") ?? localStorage.setItem("ss_cart_v1", JSON.stringify(r)), regels);
+const regelsIn = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("ss_cart_v1") ?? "[]"));
+
+test("past hier goed bij: drie kaartjes, gemeten bij tonen en toevoegen, en de herkomst gaat mee naar de bestelling", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { gemeld: unknown[] };
+    w.gemeld = [];
+    navigator.sendBeacon = (adres, inhoud) => {
+      if (String(adres).endsWith("/api/reco-log")) void (inhoud as Blob).text().then((t) => w.gemeld.push(...JSON.parse(t).events));
+      return true;
+    };
+  });
+  const gemeld = () => page.evaluate(() => (window as unknown as { gemeld: { type: string; place: string; from: number; to: number }[] }).gemeld);
+  await metMand(page, [LAKENSET]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
+  const rij = venster(page).getByRole("region", { name: "Past hier goed bij" });
+  await expect(rij.getByRole("listitem")).toHaveCount(3);
+  await expect.poll(async () => (await gemeld()).filter((e) => e.type === "shown").length).toBe(3);
+  expect((await gemeld()).every((e) => e.place === "cart" && e.from === 20559)).toBe(true);
+
+  await rij.getByRole("button", { name: "Hotel Verenkussen in winkelmand" }).click();
+  await expect(venster(page)).toContainText("2 artikelen");
+  // Wat in de mand ligt staat niet meer bij de aanraders.
+  await expect(rij.getByText("Hotel Verenkussen")).toHaveCount(0);
+  expect((await gemeld()).filter((e) => e.type === "added")).toEqual([{ type: "added", place: "cart", from: 20559, to: 23160 }]);
+  expect((await regelsIn(page))[1]).toMatchObject({ productId: 23160, reco: "cart:20559" });
+  // Nog een keer openen telt niet nog een keer als gezien.
+  const gezien = (await gemeld()).filter((e) => e.type === "shown").map((e) => `${e.from}:${e.to}`);
+  expect(new Set(gezien).size).toBe(gezien.length);
+});
+
+test("een bewaarde mand krijgt de prijs van nu, en de staffelkorting staat bij de regel", async ({ page }) => {
+  await metMand(page, [{ ...LAKENSET, priceCents: 5000 }]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
+  await expect(venster(page)).toContainText("SRD 3.861 ($99)");
+  expect((await regelsIn(page))[0].priceCents).toBe(9900);
+  // De korting zit in de prijs van de winkel; de demo heeft er nu geen, dus hier een antwoord met korting.
+  await page.route("**/afrekenen/mand?*", (r) => r.fulfill({ json: { ingelogd: true, regels: { "20559:20561": { cents: 9900, bespaarCents: 1000, procent: 9 } }, aanraders: [] } }));
+  await page.reload();
+  await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
+  await expect(venster(page).getByText("Bespaar SRD 390 (9%)")).toBeVisible();
+  await expect(venster(page)).toContainText("Met deze bestelling spaar je 99 punten.");
+});
+
+test("zonder antwoord van de winkel werkt de mand gewoon, en twee tabbladen houden dezelfde mand", async ({ page, context }) => {
+  await context.route("**/afrekenen/mand?*", (r) => r.abort());
+  await metMand(page, [LAKENSET]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
+  await expect(venster(page)).toContainText("Log in om punten te sparen.");
+  await expect(venster(page).getByText("Past hier goed bij")).toHaveCount(0);
+  const ander = await context.newPage();
+  await ander.goto("/");
+  await ander.getByRole("button", { name: "Winkelmand openen, 1 artikel" }).click();
+  await venster(ander).getByRole("button", { name: "Eén meer" }).click();
+  await expect(venster(page)).toContainText("2 artikelen");
+  await venster(page).getByRole("button", { name: /Verwijderen/ }).click();
+  await expect(venster(ander)).toContainText("Je winkelmand is leeg.");
+});
