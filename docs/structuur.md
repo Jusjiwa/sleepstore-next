@@ -116,6 +116,8 @@ Wat de site snel houdt, en wat je dus niet per ongeluk weghaalt:
 - het privacybeleid nieuwer is dan de tekst van 26 juli 2024, en de algemene voorwaarden een datum hebben;
 - de demo uit staat, zoekmachines de site mogen opnemen, echt bestellen aan staat en de sleutels van de winkel zijn ingevuld.
 
+Zet op de dag van livegang zelf `PRIVACY_BIJGEWERKT` in `src/content/privacybeleid.ts` op die datum: het is de dag waarop de tekst op de site komt. Nu staat er 2 januari 2027, en het script ziet dat als goed.
+
 Zolang bestellen dicht is (`LIVE_CHECKOUT_ENABLED` niet `true`, of geen koers of betaalscherm in de winkel) toont `/afrekenen` het besteloverzicht met WhatsApp en telefoon, en geen formulier.
 
 ## De hero van de homepage

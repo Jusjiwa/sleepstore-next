@@ -27,7 +27,7 @@ Lees eerst [docs/structuur.md](docs/structuur.md): de drie zones, waar een pagin
 - Categorie, product, afrekenen, betaalscherm en Mijn account draaien nog op de oude schermen. De nieuwe onderdelen staan klaar op `/ontwikkel`; docs/structuur.md zegt wat waardoor wordt vervangen.
 - De pagina voor iemand anders die betaalt (`/betalen/…`) is nog leeg en geeft een 404.
 - Bestellen staat in demo: alles is te proberen, er wordt geen echte bestelling geplaatst.
-- Nog niet gedaan: betaalde Purchase naar Meta via de server, de pagina `/privacybeleid`, en de koers en bezorgkosten uit de winkel (nu vast op 39 SRD en $10).
+- Nog niet gedaan: betaalde Purchase naar Meta via de server en de koers en bezorgkosten uit de winkel (nu vast op 39 SRD en $10).
 
 Er gaat nooit HTML uit WordPress rechtstreeks een pagina in; alles wordt platte tekst.
 

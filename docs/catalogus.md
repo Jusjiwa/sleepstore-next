@@ -70,7 +70,7 @@ De koers staat op één plek in `money.ts`. Op de server zet `winkel()` daar de 
 | `CATEGORIETEKSTEN[slug]` | Kop, regel, vragen en tekstblok. `null` bij categorieën buiten het ontwerp |
 | `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina` | Vragen. Geef `await bezorgen()` mee. Zonder bedrag noemt de echte winkel er geen |
 | `voorwaarden()`, `contact.ts` | Voorwaarden (ook met `await bezorgen()`) en contactgegevens |
-| `PRIVACYBELEID` | Letterlijk van de huidige sleepstore.sr, versie 26 juli 2024. Noemt nog niet: inloggen met een code via WhatsApp, betaalbewijs uploaden, spaarpunten, Meta Pixel en Conversions API, Google Analytics, Hotjar |
+| `PRIVACYBELEID` | Het privacybeleid van de nieuwe site, goedgekeurd door de eigenaar op 2 januari 2027. Beschrijft wat de site en SleepStore Core doen: verandert een bewaartermijn, een meting of een bedrijf dat gegevens krijgt, leg hem dan een nieuwe tekst voor. `PRIVACY_BIJGEWERKT` krijgt de datum van livegang |
 
 Het blok met punten op de foto staat in `src/config/extras.ts` en `src/config/hotspots/`.
 
