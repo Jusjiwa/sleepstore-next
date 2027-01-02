@@ -10,6 +10,8 @@ export function UspStil() {
   return (
     <StilKnop
       stil={stil}
+      // De balk is 36 hoog; aanraken kan op 44. Naar beneden, want boven ligt de kop.
+      className="after:absolute after:inset-x-0 after:top-0 after:-bottom-2"
       onWissel={(knop) => {
         setStil(!stil);
         if (stil) return;

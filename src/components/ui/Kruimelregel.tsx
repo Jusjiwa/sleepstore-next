@@ -7,7 +7,7 @@ export function Kruimelregel({ tussen = [], pagina }: { tussen?: { naam: string;
   const terug = stappen[stappen.length - 1];
   return (
     <nav aria-label="Kruimelpad">
-      <Link href={terug.href} className="letter-tekst -ml-1 inline-flex h-11 items-center gap-1 md:hidden">
+      <Link href={terug.href} className="letter-tekst relative -ml-1 inline-flex h-11 items-center gap-1 md:hidden">
         <ChevronLeftIcon className="size-5" />
         Terug naar {terug.href === "/" ? "home" : terug.naam}
       </Link>

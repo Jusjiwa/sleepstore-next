@@ -384,6 +384,15 @@ test.describe("telefoon", () => {
     await expect(page).toHaveURL("/recensies");
   });
 
+  test("USP regel: het grotere tikvlak pakt niets af van de link eronder", async ({ page }) => {
+    await page.goto("/contact", { waitUntil: "networkidle" });
+    const terug = page.getByRole("link", { name: "Terug naar home" });
+    const vlak = (await terug.boundingBox())!;
+    expect(vlak.height).toBeGreaterThanOrEqual(44);
+    await page.touchscreen.tap(vlak.x + 40, vlak.y + 2);
+    await expect(page).toHaveURL("/");
+  });
+
   test("zwevend product: een tik op de foto zet het stil en weer aan, en de punten werken nog (bevinding 16)", async ({ page }) => {
     await page.goto(PRODUCT, { waitUntil: "networkidle" });
     const blok = page.locator("section:has(#binnenin)");
