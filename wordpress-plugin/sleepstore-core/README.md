@@ -27,7 +27,8 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `recensies` | Recensies zelf invoeren, met cijfer, aantal en als je wilt een foto van de klant. Vraagt op wens één keer per jaar om een recensie via WhatsApp | `GET /reviews` |
 | `zoeken` | Waar mensen naar zoeken en wat ze niet vinden, zonder persoonsgegevens | `POST /search-log` |
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
-| `klanten` | Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
+| `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
+| `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
 | `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |
 
@@ -85,6 +86,13 @@ Voor de klantenservice, alleen voor wie `manage_woocommerce` heeft. Zoek op numm
 - Naar een account dat nog geen nummer of mailadres bevestigde gaan geen bestellingen of punten.
 - Samenvoegen maakt het nummer van het oude account los en zet het klaar bij het nieuwe, als dat nog geen nummer heeft.
 - Punten kunnen nooit onder nul. Accounts van medewerkers zijn hier niet aan te passen.
+
+### Punten gebruiken bij afrekenen
+
+De site stuurt `_ssc_points_use` mee met de bestelling (`docs/contracts/core.md`). Core reserveert de punten vóór de bestelling er is,
+achter het slot, en hangt ze eraan zodra hij een nummer heeft. Daarna houdt `settle()` ze gelijk met de bestelling: geannuleerd, mislukt,
+weggegooid of alles terug geeft ze terug, weer actief schrijft ze opnieuw af. De korting heet `spaarpunten` en bestaat alleen in dat ene
+verzoek; niemand kan hem als code invullen. Een code `ss-…` is voor in de winkel en werkt niet online.
 
 ### Spaarpunten, waar de regels vandaan komen
 

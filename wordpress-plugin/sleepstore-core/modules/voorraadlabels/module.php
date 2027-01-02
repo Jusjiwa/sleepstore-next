@@ -40,6 +40,28 @@ final class SSC_Stock {
         return $v;
     }
 
+    /**
+     * Wat nu niet meer helemaal leverbaar is van een onbetaalde bestelling: de namen van die regels, leeg als alles er is.
+     * Nabestellen (pre order) telt als leverbaar. Is de voorraad voor deze bestelling al afgeboekt, dan is alles er.
+     * Werkt ook als deze module uit staat; het betaalscherm gebruikt hem.
+     */
+    public static function short(WC_Order $o): array {
+        if ($o->get_data_store()->get_stock_reduced($o->get_id())) return [];
+        $left = $out = [];
+        foreach ($o->get_items() as $i) {
+            $p = $i->get_product();
+            $ok = $p && $p->get_status() !== 'trash' && $p->get_stock_status() !== 'outofstock';
+            if ($p && $p->managing_stock() && 'yes' === get_option('woocommerce_manage_stock')) {
+                // Twee regels kunnen uit dezelfde voorraad komen.
+                $id = $p->get_stock_managed_by_id();
+                $left[$id] = ($left[$id] ?? (float) $p->get_stock_quantity()) - $i->get_quantity();
+                $ok = $p->backorders_allowed() || $left[$id] >= 0;
+            }
+            if (!$ok) $out[] = $i->get_name();
+        }
+        return $out;
+    }
+
     public static function boot(): void {
         $clear = fn() => delete_transient(self::CACHE);
         foreach (['woocommerce_product_set_stock', 'woocommerce_variation_set_stock', 'woocommerce_product_set_stock_status', 'woocommerce_variation_set_stock_status', 'woocommerce_update_product', 'woocommerce_new_product', 'woocommerce_update_product_variation', 'wp_trash_post'] as $h) add_action($h, $clear);
