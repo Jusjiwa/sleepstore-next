@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { metKoers, alsTotaal, inMunt, inMunten, muntenVan, onderMunt } from "@/lib/view/munt";
 import { betaaladres, controleer, tegenslag } from "@/lib/view/afrekenen";
-import { bewijsFout, standVan, teVerkleinen, uploadFout } from "@/lib/view/bewijs";
+import { BEWIJS_SOORTEN, bewijsFout, standVan, teVerkleinen, uploadFout } from "@/lib/view/bewijs";
 import { bestelregels } from "@/lib/view/bestelregels";
 import { PROOF_MAX_BYTES, type PaymentProof } from "@/lib/payment";
 import { RATES } from "@/lib/money";
@@ -33,6 +33,8 @@ describe("betaalbewijs", () => {
     expect(f("a.jpg", "image/jpeg")).toBeNull();
     expect(f("a.pdf", "application/pdf", PROOF_MAX_BYTES)).toBeNull();
     expect(f("IMG_1.HEIC", "")).toBeNull();
+    // De kiezer biedt heic niet aan: dan maakt een iPhone er zelf een jpg van.
+    expect(BEWIJS_SOORTEN).not.toMatch(/hei[cf]/i);
   });
   it("weigert andere soorten, lege en te grote bestanden", () => {
     expect(f("a.docx", "application/msword")).toBe("soort");

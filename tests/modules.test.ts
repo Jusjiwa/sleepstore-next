@@ -112,7 +112,7 @@ describe("POST /api/reco-log", () => {
 describe("aanbeveling in de winkelmand", () => {
   it("blijft bewaard, en een rare waarde valt weg", async () => {
     const { addLines, parseStoredCart } = await import("@/lib/cart");
-    const line = { productId: 1, variationId: 0, qty: 1, name: "a", variant: "", image: null, priceCents: 100, href: "/a", reco: "cart:101" };
+    const line = { productId: 1, variationId: 0, qty: 1, name: "a", variant: "", image: null, priceCents: 100, href: "/product/a", reco: "cart:101" };
     expect(parseStoredCart(JSON.stringify([line]))[0].reco).toBe("cart:101");
     expect(parseStoredCart(JSON.stringify([{ ...line, reco: "x" }]))[0]).not.toHaveProperty("reco");
     expect(addLines([line], [{ ...line, reco: "product:5" }])[0]).toMatchObject({ qty: 2, reco: "cart:101" });

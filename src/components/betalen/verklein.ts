@@ -4,6 +4,17 @@ const LANGSTE = 2000;
 /** Onder deze grootte en maat heeft kleiner maken geen zin: dan gaat het origineel, zonder verlies. */
 const KLEIN = 1_000_000;
 
+/** Breedte en hoogte uit het bestand, zoals je de foto ziet. De browser leest daarvoor niet de hele foto uit. */
+function maatVan(bestand: File): Promise<{ breed: number; hoog: number }> {
+  const adres = URL.createObjectURL(bestand);
+  return new Promise<{ breed: number; hoog: number }>((klaar, mis) => {
+    const beeld = new Image();
+    beeld.onload = () => klaar({ breed: beeld.naturalWidth, hoog: beeld.naturalHeight });
+    beeld.onerror = mis;
+    beeld.src = adres;
+  }).finally(() => URL.revokeObjectURL(adres));
+}
+
 /**
  * Maakt een foto of schermafbeelding kleiner voor het versturen (JPEG, langste zijde 2000), want een foto van een telefoon is
  * groter dan de server aanneemt. Een pdf of heic gaat ongewijzigd. Kan de browser het bestand niet lezen, dan ook: de server
@@ -12,12 +23,13 @@ const KLEIN = 1_000_000;
 export async function verklein(bestand: File): Promise<File> {
   if (!teVerkleinen(bestand)) return bestand;
   try {
-    const foto = await createImageBitmap(bestand, { imageOrientation: "from-image" });
+    const { breed, hoog } = await maatVan(bestand);
+    const teGroot = Math.max(breed, hoog) > LANGSTE;
+    if (!teGroot && bestand.size <= KLEIN) return bestand;
+    // Meteen op maat: een foto van 48 megapixel voluit in het geheugen laat een oudere telefoon de pagina herladen.
+    const foto = await createImageBitmap(bestand, { imageOrientation: "from-image", ...(teGroot && { ...(breed > hoog ? { resizeWidth: LANGSTE } : { resizeHeight: LANGSTE }), resizeQuality: "high" }) });
+    // Kent een browser die opties niet, dan is de foto hier nog groot.
     const maat = Math.min(1, LANGSTE / Math.max(foto.width, foto.height));
-    if (maat === 1 && bestand.size <= KLEIN) {
-      foto.close();
-      return bestand;
-    }
     const doek = document.createElement("canvas");
     doek.width = Math.round(foto.width * maat);
     doek.height = Math.round(foto.height * maat);

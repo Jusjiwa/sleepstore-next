@@ -2,8 +2,11 @@
 // bestand (docs/contracts/betaalbewijs.md). Getest in tests/betalen.test.ts.
 import { PROOF_ACCEPT, PROOF_MAX_BYTES, PROOF_TOO_LARGE, receivedLabel, type PaymentProof, type ProofReason } from "@/lib/payment";
 
-/** Wat de bestandskiezer aanbiedt. Op een iPhone heeft een heic soms geen type, vandaar ook de namen. */
-export const BEWIJS_SOORTEN = `${PROOF_ACCEPT},.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf`;
+/**
+ * Wat de bestandskiezer aanbiedt. Zonder heic: dan maakt een iPhone er zelf een jpg van, en die kan de browser wel verkleinen. Komt er
+ * toch een heic binnen, dan nemen wij en de server hem gewoon aan.
+ */
+export const BEWIJS_SOORTEN = "image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf";
 const TYPES = new Set(PROOF_ACCEPT.split(","));
 
 export type BewijsFout = "groot" | "soort" | "verbinding";
