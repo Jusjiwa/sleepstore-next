@@ -2,7 +2,8 @@
 // Met die instelling laadt de browser de foto's rechtstreeks; zonder verbinding met de winkel blijven ze anders leeg.
 import { defineConfig } from "@playwright/test";
 
-const PORT = 3210;
+// Draaien er meer werkmappen tegelijk, geef elk een eigen poort mee: E2E_PORT=3211 npm run test:e2e.
+const PORT = Number(process.env.E2E_PORT) || 3210;
 
 export default defineConfig({
   testDir: "tests/e2e",
