@@ -39,7 +39,7 @@ function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInf
   const sleutel = lineKey(regel);
   const korting = bespaarTekst((info?.bespaarCents ?? 0) * regel.qty, info?.procent ?? 0);
   const naam = regel.variant ? `${regel.name}, ${regel.variant}` : regel.name;
-  const stap = "grid size-10.5 place-items-center rounded-full focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
+  const stap = "relative after:absolute after:-inset-px grid size-10.5 place-items-center rounded-full focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
   return (
     <li className="flex gap-4 border-b border-line py-4">
       <MandFoto src={regel.image} className="size-24 md:size-26" />
@@ -181,7 +181,7 @@ export function Winkelmand({
               </span>
             ) : (
               <span>
-                <Link href={LINKS.account} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3">
+                <Link href={LINKS.account} className="streep relative after:absolute after:-inset-x-2 after:-inset-y-3.5">
                   Log in
                 </Link>{" "}
                 om punten te sparen.
