@@ -45,7 +45,8 @@ export function Bankgegevens({ munt, gegevens, voorAnder = false }: { munt: Munt
   if (!o) return null;
   return (
     <div className="rounded-xl border border-line px-4 py-2 md:px-6">
-      <Heading as="h3" className="letter-titel py-3">{`Betalen in ${munt} bij ${gegevens.bank}`}</Heading>
+      {/* Bij de klant staat dit onder "1. Maak het bedrag over", bij iemand anders direct onder de titel van de pagina. */}
+      <Heading as={voorAnder ? "h2" : "h3"} className="letter-titel py-3">{`Betalen in ${munt} bij ${gegevens.bank}`}</Heading>
       {/* Een andere munt is een ander vak: zo blijft "Gekopieerd" niet bij het vorige nummer staan. */}
       <div key={munt}>
         <Rij naam={`${gegevens.bank} ${munt} rekening`} waarde={o.account} />
