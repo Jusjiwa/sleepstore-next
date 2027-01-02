@@ -14,6 +14,7 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 
 - **Waar hoort een nieuwe route?** Staat er iets van een klant op of een sleutel in het adres: `(prive)`. Komt er iemand die zelf geen klant is: `(kaal)`. Anders `(winkel)`. De haakjes staan niet in het adres.
 - **404:** elke zone heeft een `not-found.tsx` en een vangroute (`[...rest]`). Een pagina roept `notFound()` aan en geeft in `generateMetadata` de titel "Deze pagina bestaat niet" terug. Zet `export const ensureStatic = "navigation"` op een pagina met een slug (zoals nu bij product en categorie), anders is het eerste antwoord 200.
+- **Fout in een pagina:** elke zone heeft een `error.tsx` die `components/paginas/Fout.tsx` toont, binnen het kader van die zone en zonder eigen meetscripts. Loopt het kader zelf stuk, dan komt `src/app/global-error.tsx`: een los document zonder `globals.css`.
 - **`/betalen/[id]`:** zet `page.tsx` naast de map `[[...rest]]`; de gewone route wint. Kop, voet en `<main>` komen uit de layout.
 - **Nooit** `<Tracking>`, `ViewContent`, `meta-client` of `ga-client` in `(prive)` of `(kaal)`, en nooit een sleutel in een adres in `(winkel)`.
 - **Hotjar** neemt het scherm op en draait daarom niet op `/afrekenen`. De Pixel en Analytics wel. De enige plek voor die regel is `magOpnemen()` in `lib/meten.ts`. Formulier, besteloverzicht en inlogvenster hebben daarbovenop `data-hj-suppress`.
