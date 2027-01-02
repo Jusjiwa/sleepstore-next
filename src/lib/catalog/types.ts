@@ -15,6 +15,8 @@ export interface Variation {
   priceCents: number;
   regularPriceCents: number;
   stockStatus: StockStatus;
+  /** Hoeveel er nog over zijn, alleen als de winkel zegt dat het er weinig zijn. Anders leeg: dan kennen we geen aantal. */
+  stockLeft?: number;
   image: string | null;
 }
 
@@ -28,6 +30,8 @@ export interface Product {
   /** Alleen bij een enkel product: de normale prijs als die hoger is dan de prijs (aanbieding). */
   regularPriceCents: number | null;
   stockStatus: StockStatus;
+  /** Alleen bij een enkel product, zie Variation. */
+  stockLeft?: number;
   images: ProductImage[];
   shortDescription: string;
   totalSales: number;

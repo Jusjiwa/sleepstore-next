@@ -20,6 +20,9 @@ export interface WooProductRaw {
   images: { src: string; alt?: string }[];
   short_description: string;
   description?: string;
+  manage_stock?: boolean;
+  stock_quantity?: number | null;
+  low_stock_amount?: number | null;
   attributes?: { name: string; options?: string[]; variation?: boolean; visible?: boolean }[];
   categories?: { slug: string }[];
   total_sales?: number | string;
@@ -33,11 +36,24 @@ export interface WooVariationRaw {
   price: string;
   regular_price: string;
   stock_status: string;
+  /** "parent": de voorraad wordt op het hoofdproduct bijgehouden. */
+  manage_stock?: boolean | "parent";
+  stock_quantity?: number | null;
+  low_stock_amount?: number | null;
   attributes: WooAttr[];
   image?: { src?: string } | null;
 }
 
 const stock = (s: string): StockStatus => (s === "instock" || s === "onbackorder" ? s : "outofstock");
+
+/** Grens van WooCommerce zelf als er bij het product geen eigen grens staat (instelling "Drempel lage voorraad"). */
+const LAAG = 2;
+/** Zelfde regel als het openbare veld low_stock_remaining: alleen een aantal als het er weinig zijn. */
+const left = (x: Pick<WooVariationRaw, "stock_status" | "manage_stock" | "stock_quantity" | "low_stock_amount">): { stockLeft?: number } => {
+  const n = x.stock_quantity;
+  const laag = x.stock_status === "instock" && x.manage_stock === true && typeof n === "number" && Number.isInteger(n) && n > 0 && n <= (x.low_stock_amount ?? LAAG);
+  return laag ? { stockLeft: n } : {};
+};
 
 export const plainText = plain;
 
@@ -51,6 +67,7 @@ export function mapVariation(v: WooVariationRaw): Variation | null {
     priceCents: price,
     regularPriceCents: Math.max(regular, price),
     stockStatus: stock(v.stock_status),
+    ...left(v),
     image: v.image?.src ? safeUrl(v.image.src) : null,
   };
 }
@@ -72,6 +89,7 @@ export function mapProduct(p: WooProductRaw, variations: WooVariationRaw[]): Pro
     priceCents: isVariable ? Math.min(...vs.map((v) => v.priceCents)) : simplePrice!,
     regularPriceCents: isVariable ? null : regular,
     stockStatus: isVariable ? (anyStock("instock") ? "instock" : anyStock("onbackorder") ? "onbackorder" : "outofstock") : stock(p.stock_status),
+    ...(isVariable ? {} : left(p)),
     images: p.images.map((i) => ({ src: safeUrl(i.src), alt: i.alt ?? "" })),
     shortDescription: plainText(p.short_description),
     totalSales: Number(p.total_sales) || 0,

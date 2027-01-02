@@ -1,0 +1,114 @@
+// Teksten: volledig, zonder verboden woorden, en elk icoon en beeld bestaat.
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { CATEGORIETEKSTEN } from "@/content/categorieen";
+import * as contact from "@/content/contact";
+import { blokfoto, KUSSENKAARTEN, LAKENSET_KEUZEHULP, PRODUCTTEKSTEN, type Blokbeeld } from "@/content/producten";
+import { PRODUCTVRAGEN } from "@/content/productvragen";
+import * as uitverkocht from "@/content/uitverkocht";
+import { homepageVragen, vasteVragen, vragenBijCategorie, vragenBijProduct, vragenpagina } from "@/content/vragen";
+import { voorwaarden } from "@/content/voorwaarden";
+import { SIERKUSSENS, WINKEL_FAMILIES } from "@/config/structure";
+import { bouwWinkel, kaartVanSlug } from "@/lib/catalog/winkel";
+import { PAGINAS, categorieSeo } from "@/lib/seo";
+import { CATEGORIEEN } from "@/config/categorieen";
+import { MOMENTOPNAME } from "./hulp/producten";
+
+const demo = bouwWinkel(MOMENTOPNAME, { ontwerp: true });
+
+/** Alle tekst uit een waarde. */
+function teksten(x: unknown): string[] {
+  if (typeof x === "string") return [x];
+  if (Array.isArray(x)) return x.flatMap(teksten);
+  if (x && typeof x === "object") return Object.values(x).flatMap(teksten);
+  return [];
+}
+const alles = [
+  ...teksten([CATEGORIETEKSTEN, PRODUCTTEKSTEN, PRODUCTVRAGEN, KUSSENKAARTEN, LAKENSET_KEUZEHULP, contact, uitverkocht, PAGINAS]),
+  ...teksten(CATEGORIEEN.map((c) => categorieSeo(c.slug))),
+  ...teksten([homepageVragen(), vragenpagina(), voorwaarden(), uitverkocht.seintje("kussen")]),
+  ...teksten(WINKEL_FAMILIES.map((f) => [f.title, f.tagline, f.highlights])),
+  ...teksten(demo.map((p) => [p.specificaties, p.kleuren.map((k) => k.naam)])),
+].filter((t) => !/^(\/|https?:|tel:|mailto:)/.test(t));
+
+describe("verboden woorden", () => {
+  it("noemt nooit een leverancier of een eigen merk", () => {
+    expect(alles.length).toBeGreaterThan(500);
+    expect(alles.filter((t) => /dreamhouse|prima\s?vera|eigen merk/i.test(t))).toEqual([]);
+    // Ook niet in de bronbestanden zelf: de repo is openbaar.
+    for (const map of ["src/content", "src/lib/seo", "src/config", "src/data"]) for (const f of readdirSync(map, { recursive: true }) as string[]) if (/\.(ts|json)$/.test(f)) expect(readFileSync(`${map}/${f}`, "utf8"), `${map}/${f}`).not.toMatch(/dreamhouse|prima\s?vera/i);
+  });
+
+  it("gebruikt geen gedachtestreepje en geen vanaf bij een prijs", () => {
+    expect(alles.filter((t) => /[–—]|\s-\s/.test(t))).toEqual([]);
+    expect(alles.filter((t) => /vanaf\s+(SRD|USD|\$|€)/i.test(t))).toEqual([]);
+  });
+
+  it("omschrijft Donszacht nergens als veren of dons, en geeft sierkussens geen wasadvies", () => {
+    const over = [...teksten([PRODUCTTEKSTEN.sierkussen, CATEGORIETEKSTEN.sierkussens, PRODUCTVRAGEN.sierkussen]), SIERKUSSENS.tagline, ...SIERKUSSENS.highlights].flatMap((t) => t.split(/(?<=[.?!])\s/));
+    // Goedgekeurde zinnen: juist de uitleg dat er geen veren in zitten.
+    expect(over.filter((z) => /\bveren\b|\bdons\b/i.test(z) && !/(zonder|geen) veren|synthetisch/i.test(z))).toEqual([]);
+    expect(over.filter((z) => /°C/.test(z))).toEqual([]);
+  });
+});
+
+describe("teksten per product", () => {
+  it("heeft drie punten met een bestaand icoon voor elk product in het ontwerp", () => {
+    for (const p of demo.filter((x) => !["oplegmatrassen", "bad-en-beauty"].includes(x.categorie))) {
+      const t = PRODUCTTEKSTEN[p.sleutel];
+      expect(t, p.sleutel).toBeDefined();
+      expect(t!.punten, p.sleutel).toHaveLength(3);
+      expect(PRODUCTVRAGEN[p.sleutel]?.length, `vragen bij ${p.sleutel}`).toBeGreaterThan(0);
+      for (const punt of t!.punten) {
+        expect(existsSync(`node_modules/lucide-react/dist/esm/icons/${punt.icoon}.mjs`) || existsSync(`node_modules/lucide-react/dist/esm/icons/${punt.icoon}.js`), punt.icoon).toBe(true);
+        expect(punt.tekst.length, punt.tekst).toBeLessThanOrEqual(42);
+      }
+    }
+    const sleutels = WINKEL_FAMILIES.map((f) => f.slug);
+    for (const s of [...Object.keys(PRODUCTTEKSTEN), ...Object.keys(PRODUCTVRAGEN), ...Object.keys(KUSSENKAARTEN)]) expect(sleutels).toContain(s);
+  });
+
+  it("vindt elk gekozen beeld terug, voor elke kleur", () => {
+    for (const p of demo) {
+      const t = PRODUCTTEKSTEN[p.sleutel];
+      const beelden = [...(t?.verhaal ?? []), ...(t?.kenmerken?.blokken ?? [])].map((b) => b.beeld).filter((b): b is Blokbeeld => b !== null);
+      for (const b of beelden) for (const kleur of p.kleuren.length ? p.kleuren.map((k) => k.naam) : [""]) {
+        const foto = blokfoto(b, p, kleur);
+        expect(foto, `${p.sleutel} ${kleur} ${JSON.stringify(b)}`).not.toBeNull();
+        if (foto!.src.startsWith("/")) expect(existsSync(`public${foto!.src}`), foto!.src).toBe(true);
+      }
+      for (const b of t?.verhaal ?? []) if (b.clip) for (const s of [b.clip.src, b.clip.poster]) expect(existsSync(`public${s}`), s).toBe(true);
+      for (const slug of t?.bekijkOok ?? []) expect(kaartVanSlug(demo, slug), slug).not.toBeNull();
+    }
+  });
+
+  it("vult elke score van de kussens tot hooguit tien", () => {
+    for (const k of Object.values(KUSSENKAARTEN)) {
+      expect(k.scores.map((s) => s.naam)).toEqual(["Stevigheid", "Hoogte", "Verkoeling", "Ventilatie"]);
+      for (const s of k.scores) expect(s.vanaf + s.instelbaar).toBeLessThanOrEqual(10);
+    }
+  });
+});
+
+describe("vragen", () => {
+  it("zet de drie vaste vragen achter de eigen vragen, behalve bij de gift voucher", () => {
+    const vast = vasteVragen().map((v) => v.vraag);
+    expect(vast).toHaveLength(3);
+    expect(vragenBijProduct("jersey-hoeslaken").slice(-3).map((v) => v.vraag)).toEqual(vast);
+    expect(vragenBijProduct("onbekend").map((v) => v.vraag)).toEqual(vast);
+    expect(vragenBijProduct("gift-voucher").some((v) => vast.includes(v.vraag))).toBe(false);
+    expect(vragenBijProduct("gift-voucher").length).toBeGreaterThan(0);
+    expect(vragenBijCategorie("lakensets").slice(-3).map((v) => v.vraag)).toEqual(vast);
+  });
+
+  it("neemt het bezorgbedrag en de koers van de winkel over", () => {
+    const koers = { srdPerUsd: 40, eurPerUsd: 0.9 };
+    expect(vasteVragen({ koers })[1].antwoord).toContain("SRD 400 ($10)");
+    expect(vasteVragen({ koers, kostenUsdCents: 1200 })[1].antwoord).toContain("SRD 480 ($12)");
+    expect(teksten(voorwaarden({ koers })).join(" ")).toContain("SRD 400 ($10)");
+  });
+
+  it("meldt precies twee vragen zonder antwoord op de homepage", () => {
+    expect(homepageVragen().filter((v) => v.antwoord === null)).toHaveLength(2);
+  });
+});

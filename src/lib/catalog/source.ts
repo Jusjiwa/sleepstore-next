@@ -6,6 +6,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ALL_PRODUCT_IDS } from "@/config/structure";
 import snapshot from "@/data/catalog-snapshot.json";
 import { getEnv, wooConfigured } from "../server/env";
+import { metWinkelfotos } from "./fotos";
 import type { Product } from "./types";
 import { mapProduct, type WooProductRaw, type WooVariationRaw } from "./woo-map";
 
@@ -23,7 +24,7 @@ async function wooGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const VARIATION_FIELDS = "id,parent_id,status,price,regular_price,stock_status,attributes,image";
+const VARIATION_FIELDS = "id,parent_id,status,price,regular_price,stock_status,manage_stock,stock_quantity,low_stock_amount,attributes,image";
 
 /** Per honderd en na elkaar: tientallen verzoeken tegelijk legden de winkel stil, ook voor de bestelling die liep. */
 async function getAll<T>(ids: number[], path: string): Promise<T[]> {
@@ -43,17 +44,20 @@ export async function loadLive(): Promise<Product[]> {
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
   cacheTag(CATALOG_TAG);
+  // Foto's volgen het ingestelde adres van de winkel, ook bij de momentopname: verhuist WordPress, dan verhuizen ze mee.
+  const winkel = getEnv().woo.url;
+  const momentopname = () => metWinkelfotos(snapshot.products as Product[], winkel);
   if (wooConfigured()) {
     try {
       const live = await loadLive();
       cacheLife("hours");
-      return live;
+      return metWinkelfotos(live, winkel);
     } catch (e) {
       console.error("catalog_live_failed", e instanceof Error ? e.message : "unknown");
       cacheLife("minutes"); // straks opnieuw proberen, niet pas over een uur
-      return snapshot.products as Product[];
+      return momentopname();
     }
   }
   cacheLife("hours");
-  return snapshot.products as Product[];
+  return momentopname();
 }
