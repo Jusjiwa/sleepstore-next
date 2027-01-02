@@ -3,7 +3,7 @@
 // knoppen per soort, en "Filters" en sorteren als blad van onderen. De keuze staat in het adres.
 // Staat zonder keuze in de vooraf gebouwde pagina; wat er in het adres staat komt er in de browser bij. Zo wordt het raster nooit
 // vervangen en telt een tik op een mandje ook als de pagina net binnen is.
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { leesAdres, maakAdres, pasToe, SORTERINGEN, type FilterGroep, type FilterKeuze, type FilterProduct, type Sortering } from "@/lib/view/filter";
 import type { Kleur } from "@/lib/view/types";
 import { AdresLezer } from "../AdresLezer";
@@ -11,6 +11,7 @@ import { Heading } from "../Heading";
 import { CheckIcon, ChevronIcon, FilterIcon, SorteerIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
 import { Paneel } from "../ui/Paneel";
+import { useSleepRij } from "../ui/useSleepRij";
 import { LegeLijst } from "./LegeLijst";
 import { Raster } from "./Raster";
 
@@ -30,6 +31,8 @@ function Vinkje({ naam, aan, onWissel, children }: { naam: string; aan: boolean;
 }
 
 export function FilterRaster({ producten, maten, kleuren, soorten = [], label }: { producten: FilterProduct[]; /** Op volgorde, klein naar groot. */ maten: string[]; kleuren: Kleur[]; soorten?: string[]; label: string }) {
+  const soortrij = useRef<HTMLDivElement>(null);
+  const sleepSoort = useSleepRij(soortrij);
   const [blad, setBlad] = useState<"filters" | "sorteren" | null>(null);
   const [adres, zetAdres] = useState("");
   const { keuze, sortering } = leesAdres(new URLSearchParams(adres), { maat: maten, kleur: kleuren.map((k) => k.naam), soort: soorten });
@@ -86,11 +89,11 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
 
       <div>
         {soorten.length > 0 && (
-          <div role="group" aria-label="Soort" className={`scrollbar-none relative -mx-(--marge) mb-4 flex gap-2 overflow-x-auto px-(--marge) py-0.5 ${soortAan ? "" : "kop:hidden"}`}>
+          <div ref={soortrij} {...sleepSoort.handvatten} role="group" aria-label="Soort" className={`scrollbar-none relative -mx-(--marge) mb-4 flex gap-2 overflow-x-auto px-(--marge) py-0.5 ${soortAan ? "" : "kop:hidden"}`}>
             {soorten.map((s) => {
               const aan = keuze.soort.includes(s);
               return (
-                <button key={s} type="button" aria-pressed={aan} onClick={() => wissel("soort", s)} className={`letter-knop min-h-11 shrink-0 rounded-full px-4 focus-visible:rounded-full ${aan ? "bg-ink text-white" : "bg-sand muis:bg-sand-deep"}`}>
+                <button key={s} type="button" aria-pressed={aan} onClick={() => wissel("soort", s)} className={`letter-knop min-h-11 shrink-0 rounded-full indruk px-4 focus-visible:rounded-full ${aan ? "bg-ink text-white" : "bg-sand muis:bg-sand-deep"}`}>
                   {s}
                 </button>
               );
@@ -98,14 +101,14 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
           </div>
         )}
         <div className="mb-4 flex min-h-12 items-center gap-3">
-          <button type="button" aria-haspopup="dialog" onClick={() => setBlad("filters")} className="letter-klein relative inline-flex h-9 items-center gap-2 rounded-full border border-ink px-4 font-bold after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
+          <button type="button" aria-haspopup="dialog" onClick={() => setBlad("filters")} className="letter-klein relative inline-flex h-9 items-center gap-2 rounded-full indruk border border-ink px-4 font-bold after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
             <FilterIcon className="size-4" />
             Filters{gekozen > 0 && ` (${gekozen})`}
           </button>
           <p role="status" className="letter-klein flex-1 text-muted kop:text-tekst">
             {aantal}
           </p>
-          <button type="button" aria-haspopup="dialog" aria-label="Sorteren" onClick={() => setBlad("sorteren")} className="relative grid size-9 place-items-center rounded-full border border-ink after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
+          <button type="button" aria-haspopup="dialog" aria-label="Sorteren" onClick={() => setBlad("sorteren")} className="relative grid size-9 place-items-center rounded-full indruk border border-ink after:absolute after:-inset-1 focus-visible:rounded-full kop:hidden">
             <SorteerIcon className="size-4" />
           </button>
           <label className="knop relative px-6! inset-ring inset-ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 max-kop:hidden muis:bg-sand">
@@ -156,7 +159,7 @@ export function FilterRaster({ producten, maten, kleuren, soorten = [], label }:
                     zet(keuze, s.waarde);
                     setBlad(null);
                   }}
-                  className={`flex min-h-14 w-full items-center justify-between text-left text-tekst ${aan ? "font-bold" : ""}`}
+                  className={`flex min-h-14 w-full items-center justify-between text-left text-tekst active:bg-sand ${aan ? "font-bold" : ""}`}
                 >
                   {s.naam}
                   {aan && <CheckIcon className="size-5" />}

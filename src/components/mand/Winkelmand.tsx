@@ -19,6 +19,7 @@ import { MinusIcon, PlusIcon } from "../Icons";
 import { Knop } from "../ui/Knop";
 import { SluitKnop } from "../ui/SluitKnop";
 import { VarkenRondje } from "../ui/Spaarvarken";
+import { VeegRij } from "../ui/VeegRij";
 
 /** "SRD 975 ($25)": het bedrag gewoon, de dollar kleiner en grijs. */
 export function Muntprijs({ cents, className = "text-titel-t", klein = "letter-klein", reken = bedragDelen }: { cents: number; className?: string; klein?: string; /** Anders dan de koers van vandaag: bij afrekenen en betalen. */ reken?: Reken }) {
@@ -40,7 +41,7 @@ function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInf
   const sleutel = lineKey(regel);
   const korting = bespaarTekst((info?.bespaarCents ?? 0) * regel.qty, info?.procent ?? 0);
   const naam = regel.variant ? `${regel.name}, ${regel.variant}` : regel.name;
-  const stap = "relative after:absolute after:-inset-px grid size-10.5 place-items-center rounded-full focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
+  const stap = "relative after:absolute after:-inset-px grid size-10.5 place-items-center rounded-full indruk focus-visible:rounded-full disabled:opacity-30 muis:bg-sand md:size-11.5";
   return (
     <li className="flex gap-4 border-b border-line py-4">
       <MandFoto src={regel.image} className="size-24 md:size-26" />
@@ -66,7 +67,7 @@ function Mandregel({ regel, info, onAantal }: { regel: CartLine; info?: RegelInf
             <button type="button" onClick={() => onAantal(sleutel, regel.qty - 1)} aria-label={regel.qty === 1 ? `${naam} verwijderen` : "Eén minder"} className={stap}>
               <MinusIcon className="size-4" />
             </button>
-            <span aria-live="polite" className="text-knop font-bold">
+            <span aria-live="polite" className="text-knop font-bold tabular-nums">
               {regel.qty}
             </span>
             <button type="button" onClick={() => onAantal(sleutel, regel.qty + 1)} disabled={regel.qty >= MAX_QTY_PER_LINE} aria-label="Eén meer" className={stap}>
@@ -205,13 +206,13 @@ export function Winkelmand({
           <Heading as="h3" className="letter-titel">
             Past hier goed bij
           </Heading>
-          <ul className="scrollbar-none relative -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+          <VeegRij className="scrollbar-none relative -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
             {aanraders.slice(0, 3).map((p) => (
               <li key={p.slug} className="w-57 shrink-0 snap-start md:w-auto">
                 <Aanrader product={p} />
               </li>
             ))}
-          </ul>
+          </VeegRij>
         </section>
       )}
     </div>
