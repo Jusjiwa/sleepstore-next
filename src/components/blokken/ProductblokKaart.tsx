@@ -67,7 +67,7 @@ export function ShopTegel({ tekst, href, vulHoogte = false }: { tekst: string; h
       href={href}
       prefetch={voorladen(href)}
       draggable={false}
-      className={`group flex flex-col items-center justify-center gap-4 rounded-xl bg-sand p-4 text-center transition-colors duration-(--duration-kleur) ease-[ease] focus-visible:rounded-xl focus-visible:-outline-offset-2 active:bg-sand-deep muis:bg-sand-deep ${vulHoogte ? "h-full" : "aspect-square md:aspect-[292/366]"}`}
+      className={`group flex flex-col items-center justify-center gap-4 rounded-xl bg-sand p-4 text-center transition-colors focus-visible:rounded-xl focus-visible:-outline-offset-2 active:bg-sand-deep muis:bg-sand-deep ${vulHoogte ? "h-full" : "aspect-square md:aspect-[292/366]"}`}
     >
       <span className="grid size-13 place-items-center rounded-full bg-action md:size-16">
         <ArrowIcon className="size-6 md:size-7" strokeWidth={2.25} />

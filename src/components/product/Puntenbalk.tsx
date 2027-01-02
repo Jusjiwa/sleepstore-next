@@ -16,7 +16,7 @@ export function Puntenbalk({ punten, ingelogd }: { punten: number; /** Weggelate
   const lid = ingelogd ?? (open && wasIngelogd());
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-sand px-3 py-1 text-left focus-visible:rounded-xl muis:bg-sand-deep">
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-sand indruk px-3 py-1 text-left focus-visible:rounded-xl muis:bg-sand-deep">
         <VarkenRondje className="size-6 md:size-7" />
         <span className="letter-klein flex-1 md:text-knop">
           Verdien <b className="font-bold">{punten} {punten === 1 ? "spaarpunt" : "spaarpunten"}</b> met dit artikel

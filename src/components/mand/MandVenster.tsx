@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import type { CartLine } from "@/lib/cart";
 import { cart, useCart } from "@/lib/cart-store";
 import { meldGetoond } from "@/lib/reco";
+import { useVeegDicht } from "../ui/useVeegDicht";
 import { Toegevoegd } from "./Toegevoegd";
 import { useMandinfo } from "./useMandinfo";
 import { Winkelmand } from "./Winkelmand";
@@ -15,6 +16,7 @@ export function MandVenster({ nieuw, toegevoegd, naarMand }: { nieuw: CartLine[]
   const router = useRouter();
   const dialoog = useRef<HTMLDialogElement>(null);
   const mandOpen = open && !toegevoegd;
+  useVeegDicht(dialoog, true);
   // Al bij "Toegevoegd": dan staat "Past hier goed bij" er meteen als de mand opengaat.
   const { info, mislukt } = useMandinfo(lines, open);
   // Wat intussen in de mand ligt valt meteen weg, ook voordat de nieuwe keuze er is.

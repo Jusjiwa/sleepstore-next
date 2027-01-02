@@ -1,14 +1,15 @@
 "use client";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { hupje } from "@/lib/beweging";
 import { cart } from "@/lib/cart-store";
 import { voorladen } from "@/lib/view/links";
 import type { CardProduct } from "@/lib/view/types";
 import { MandjeIcon } from "../Icons";
+import { Later } from "../ui/Later";
 
 // Het paneel laadt pas bij de eerste tik: de meeste kaarten openen het nooit.
-const KiesJeMaat = dynamic(() => import("../mand/KiesJeMaat").then((m) => m.KiesJeMaat), { ssr: false });
+const laadPaneel = () => import("../mand/KiesJeMaat").then((m) => m.KiesJeMaat);
 
 // Zichtbaar 36 op de telefoon en 44 op desktop; aanraken kan altijd op 44 (het onzichtbare vlak van after).
 const ROND = "mandje relative z-10 grid size-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-1 focus-visible:rounded-full vol:size-11";
@@ -28,10 +29,10 @@ export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "hre
       </span>
     );
   }
-  const geel = `${ROND} bg-action transition-[background-color,scale] duration-(--duration-press) ease-out active:scale-95 muis:bg-action-hover`;
+  const geel = `${ROND} bg-action indruk muis:bg-action-hover`;
   if (mandregel) {
     return (
-      <button type="button" onClick={() => cart.add([mandregel])} aria-label={`${naam} in winkelmand`} className={geel}>
+      <button type="button" {...hupje} onClick={() => cart.add([mandregel])} aria-label={`${naam} in winkelmand`} className={geel}>
         {teken}
       </button>
     );
@@ -39,28 +40,30 @@ export function MandKnop({ product }: { product: Pick<CardProduct, "naam" | "hre
   if (maten?.length) {
     return (
       <>
-        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`${naam}: kies je maat`} className={geel}>
+        <button type="button" {...hupje} aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`${naam}: kies je maat`} className={geel}>
           {teken}
         </button>
-        {open !== null && (
-          <KiesJeMaat
-            open={open}
-            onSluit={() => setOpen(false)}
-            naam={naam}
-            regel={regel}
-            beeld={beeld?.src}
-            maten={maten}
-            onKies={(r) => {
+        <Later
+          laad={laadPaneel}
+          nodig={open !== null}
+          geef={{
+            open: !!open,
+            onSluit: () => setOpen(false),
+            naam,
+            regel,
+            beeld: beeld?.src,
+            maten,
+            onKies: (r) => {
               setOpen(false);
               cart.add([r]);
-            }}
-          />
-        )}
+            },
+          }}
+        />
       </>
     );
   }
   return (
-    <Link href={href} prefetch={voorladen(href)} aria-label={`${naam} kiezen`} className={geel}>
+    <Link {...hupje} href={href} prefetch={voorladen(href)} aria-label={`${naam} kiezen`} className={geel}>
       {teken}
     </Link>
   );

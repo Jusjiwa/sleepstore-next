@@ -11,6 +11,7 @@ import { Heading } from "../Heading";
 import { ArrowBadge, ChevronIcon } from "../Icons";
 import { SupportPhoto } from "../Support";
 import { TekstLink } from "../ui/Knop";
+import { VeegRij } from "../ui/VeegRij";
 import { NogNodig } from "../ui/Vragen";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
 
@@ -148,13 +149,13 @@ export function BekijkOok({ producten, titel = "Andere klanten bekijken ook" }: 
   return (
     <section aria-label={titel} className="inhoud sectie overflow-x-clip">
       <Heading className="letter-sectie">{titel}</Heading>
-      <ul className={`scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 ${producten.length === 3 ? "kop:grid-cols-3" : ""}`}>
+      <VeegRij className={`scrollbar-none relative -mx-(--marge) mt-6 flex snap-x snap-mandatory scroll-px-(--marge) gap-4 overflow-x-auto px-(--marge) md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 ${producten.length === 3 ? "kop:grid-cols-3" : ""}`}>
         {producten.map((p) => (
           <li key={p.href} className="w-80.5 max-w-[88%] shrink-0 snap-start md:w-auto md:max-w-none">
             <Productkaartje product={p} />
           </li>
         ))}
-      </ul>
+      </VeegRij>
     </section>
   );
 }

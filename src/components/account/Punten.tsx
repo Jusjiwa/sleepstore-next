@@ -7,7 +7,7 @@ import { FoutIcon } from "../Icons";
 import { Heading } from "../Heading";
 import { Knop } from "../ui/Knop";
 import { Paneel } from "../ui/Paneel";
-import { Spaarvarken } from "../ui/Spaarvarken";
+import { VarkenRondje } from "../ui/Spaarvarken";
 import { AccountKaart } from "./AccountKader";
 import { Puntenregel } from "./Bestellingen";
 
@@ -61,7 +61,7 @@ export function PuntenKaart({ punten, onderweg, tekort = 0, gebruikt = false, pe
   return (
     <AccountKaart kop="Je punten">
       <div className="mt-4 flex items-center gap-2 md:mt-6">
-        <Spaarvarken klein />
+        <VarkenRondje className="size-8" />
         <p className="letter-sectie" aria-live="polite">
           {aantal(punten)}
         </p>

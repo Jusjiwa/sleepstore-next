@@ -13,10 +13,10 @@ export function BetaalLink({ pad }: { /** Adres van de betaalpagina voor iemand 
       </button>
       <span role="status" className={stand === "mislukt" ? "break-all" : "flex items-center gap-1.5 text-ok"}>
         {stand === "gelukt" && (
-          <>
+          <span className="verschijn flex items-center gap-1.5">
             <CheckIcon className="size-4" />
             Link gekopieerd
-          </>
+          </span>
         )}
         {/* Mag de browser niet kopiëren, dan staat de link er om zelf te kopiëren. */}
         {stand === "mislukt" && new URL(pad, location.origin).href}

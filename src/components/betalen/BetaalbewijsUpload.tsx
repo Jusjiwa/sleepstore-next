@@ -59,15 +59,15 @@ export function BetaalbewijsUpload({
           }}
         />
         {stand.soort === "bezig" ? (
-          <div role="status">
+          <div role="status" className="verschijn">
             <p className="letter-knop truncate">{stand.naam}</p>
             <div role="progressbar" aria-label="Bezig met uploaden" aria-valuenow={Math.round(stand.deel * 100)} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-1 overflow-hidden rounded-full bg-line">
-              <div className="h-full origin-left rounded-full bg-ink transition-transform duration-(--duration-paneel) ease-out" style={{ transform: `scaleX(${stand.deel})` }} />
+              <div className="h-full origin-left rounded-full bg-ink transition-transform duration-(--duration-voortgang) ease-linear" style={{ transform: `scaleX(${stand.deel})` }} />
             </div>
             <p className="letter-klein mt-2 text-muted">Bezig met uploaden</p>
           </div>
         ) : stand.soort === "ontvangen" ? (
-          <>
+          <div className="verschijn">
             <div className="flex gap-4">
               {!stand.op && (
                 <div className="grid h-32 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-sand-deep text-muted">
@@ -113,7 +113,7 @@ export function BetaalbewijsUpload({
                 )}
               </div>
             )}
-          </>
+          </div>
         ) : (
           <>
             {melding && (

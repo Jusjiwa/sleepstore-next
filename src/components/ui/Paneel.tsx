@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SluitKnop } from "./SluitKnop";
+import { useVeegDicht } from "./useVeegDicht";
 
 /**
- * Pop-up. Sluit met het kruisje, Escape of een klik ernaast; de browser zet de focus daarna terug op de knop die hem
+ * Pop-up. Sluit met het kruisje, Escape, een klik ernaast of op de telefoon een veeg naar beneden; de browser zet de focus daarna terug op de knop die hem
  * opende. De inhoud staat pas in de pagina na het eerste openen.
  *
  * midden: op desktop in het midden, op de telefoon een blad van onderen.
@@ -13,6 +14,7 @@ export function Paneel({ open, onSluit, label, plek = "midden", smal = false, ko
   const dialoog = useRef<HTMLDialogElement>(null);
   const [gebruikt, setGebruikt] = useState(false);
   if (open && !gebruikt) setGebruikt(true);
+  useVeegDicht(dialoog, gebruikt);
 
   useEffect(() => {
     const el = dialoog.current;
@@ -20,6 +22,7 @@ export function Paneel({ open, onSluit, label, plek = "midden", smal = false, ko
     if (open && !el.open) {
       // De kop scrolt op desktop mee weg; het paneel begint waar hij op dit moment eindigt.
       if (plek === "zij") el.style.setProperty("--boven", `${Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0)}px`);
+      delete el.dataset.maaktPlaats;
       el.showModal();
     }
     if (!open && el.open) el.close();

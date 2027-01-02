@@ -51,7 +51,7 @@ export function Recensiekaart({ recensie, voluit = false }: { recensie: Recensie
   }, []);
 
   return (
-    <article className={`relative flex h-full min-h-58 flex-col justify-between gap-6 rounded-xl bg-paper p-6 shadow-recensie ${teLang ? "transition-shadow duration-(--duration-kleur) ease-[ease] muis:shadow-recensie-hover" : ""}`}>
+    <article className={`relative flex h-full min-h-58 flex-col justify-between gap-6 rounded-xl bg-paper p-6 shadow-recensie ${teLang ? "muis:shadow-recensie-hover" : ""}`}>
       <p ref={tekst} className="letter-tekst line-clamp-5 whitespace-pre-line">
         {recensie.tekst}
       </p>
@@ -59,8 +59,11 @@ export function Recensiekaart({ recensie, voluit = false }: { recensie: Recensie
         <Rondje naam={recensie.naam} />
         <Naam recensie={recensie} kort={voluit ? "tablet" : "telefoon"} />
         {teLang && (
-          <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Lees de hele recensie van ${recensie.naam}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-sand after:absolute after:inset-0 after:rounded-xl focus-visible:rounded-full">
-            <PlusIcon className="size-4" strokeWidth={2.25} />
+          <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Lees de hele recensie van ${recensie.naam}`} className="group size-8 shrink-0 rounded-full after:absolute after:inset-0 after:rounded-xl focus-visible:rounded-full">
+            {/* Alleen het rondje krimpt: zou de knop zelf krimpen, dan krimpt tijdens het drukken ook het tikvlak over de hele kaart. */}
+            <span className="indruk-groep grid size-8 place-items-center rounded-full bg-sand">
+              <PlusIcon className="size-4" strokeWidth={2.25} />
+            </span>
           </button>
         )}
       </div>

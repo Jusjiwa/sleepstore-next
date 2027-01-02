@@ -8,7 +8,7 @@ export function SluitKnop({ label = "Sluiten", className = "", type = "button", 
       {...rest}
       type={type}
       aria-label={label}
-      className={`grid size-12 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-(--duration-press) ease-out focus-visible:rounded-full active:scale-95 active:bg-sand muis:bg-sand ${className}`}
+      className={`grid size-12 shrink-0 place-items-center rounded-full indruk focus-visible:rounded-full active:bg-sand muis:bg-sand ${className}`}
     >
       <CloseIcon className="size-5" />
     </button>

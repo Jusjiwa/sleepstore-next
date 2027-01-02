@@ -108,18 +108,31 @@
   --shadow-pijl: 0 2px 10px #1f1c181f;
   --shadow-banner: 0 4px 16px #1f1c181a;
 
-  /* Beweging: curves en tijden uit de tabellen van emil-design-eng en uit Paper. Hover en kleur: gewoon ease. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* binnenkomen en weggaan */
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* iets dat in beeld verplaatst */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* paneel van onderen */
-  --ease-hup: cubic-bezier(0.3, 1.5, 0.5, 1); /* mandje */
-  --duration-press: 160ms; /* indrukken */
-  --duration-kleur: 150ms; /* hover en kleur */
-  --duration-menu: 200ms; /* donkere laag en megamenu */
-  --duration-paneel: 250ms; /* pop-up en menu open */
-  --duration-uit: 200ms; /* weggaan, korter dan binnenkomen */
+  /* BEWEGING. De enige plek met tijden en curves; docs/beweging.md zegt per beweging waarom. De waarden komen uit de tabellen
+     van emil-design-eng en uit Paper. Hover en kleur: gewoon ease (de standaard hieronder). Script leest dezelfde namen
+     (lib/beweging.ts). Wat er bij "minder beweging" verandert staat op een plek: helemaal onderaan dit bestand. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* binnenkomen, weggaan en antwoord op een tik */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* iets dat in beeld van plek verandert */
+  --ease-blad: cubic-bezier(0.32, 0.72, 0, 1); /* paneel dat aan een schermrand vastzit */
+  --ease-hup: cubic-bezier(0.3, 1.5, 0.5, 1); /* mandje, uit het voorbeeld dat Justin koos */
+  --duration-druk: 160ms; /* indrukken */
+  --duration-kleur: 150ms; /* hover, kleur en een melding die verschijnt */
+  --duration-menu: 200ms; /* megamenu en donkere laag */
+  --duration-menu-uit: 150ms;
+  --duration-uitklap: 200ms; /* uitklappers */
+  --duration-venster: 250ms; /* pop-up in het midden, volledig scherm en bestelbalk */
+  --duration-venster-uit: 200ms;
+  --duration-blad: 500ms; /* paneel vanaf een schermrand; deze curve is na 150 ms al voor driekwart klaar */
+  --duration-blad-uit: 400ms;
   --duration-slider: 300ms;
   --duration-hup: 450ms;
+  --duration-usp: 15.6s; /* vier regels van 3,3 s stil en 0,6 s wisselen */
+  --duration-zweef: 3.2s; /* los product boven zijn schaduw */
+  --duration-voortgang: 200ms; /* balk tijdens het uploaden */
+  --duration-draai: 1s; /* rondje op een knop die bezig is */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease;
+  --animate-draai: draai var(--duration-draai) linear infinite;
 
   /* Megamenu en desktopkop vanaf 1100 px. Volle maat (vier kaarten, grote bloktitel) vanaf 1400 px. */
   --breakpoint-kop: 68.75rem;
@@ -127,6 +140,7 @@
 }
 
 :root {
+  --druk: 0.97; /* zo klein wordt een knop onder je vinger */
   /* Kant van de pagina: 16 op de telefoon, 32 vanaf 768, 40 vanaf 1440. */
   --marge: 1rem;
   /* Zo ver steekt een gekleurd vlak buiten de inhoud: niets op de telefoon, 24 op een smalle desktop, anders 40. */
@@ -311,17 +325,49 @@
   font-size: var(--text-knop);
   line-height: var(--text-knop--line-height);
   font-weight: 700;
-  transition:
-    background-color var(--duration-kleur) ease,
-    transform var(--duration-press) var(--ease-out);
+  @apply indruk;
   @media (min-width: 48rem) {
     min-height: 3rem;
   }
-  &:active:not(:disabled, [aria-disabled="true"]) {
-    transform: scale(0.97);
-  }
   &:focus-visible {
     border-radius: 9999px;
+  }
+}
+/* Alles waar je op drukt geeft even mee. indruk-groep: het rondje in een groter klikvlak (class group). */
+@utility indruk {
+  transition:
+    background-color var(--duration-kleur) ease,
+    scale var(--duration-druk) var(--ease-out);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--druk);
+  }
+}
+@utility indruk-groep {
+  transition:
+    background-color var(--duration-kleur) ease,
+    scale var(--duration-druk) var(--ease-out);
+  &:is(:where(.group):active *) {
+    scale: var(--druk);
+  }
+}
+/* Een melding die na een actie verschijnt: kort invagen, zonder verplaatsing. */
+@utility verschijn {
+  transition: opacity var(--duration-kleur) ease;
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* Een tekst die in de knop wisselt ("Kopieer", "Gekopieerd"): data-maat bevat alle teksten, elk op een eigen regel. Ze staan er
+   onzichtbaar onder, zodat de knop vanaf het begin zo breed is als de langste. */
+@utility vaste-maat {
+  display: inline-grid;
+  justify-items: center;
+  &::after {
+    content: attr(data-maat);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
   }
 }
 
@@ -410,6 +456,10 @@
   dialog {
     color: inherit;
   }
+  /* Elke foutmelding vaagt kort in; zelfde overgang als de klasse verschijn. */
+  [role="alert"] {
+    @apply verschijn;
+  }
 }
 
 /* Velden tonen focus in de rand zelf. Een dropdown of invoerveld krijgt ook na een muisklik focus-visible;
@@ -435,64 +485,84 @@ select:focus-visible {
   }
 }
 
-/* Chevron in accordions */
+/* Uitklappers: de inhoud schuift open in plaats van te verspringen. Hoogte is de uitzondering op "alleen transform en opacity":
+   hier bestaat geen ander middel voor. Browsers zonder ondersteuning klappen gewoon direct open. Met het toetsenbord ook. */
 .chev {
-  transition: transform 0.2s var(--ease-out);
+  transition: rotate var(--duration-uitklap) var(--ease-out);
 }
 details[open] > summary .chev {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
-/* Inhoud schuift open in plaats van te verspringen. Browsers zonder ondersteuning klappen gewoon direct open. */
 @supports (interpolate-size: allow-keywords) {
   :root {
     interpolate-size: allow-keywords;
   }
   details::details-content {
     block-size: 0;
+    opacity: 0;
     overflow-y: clip;
     transition:
-      block-size 0.25s var(--ease-out),
-      content-visibility 0.25s allow-discrete;
+      block-size var(--duration-uitklap) var(--ease-out),
+      opacity var(--duration-uitklap) var(--ease-out),
+      content-visibility var(--duration-uitklap) allow-discrete;
   }
   details[open]::details-content {
     block-size: auto;
+    opacity: 1;
   }
+}
+details:has(> summary:focus-visible)::details-content,
+summary:focus-visible .chev {
+  transition: none;
 }
 
 /* Ruimte onder de voettekst voor de vaste bestelbalk, alleen zolang die balk er is. */
 body:has([data-buybar]) .site-footer {
   padding-bottom: 7rem;
 }
+/* De vaste bestelbalk (components/product/Bestelbalk.tsx) blijft na de eerste keer staan en schuift in en uit beeld. Zo kan
+   hij halverwege omkeren. Buiten beeld is hij ook voor het toetsenbord weg. */
+.bestelbalk {
+  translate: 0 100%;
+  visibility: hidden;
+  transition:
+    translate var(--duration-venster-uit) var(--ease-out),
+    opacity var(--duration-venster-uit) var(--ease-out),
+    visibility var(--duration-venster-uit);
+}
+.bestelbalk[data-zicht="true"] {
+  translate: none;
+  visibility: visible;
+  transition-duration: var(--duration-venster);
+  @starting-style {
+    translate: 0 100%;
+  }
+}
 
-/* Sticky bestelbalk schuift in vanaf de onderrand */
-@keyframes bar-in {
-  from {
-    transform: translateY(100%);
-  }
+/* "Kijk binnenin": een los product zweeft licht op en neer, de schaduw eronder ademt mee. Buiten beeld staat het stil. */
+.zweef {
+  animation: zweef var(--duration-zweef) ease-in-out infinite alternate paused;
 }
-/* Voortgangslijn van "kijk binnenin": vult zich van links naar rechts (alleen transform, dus geen layoutwerk) */
-@keyframes hotspot-progress {
-  from {
-    transform: scaleX(0);
-  }
+.zweef-schaduw {
+  animation: zweef-schaduw var(--duration-zweef) ease-in-out infinite alternate paused;
 }
-/* Vrijstaand, gekanteld product in "kijk binnenin": zweeft licht op en neer, de schaduw eronder ademt mee */
-@keyframes float-y {
+[data-zicht="true"] :is(.zweef, .zweef-schaduw) {
+  animation-play-state: running;
+}
+@keyframes zweef {
   to {
     transform: translateY(-12px);
   }
 }
-@keyframes float-shadow {
+@keyframes zweef-schaduw {
   to {
     transform: scaleX(0.88);
     opacity: 0.6;
   }
 }
-/* Minder beweging: geen verplaatsing, wel een korte overgang zodat duidelijk blijft dat er iets verschijnt */
-@media (prefers-reduced-motion: reduce) {
-  .chev,
-  details::details-content {
-    transition: none;
+@keyframes draai {
+  to {
+    rotate: 360deg;
   }
 }
 
@@ -516,7 +586,6 @@ body:has([data-buybar]) .site-footer {
   box-shadow: inset 0 0 0 1px var(--color-field);
   outline: 2px solid transparent;
   outline-offset: 0;
-  transition: box-shadow var(--duration-kleur) ease;
 }
 .veld:focus-visible,
 .veld:has(:focus-visible) {
@@ -531,25 +600,27 @@ body:has([data-buybar]) .site-footer {
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
-/* Mandje: hupje met hengsels die openklappen. Bij hover en bij een tik; niet bij minder beweging. */
-@media (prefers-reduced-motion: no-preference) {
-  @media (hover: hover) and (pointer: fine) {
-    .mandje:hover .mandje-teken,
-    .group:hover .mandje[data-groep] .mandje-teken {
-      animation: mandje-hup var(--duration-hup) var(--ease-hup);
-    }
-    .mandje:hover .mandje-links,
-    .group:hover .mandje[data-groep] .mandje-links {
-      animation: mandje-links var(--duration-hup) ease-out;
-    }
-    .mandje:hover .mandje-rechts,
-    .group:hover .mandje[data-groep] .mandje-rechts {
-      animation: mandje-rechts var(--duration-hup) ease-out;
-    }
-  }
-  .mandje:active .mandje-teken {
+/* Mandje: hupje met hengsels die openklappen, een keer per hover. Zonder muis een keer per tik (data-hup, lib/beweging.ts):
+   :active is na een tik al weg voordat het hupje klaar is. */
+@media (hover: hover) and (pointer: fine) {
+  .mandje:hover .mandje-teken {
     animation: mandje-hup var(--duration-hup) var(--ease-hup);
   }
+  .mandje:hover .mandje-links {
+    animation: mandje-links var(--duration-hup) var(--ease-out);
+  }
+  .mandje:hover .mandje-rechts {
+    animation: mandje-rechts var(--duration-hup) var(--ease-out);
+  }
+}
+.mandje[data-hup] .mandje-teken {
+  animation: mandje-hup var(--duration-hup) var(--ease-hup);
+}
+.mandje[data-hup] .mandje-links {
+  animation: mandje-links var(--duration-hup) var(--ease-out);
+}
+.mandje[data-hup] .mandje-rechts {
+  animation: mandje-rechts var(--duration-hup) var(--ease-out);
 }
 .mandje-links {
   transform-origin: 5px 11px;
@@ -582,53 +653,54 @@ body:has([data-buybar]) .site-footer {
   }
 }
 
-/* USP regel op de telefoon: elke regel staat 3,5 s stil en schuift in 0,4 s naar boven weg; vier regels, 15,6 s. */
+/* USP regel op de telefoon: elke regel staat 3,3 s stil en vervaagt dan rustig in 0,6 s naar de volgende: eerst de oude weg, dan de
+   nieuwe erin, zodat er nooit twee teksten door elkaar staan. Alleen transform en opacity. Een regel die niet te zien is
+   staat boven de balk (die knipt af), zodat je niet per ongeluk op zijn link tikt. */
 .usp-rol > li {
-  animation: usp-rol 15.6s var(--ease-in-out) infinite both;
+  animation: usp-rol var(--duration-usp) infinite both;
 }
 @keyframes usp-rol {
   0%,
-  22.43% {
-    transform: translateY(0);
-    visibility: visible;
+  21.15% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease;
   }
-  25%,
-  25.01% {
+  23.07% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: step-start;
+  }
+  23.08%,
+  98.07% {
+    opacity: 0;
     transform: translateY(-100%);
-    visibility: visible;
+    animation-timing-function: step-start;
   }
-  25.02% {
-    transform: translateY(-100%);
-    visibility: hidden;
-  }
-  97.42% {
-    transform: translateY(100%);
-    visibility: hidden;
-  }
-  97.43% {
-    transform: translateY(100%);
-    visibility: visible;
+  98.08% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: ease;
   }
   100% {
-    transform: translateY(0);
-    visibility: visible;
+    opacity: 1;
+    transform: none;
   }
 }
-.usp-rol:hover > li,
-.usp-rol:focus-within > li {
+.usp-rol:hover > li {
   animation-play-state: paused;
 }
-@media (prefers-reduced-motion: reduce) {
-  .usp-rol > li {
-    animation: none;
-  }
-  .usp-rol > li:not(:first-child) {
-    display: none;
-  }
+/* Met het toetsenbord op de link: dan staat die regel er, en de rest wacht. */
+.usp-rol:has(:focus-visible) > li {
+  animation: none;
+  opacity: 0;
+}
+.usp-rol > li:has(:focus-visible) {
+  opacity: 1;
 }
 
-/* Megamenu: paneel en donkere laag komen in 200 ms en gaan iets sneller weg. Dicht is display none, zodat de foto's
-   in het menu pas laden als iemand het opent. */
+/* Megamenu: paneel en donkere laag komen in 200 ms en gaan iets sneller weg. Wissel je van menu, of open je met het toetsenbord,
+   dan staat het er meteen (data-direct). Dicht is display none, zodat de foto's pas laden als iemand het menu opent. */
 .mega {
   transition:
     opacity var(--duration-menu) var(--ease-out),
@@ -640,7 +712,11 @@ body:has([data-buybar]) .site-footer {
 .mega[hidden] {
   opacity: 0;
   pointer-events: none;
-  transition-duration: 150ms;
+  transition-duration: var(--duration-menu-uit);
+}
+[data-direct="true"] > .mega,
+[data-direct="true"] li > .mega {
+  transition: none;
 }
 
 /* Rij kaarten die je zijwaarts schuift (components/ui/Slider.tsx). De rij loopt door tot de rand van het scherm; wat
@@ -703,7 +779,12 @@ body:has([data-buybar]) .site-footer {
 .rij > li > * {
   transition: opacity var(--duration-menu) ease;
 }
-.rij[data-sleept="true"] {
+/* Een kaart die in beeld komt houdt zijn witte ondergrond tot hij helemaal dekt, anders schijnt het gekleurde vlak erdoor. */
+.rij > li[data-buiten="false"] {
+  transition: background-color var(--duration-menu) step-end;
+}
+/* Elke rij die je met de muis sleept (components/ui/useSleepRij.ts). */
+[data-sleept="true"] {
   scroll-snap-type: none;
   cursor: grabbing;
   user-select: none;
@@ -779,9 +860,6 @@ body:has([data-productpagina]) .usp-regel {
   border-radius: 0.75rem;
   background: var(--color-paper);
   box-shadow: inset 0 0 0 1px var(--color-field);
-  transition:
-    box-shadow var(--duration-kleur) ease,
-    background-color var(--duration-kleur) ease;
 }
 .keuzevak:has(:checked) {
   background: var(--color-selected-tint);
@@ -874,16 +952,17 @@ body:has([data-productpagina]) .usp-regel {
     transform: scale(1, 1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pig > svg,
-  .pig .coin {
-    animation: none;
-  }
-}
 
-/* Dialogen: telefoonmenu (volledig scherm) en paneel (recensie, later ook kies je maat). */
+/* DIALOGEN. Elk soort zegt alleen waar hij vandaan komt en hoe lang dat duurt; de overgang zelf staat hier een keer. Dicht gaat
+   langs dezelfde weg terug, iets sneller. Het zijn transitions, dus halverwege omkeren kan altijd.
+   --dicht: plek als hij dicht is. --dicht-licht: dekking als hij dicht is. */
 dialog.scherm,
 dialog.paneel {
+  --dicht: none;
+  --dicht-licht: 0;
+  --in: var(--duration-venster);
+  --uit: var(--duration-venster-uit);
+  --curve: var(--ease-out);
   margin: 0;
   border: 0;
   padding: 0;
@@ -891,69 +970,80 @@ dialog.paneel {
   max-height: none;
   background: var(--color-paper);
   color: var(--color-ink);
+  opacity: var(--dicht-licht);
+  transform: var(--dicht);
   transition:
-    opacity var(--duration-uit) var(--ease-out),
-    transform var(--duration-uit) var(--ease-out),
-    overlay var(--duration-uit) allow-discrete,
-    display var(--duration-uit) allow-discrete;
-  opacity: 0;
-}
-dialog.scherm {
-  width: 100%;
-  height: 100dvh;
-  transform: translateY(8px);
-}
-dialog.paneel {
-  width: 100%;
-  max-height: 88dvh;
-  margin-top: auto;
-  border-radius: 1rem 1rem 0 0;
-  transform: translateY(100%);
-}
-@media (min-width: 48rem) {
-  dialog.paneel {
-    width: 40rem;
-    margin: auto;
-    border-radius: 1rem;
-    transform: scale(0.97);
-  }
+    opacity var(--uit) var(--curve),
+    transform var(--uit) var(--curve),
+    overlay var(--uit) allow-discrete,
+    display var(--uit) allow-discrete;
 }
 dialog.scherm[open],
 dialog.paneel[open] {
   opacity: 1;
   transform: none;
-  transition-duration: var(--duration-paneel);
+  transition-duration: var(--in);
   @starting-style {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: var(--dicht-licht);
+    transform: var(--dicht);
   }
 }
-dialog.paneel[open] {
-  transition-timing-function: var(--ease-drawer);
-  @starting-style {
-    transform: translateY(100%);
-  }
+dialog.scherm::backdrop,
+dialog.paneel::backdrop {
+  background: transparent; /* een venster dat alles bedekt heeft geen donkere laag nodig; die zou tijdens de fade grijs doorschijnen */
+  opacity: 0;
+  /* Even lang als het venster zelf, zodat ze als een geheel bewegen. Oudere browsers geven de namen niet door aan ::backdrop. */
+  transition:
+    opacity var(--uit, var(--duration-venster-uit)) var(--curve, ease),
+    overlay var(--uit, var(--duration-venster-uit)) allow-discrete,
+    display var(--uit, var(--duration-venster-uit)) allow-discrete;
 }
-@media (min-width: 48rem) {
-  dialog.paneel[open] {
-    transition-timing-function: var(--ease-out);
-    @starting-style {
-      transform: scale(0.97);
-    }
-  }
-}
+dialog.zoek::backdrop,
 dialog.paneel::backdrop {
   background: var(--color-veil);
-  opacity: 0;
-  transition:
-    opacity var(--duration-uit) ease,
-    overlay var(--duration-uit) allow-discrete,
-    display var(--duration-uit) allow-discrete;
 }
+dialog.scherm[open]::backdrop,
 dialog.paneel[open]::backdrop {
   opacity: 1;
+  transition-duration: var(--in, var(--duration-venster));
   @starting-style {
     opacity: 0;
+  }
+}
+/* Zodra hij dichtgaat is de pagina eronder weer te gebruiken, ook al is hij nog even te zien. */
+dialog:not([open]),
+dialog:not([open])::backdrop {
+  pointer-events: none;
+}
+
+/* Volledig scherm: telefoonmenu, zoeken en foto's. Alleen invagen: het logo of veld staat op dezelfde plek als eronder en
+   mag niet bewegen. */
+dialog.scherm {
+  width: 100%;
+  height: 100dvh;
+}
+/* Paneel: op de telefoon een blad van onderen, op desktop een vak in het midden dat licht groeit. */
+dialog.paneel {
+  --dicht: translateY(100%);
+  --dicht-licht: 1;
+  --in: var(--duration-blad);
+  --uit: var(--duration-blad-uit);
+  --curve: var(--ease-blad);
+  width: 100%;
+  max-height: 88dvh;
+  margin-top: auto;
+  border-radius: 1rem 1rem 0 0;
+}
+@media (min-width: 48rem) {
+  dialog.paneel:not(.zij) {
+    --dicht: scale(0.96);
+    --dicht-licht: 0;
+    --in: var(--duration-venster);
+    --uit: var(--duration-venster-uit);
+    --curve: var(--ease-out);
+    width: 40rem;
+    margin: auto;
+    border-radius: 1rem;
   }
 }
 /* Zijpaneel ("Toegevoegd", "Kies je maat", "Spaarpunten"): op de telefoon hetzelfde blad van onderen, op desktop 420
@@ -963,20 +1053,32 @@ dialog.zij::backdrop {
 }
 @media (min-width: 48rem) {
   dialog.zij {
+    --dicht: translateX(100%);
     width: 26.25rem;
     height: calc(100dvh - var(--boven, 0px));
     max-height: none;
     margin: var(--boven, 0px) 0 0 auto;
     border-radius: 0;
-    transform: translateX(100%);
   }
-  dialog.zij[open] {
-    transition-timing-function: var(--ease-drawer);
-    @starting-style {
-      opacity: 1;
-      transform: translateX(100%);
-    }
-  }
+}
+/* "Kies je maat" maakt plaats voor "Toegevoegd" op dezelfde plek: dan vervaagt hij waar hij staat, in plaats van langs het
+   nieuwe paneel heen naar buiten te schuiven. */
+dialog.paneel[data-maakt-plaats]:not([open]) {
+  --dicht: none;
+  --dicht-licht: 0;
+  --uit: min(var(--duration-venster), var(--in));
+  transition-duration: var(--uit), var(--uit), var(--in), var(--in);
+}
+/* De twee donkere lagen wisselen even snel, anders licht de pagina tussendoor op. */
+dialog.paneel[data-maakt-plaats]:not([open])::backdrop {
+  transition-duration: var(--in, var(--duration-blad));
+}
+/* Onder je vinger volgt het blad zonder overgang; net losgelaten en niet ver genoeg: snel terug (useVeegDicht.ts). */
+dialog.paneel[data-veegt] {
+  transition: none;
+}
+dialog.paneel[data-terug] {
+  --in: var(--duration-venster-uit);
 }
 /* De winkelmand: op de telefoon het hele scherm, op desktop een vak van 704 in het midden. */
 dialog.mand {
@@ -985,7 +1087,7 @@ dialog.mand {
   border-radius: 0;
 }
 @media (min-width: 48rem) {
-  dialog.mand {
+  dialog.mand:not(.zij) {
     width: 44rem;
     height: auto;
     max-height: calc(100dvh - 3.375rem);
@@ -1000,22 +1102,10 @@ dialog.mand {
     overflow: visible;
   }
 }
-dialog.zoek::backdrop {
-  background: var(--color-veil);
-}
+/* De pagina eronder scrolt niet mee. De plek van de schuifbalk blijft vrij, anders springt de pagina dan opzij. */
 html:has(dialog.scherm[open], dialog.paneel[open]) {
   overflow: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  dialog.scherm,
-  dialog.paneel,
-  dialog.scherm[open],
-  dialog.paneel[open],
-  .mega {
-    transform: none;
-    transition-duration: 0.01ms !important;
-  }
+  scrollbar-gutter: stable;
 }
 
 /* Donkere laag over de hero foto, alleen zodat de tekst leesbaar is. Telefoon: van onderen. Desktop: van links.
@@ -1030,5 +1120,52 @@ html:has(dialog.scherm[open], dialog.paneel[open]) {
     background:
       linear-gradient(90deg, rgb(20 16 12 / 0.78) 0%, rgb(20 16 12 / 0.64) 20%, rgb(20 16 12 / 0.4) 34%, rgb(20 16 12 / 0.12) 47%, rgb(20 16 12 / 0) 58%),
       radial-gradient(ellipse 62% 80% at 58% 45%, rgb(20 16 12 / 0) 55%, rgb(20 16 12 / 0.35) 100%);
+  }
+}
+
+/* MINDER BEWEGING (prefers-reduced-motion). De enige plek met deze regel; het script leest de tijd hieruit. Niets verplaatst,
+   groeit of blijft doorlopen. Een venster, de bestelbalk en een melding vagen kort in, zodat duidelijk blijft dat er iets
+   verschijnt; kleur bij hover blijft. Het megamenu staat er meteen (besluit van Justin). Wat je zelf sleept blijft je vinger
+   volgen. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --druk: 1;
+    --duration-slider: 0ms;
+  }
+  dialog.scherm,
+  dialog.paneel,
+  dialog.paneel:not(.zij) {
+    --dicht: none;
+    --dicht-licht: 0;
+    --in: var(--duration-kleur);
+    --uit: var(--duration-kleur);
+  }
+  .bestelbalk {
+    translate: none;
+    opacity: 0;
+  }
+  .bestelbalk[data-zicht="true"] {
+    opacity: 1;
+    @starting-style {
+      translate: none;
+      opacity: 0;
+    }
+  }
+  .mega,
+  .chev,
+  details::details-content {
+    transition: none;
+  }
+  .mandje *,
+  .pig > svg,
+  .pig .coin,
+  .zweef,
+  .zweef-schaduw,
+  .usp-rol > li,
+  .animate-draai {
+    animation: none !important;
+  }
+  .usp-rol > li:not(:first-child) {
+    display: none;
   }
 }

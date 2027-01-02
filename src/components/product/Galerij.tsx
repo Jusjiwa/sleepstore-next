@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Foto, FilmInGalerij } from "@/lib/view/types";
 import { ChevronLeftIcon, ChevronRightIcon } from "../Icons";
 import { SluitKnop } from "../ui/SluitKnop";
+import { useSleepRij } from "../ui/useSleepRij";
 import { NogNodig } from "../ui/Vragen";
 
 const SPEEL = "M6 4.5v15a1.2 1.2 0 0 0 1.8 1l12.5-7.5a1.2 1.2 0 0 0 0-2L7.8 3.5a1.2 1.2 0 0 0-1.8 1z";
@@ -17,7 +18,7 @@ function Film({ film }: { film: FilmInGalerij }) {
   return (
     <button type="button" onClick={() => setSpeelt(true)} aria-label={`Afspelen: ${film.titel}`} className="group relative block size-full focus-visible:-outline-offset-4">
       <Image src={film.poster} alt="" fill sizes="(min-width: 1100px) 373px, (min-width: 768px) 50vw, 100vw" className="object-cover" />
-      <span className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/30 text-white backdrop-blur-xl transition-[background-color,scale] duration-(--duration-press) ease-out group-active:scale-95 groep-muis:bg-white/45">
+      <span className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/30 text-white backdrop-blur-xl indruk-groep groep-muis:bg-white/45">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7">
           <path d={SPEEL} fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
         </svg>
@@ -49,8 +50,12 @@ export function Galerij({
   const spoor = useRef<HTMLDivElement>(null);
   const venster = useRef<HTMLDialogElement>(null);
   const groot = useRef<HTMLDivElement>(null);
+  const sleepSpoor = useSleepRij(spoor);
+  const sleepGroot = useSleepRij(groot);
   const [plek, setPlek] = useState(0);
-  const [zoom, setZoom] = useState<number | null>(null);
+  // null: nog nooit geopend, dan zijn de grote foto's er ook nog niet. Daarna blijft het venster staan, zodat het ook netjes dichtgaat.
+  const [zoom, setZoom] = useState<{ foto: number; open: boolean } | null>(null);
+  const zoomOpen = zoom?.open ?? false;
 
   // Een andere kleur: terug naar de eerste foto. Niet bij het laden, want dan kan iemand al aan het vegen zijn.
   const eersteFoto = lijst[0]?.src;
@@ -67,11 +72,11 @@ export function Galerij({
     return () => cancelAnimationFrame(beeld);
   }, []);
   useEffect(() => {
-    if (zoom === null) return;
+    if (!zoom || !zoomOpen) return;
     if (!venster.current?.open) venster.current?.showModal();
-    groot.current?.scrollTo({ left: zoom * groot.current.clientWidth });
+    groot.current?.scrollTo({ left: zoom.foto * groot.current.clientWidth });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alleen bij openen; daarna bladert de klant zelf
-  }, [zoom === null]);
+  }, [zoomOpen]);
 
   if (lijst.length === 0) {
     return (
@@ -88,12 +93,12 @@ export function Galerij({
   const inBeeld = 3;
   const verborgen = vakken.slice(inBeeld).length;
   const laatste = vakken.slice(0, inBeeld).findLast((v) => v !== "film");
-  const blader = (stap: number) => groot.current?.scrollBy({ left: stap * groot.current.clientWidth, behavior: "smooth" });
 
   return (
     <div>
       <div
         ref={spoor}
+        {...sleepSpoor.handvatten}
         role="group"
         aria-label="Productfoto's"
         onScroll={(e) => {
@@ -114,7 +119,7 @@ export function Galerij({
               {v === "film" ? (
                 <Film film={film!} />
               ) : (
-                <button type="button" onClick={() => setZoom(v)} aria-label={`Vergroot foto ${v + 1} van ${lijst.length}`} className="block size-full cursor-zoom-in focus-visible:-outline-offset-4">
+                <button type="button" onClick={() => setZoom({ foto: v, open: true })} aria-label={`Vergroot foto ${v + 1} van ${lijst.length}`} className="block size-full cursor-zoom-in focus-visible:-outline-offset-4">
                   <Image
                     src={f!.src}
                     alt={alt(v)}
@@ -135,19 +140,20 @@ export function Galerij({
         })}
       </div>
       {meer && (
-        <div aria-hidden="true" className="mt-3 flex justify-center gap-2 md:hidden">
+        // De stand wisselt zonder beweging: hij loopt al met je vinger mee. Los geplaatst, zodat het lange streepje de rest niet wegduwt.
+        <div aria-hidden="true" className="relative mx-auto mt-3 h-2 md:hidden" style={{ width: `${vakken.length + 0.25}rem` }}>
           {vakken.map((v, i) => (
-            <span key={v} className={`h-2 rounded-full transition-[width,background-color] duration-(--duration-menu) ${i === plek ? "w-5 bg-selected" : "w-2 bg-ink/20"}`} />
+            <span key={v} className={`absolute left-0 top-0 h-2 rounded-full ${i === plek ? "w-5 bg-selected" : "w-2 bg-ink/20"}`} style={{ translate: `${i + (i > plek ? 0.75 : 0)}rem` }} />
           ))}
         </div>
       )}
-      {zoom !== null && (
-        <dialog ref={venster} className="scherm" aria-label={`Foto's van ${titel}`} onClose={() => setZoom(null)}>
+      {zoom && (
+        <dialog ref={venster} className="scherm" aria-label={`Foto's van ${titel}`} onClose={() => setZoom(zoom && { ...zoom, open: false })}>
           <div className="flex h-full flex-col">
             <div className="flex shrink-0 justify-end p-2">
               <SluitKnop onClick={() => venster.current?.close()} label="Foto's sluiten" />
             </div>
-            <div ref={groot} tabIndex={0} role="group" aria-label="Foto's op volledig scherm" className="scrollbar-none flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto focus-visible:-outline-offset-2">
+            <div ref={groot} {...sleepGroot.handvatten} tabIndex={0} role="group" aria-label="Foto's op volledig scherm" className="scrollbar-none relative flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto focus-visible:-outline-offset-2">
               {lijst.map((f, i) => (
                 <div key={f.src} className="relative h-full w-full shrink-0 snap-start">
                   <Image src={f.src} alt={alt(i)} fill sizes="100vw" className="object-contain" />
@@ -156,10 +162,10 @@ export function Galerij({
             </div>
             {lijst.length > 1 && (
               <div className="flex shrink-0 justify-center gap-2 p-4">
-                <button type="button" aria-label="Vorige foto" onClick={() => blader(-1)} className="grid size-12 place-items-center rounded-full bg-sand focus-visible:rounded-full muis:bg-sand-deep">
+                <button type="button" aria-label="Vorige foto" onClick={() => sleepGroot.verder(-1)} className="indruk grid size-12 place-items-center rounded-full bg-sand focus-visible:rounded-full muis:bg-sand-deep">
                   <ChevronLeftIcon className="size-5" />
                 </button>
-                <button type="button" aria-label="Volgende foto" onClick={() => blader(1)} className="grid size-12 place-items-center rounded-full bg-sand focus-visible:rounded-full muis:bg-sand-deep">
+                <button type="button" aria-label="Volgende foto" onClick={() => sleepGroot.verder(1)} className="indruk grid size-12 place-items-center rounded-full bg-sand focus-visible:rounded-full muis:bg-sand-deep">
                   <ChevronRightIcon className="size-5" />
                 </button>
               </div>
