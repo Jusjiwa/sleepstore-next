@@ -201,7 +201,7 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
 
   const mis = Object.values(fout).some(Boolean);
   const nummerveld = (label = "WhatsApp nummer") => <TelefoonVeld id={`${id}nummer`} label={label} beginNummer={nummer.replace(/^\+\d+ /, "")} beginCode={nummer.match(/^\+\d+/)?.[0]} onWaarde={setNummer} fout={fout.nummer} />;
-  const mailveld = (hulp?: ReactNode) => <TekstVeld id={`${id}mail`} label="E-mailadres" bij={hulp} type="email" inputMode="email" autoComplete="email" maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} fout={fout.mail} />;
+  const mailveld = (hulp?: ReactNode) => <TekstVeld id={`${id}mail`} name="email" label="E-mailadres" bij={hulp} type="email" inputMode="email" autoComplete="email" maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} fout={fout.mail} />;
   const mailknop = (
     <Knop type="submit" vol bezig={bezig}>
       Stuur code per mail
@@ -329,8 +329,8 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
       regel: null,
       formulier: (
         <>
-          <TekstVeld id={`${id}voor`} label="Voornaam" autoComplete="given-name" maxLength={60} value={naam.voor} onChange={(e) => setNaam({ ...naam, voor: e.target.value })} fout={fout.voor} />
-          <TekstVeld id={`${id}achter`} label="Achternaam" autoComplete="family-name" maxLength={60} value={naam.achter} onChange={(e) => setNaam({ ...naam, achter: e.target.value })} fout={fout.achter} />
+          <TekstVeld id={`${id}voor`} name="voornaam" label="Voornaam" autoComplete="given-name" maxLength={60} value={naam.voor} onChange={(e) => setNaam({ ...naam, voor: e.target.value })} fout={fout.voor} />
+          <TekstVeld id={`${id}achter`} name="achternaam" label="Achternaam" autoComplete="family-name" maxLength={60} value={naam.achter} onChange={(e) => setNaam({ ...naam, achter: e.target.value })} fout={fout.achter} />
           {kanaal === "wa" && mailveld("niet verplicht")}
           <div>
             {mail && vak("mail", "Ja, SleepStore mag mij aanbiedingen mailen")}

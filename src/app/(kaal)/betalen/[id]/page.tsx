@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BetalerPagina } from "@/components/betalen/BetaalPagina";
 import { NietGevonden } from "@/components/betalen/Betaalscherm";
+import { Wacht } from "@/components/ui/Wacht";
 import { getPayerPage } from "@/lib/server/payment";
 
 export const metadata: Metadata = { title: "Betalen", robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ async function Betalen({ params, searchParams }: Pick<PageProps<"/betalen/[id]">
 
 export default function Betaalpagina({ params, searchParams }: PageProps<"/betalen/[id]">) {
   return (
-    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-dvh pt-6 text-muted md:pt-10">Even geduld</p>}>
+    <Suspense fallback={<Wacht className="inhoud min-h-dvh pt-6 md:pt-10" />}>
       <Betalen params={params} searchParams={searchParams} />
     </Suspense>
   );

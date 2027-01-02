@@ -203,7 +203,7 @@ test("naam, nummer en mailadres wijzigen komt echt in het account", async ({ pag
   await page.getByRole("button", { name: "Opslaan" }).click();
   await expect(page.getByText("Opgeslagen")).toBeVisible();
 
-  await page.getByRole("button", { name: "WhatsApp nummer wijzigen" }).click();
+  await page.getByRole("button", { name: "Wijzig WhatsApp nummer" }).click();
   const d = page.getByRole("dialog");
   await expect(d.getByLabel("Nieuw WhatsApp nummer")).toBeFocused();
   await d.getByLabel("Nieuw WhatsApp nummer").fill("8000011");
@@ -221,7 +221,7 @@ test("naam, nummer en mailadres wijzigen komt echt in het account", async ({ pag
   await expect(d).toBeHidden();
   await expect(page.getByText("+597 8000012")).toBeVisible();
 
-  await page.getByRole("button", { name: "E-mailadres wijzigen" }).click();
+  await page.getByRole("button", { name: "Wijzig E-mailadres" }).click();
   await d.getByLabel("Nieuw e-mailadres").fill("nieuw@voorbeeld.test");
   await page.keyboard.press("Enter");
   await d.getByLabel("Code", { exact: true }).fill("123456");

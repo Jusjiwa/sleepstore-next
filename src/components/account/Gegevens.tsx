@@ -193,7 +193,7 @@ function MailWijzigen({ onStap, onKlaar }: { onStap: StuurStap; onKlaar: () => v
   );
 }
 
-const Vast = ({ naam, bij, waarde, wijzig, onWijzig, children }: { naam: string; bij?: string; waarde: string; wijzig: string; onWijzig: () => void; children?: ReactNode }) => (
+const Vast = ({ naam, bij, waarde, onWijzig, children }: { naam: string; bij?: string; waarde: string; onWijzig: () => void; children?: ReactNode }) => (
   <div className="min-w-0">
     <p className="letter-knop">
       {naam}
@@ -201,7 +201,7 @@ const Vast = ({ naam, bij, waarde, wijzig, onWijzig, children }: { naam: string;
     </p>
     <div className="mt-2 flex min-h-11 items-center justify-between gap-4">
       <span className={`letter-tekst min-w-0 break-words ${waarde ? "" : "text-muted"}`}>{waarde || "Nog niet ingevuld"}</span>
-      <button type="button" aria-haspopup="dialog" aria-label={waarde ? wijzig : `${naam} toevoegen`} onClick={onWijzig} className="text-tekst streep min-h-11 font-medium">
+      <button type="button" aria-haspopup="dialog" aria-label={`${waarde ? "Wijzig" : "Toevoegen:"} ${naam}`} onClick={onWijzig} className="text-tekst streep min-h-11 font-medium">
         {waarde ? "Wijzig" : "Toevoegen"}
       </button>
     </div>
@@ -248,7 +248,7 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
         <div className="grid items-start gap-4 md:gap-y-6 lg:grid-cols-2">
           <TekstVeld id={`${id}voor`} label="Voornaam" autoComplete="given-name" maxLength={60} value={voornaam} onChange={(e) => setVoornaam(e.target.value)} fout={fout.voor} />
           <TekstVeld id={`${id}achter`} label="Achternaam" autoComplete="family-name" maxLength={60} value={achternaam} onChange={(e) => setAchternaam(e.target.value)} fout={fout.achter} />
-          <Vast naam="WhatsApp nummer" waarde={klant.telefoon} wijzig="WhatsApp nummer wijzigen" onWijzig={() => open("nummer")}>
+          <Vast naam="WhatsApp nummer" waarde={klant.telefoon} onWijzig={() => open("nummer")}>
             {klant.telefoon && klant.bevestigd && (
               <>
                 <p className="letter-klein mt-2 flex items-center gap-1.5 text-bottle">
@@ -267,7 +267,7 @@ export function GegevensKaart({ klant, onOpslaan, onStap, onGewijzigd }: { klant
               </p>
             )}
           </Vast>
-          <Vast naam="E-mailadres" bij="niet verplicht" waarde={klant.email} wijzig="E-mailadres wijzigen" onWijzig={() => open("mail")} />
+          <Vast naam="E-mailadres" bij="niet verplicht" waarde={klant.email} onWijzig={() => open("mail")} />
         </div>
         {fout.algemeen && (
           <div className="mt-4">

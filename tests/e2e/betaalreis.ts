@@ -7,11 +7,15 @@ export const PREORDER = { productId: 19021, variationId: 19122, qty: 1, name: "M
 /** De server telt pogingen per internetadres: elke test een eigen adres, anders houden ze elkaar tegen. */
 export const eigenAdres = (page: Page) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}` });
 
-export async function naarAfrekenen(page: Page, regels: object[] = [KUSSEN]) {
+/** Opent /afrekenen met deze regels in de mand. */
+export async function openKassa(page: Page, regels: object[] = [KUSSEN]) {
   await eigenAdres(page);
   await page.goto("/contact");
   await page.evaluate((r) => localStorage.setItem("ss_cart_v1", JSON.stringify(r)), regels);
   await page.goto("/afrekenen");
+}
+export async function naarAfrekenen(page: Page, regels?: object[]) {
+  await openKassa(page, regels);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Afrekenen");
   await expect(page.getByLabel("Voornaam")).toBeVisible();
 }
@@ -22,7 +26,7 @@ export async function vulIn(page: Page) {
   await page.getByRole("textbox", { name: "Telefoonnummer" }).fill("8123456");
   await page.getByLabel("E-mailadres").fill("ana@example.com");
 }
-export const bestelknop = (page: Page) => page.locator("main form button[type=submit]");
+export const bestelknop = (page: Page) => page.locator("main form:not(dialog form) button[type=submit]");
 export const melding = (page: Page) => page.locator("main form").getByRole("alert").last();
 
 /** Met de code van de demo. */

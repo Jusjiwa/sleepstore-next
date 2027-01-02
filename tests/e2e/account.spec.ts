@@ -90,7 +90,7 @@ test("punten inwisselen geeft een code, nummer wijzigen vraagt twee codes", asyn
   await expect(punten.getByText("Nog 53 punten tot je volgende korting.")).toBeVisible();
 
   const gegevens = page.locator("#gegevens");
-  await gegevens.getByRole("button", { name: "WhatsApp nummer wijzigen" }).click();
+  await gegevens.getByRole("button", { name: "Wijzig WhatsApp nummer" }).click();
   const d = page.getByRole("dialog");
   await d.getByLabel("Nieuw WhatsApp nummer").fill("8654321");
   await d.getByRole("button", { name: "Stuur codes via WhatsApp" }).click();

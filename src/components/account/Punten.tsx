@@ -144,7 +144,7 @@ export function CodesKaart({ codes, nieuw }: { codes: Winkelcode[]; nieuw?: stri
           {codes.map((c) => {
             const open = c.staat === "open";
             return (
-              <li key={c.code} ref={c.code === nieuw ? net : undefined} tabIndex={c.code === nieuw ? -1 : undefined} className={`scroll-mt-24 rounded-xl p-4 focus-visible:rounded-xl md:px-6 md:py-5 ${open ? "bg-sand" : "border border-line text-muted"}`}>
+              <li key={c.code} ref={c.code === nieuw ? net : undefined} tabIndex={c.code === nieuw ? -1 : undefined} className={`scroll-mt-(--onder-kop) rounded-xl p-4 focus-visible:rounded-xl md:px-6 md:py-5 ${open ? "bg-sand" : "border border-line text-muted"}`}>
                 <p className="text-2xl font-medium leading-8 md:text-[2rem] md:leading-10">{open ? c.code : <s>{c.code}</s>}</p>
                 <p className="letter-tekst mt-1">{`${c.korting} korting. ${staatTekst(c)}`}</p>
                 {open && (

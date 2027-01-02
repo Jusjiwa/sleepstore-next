@@ -2,6 +2,7 @@
 // Het hele afrekenscherm, zonder server: wat de klant kiest gaat via onBestel naar buiten (components/afrekenen/Kassa.tsx).
 // Lukt het niet, dan geeft onBestel terug waarom en blijft alles wat is ingevuld staan.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { SITE } from "@/config/site";
 import { maxPoints, pointsDiscountCents, spaarpunten, type PointsOffer } from "@/lib/checkout-schema";
 import { lineKey } from "@/lib/cart";
 import { RATES, type Rates } from "@/lib/money";
@@ -17,6 +18,7 @@ import { Knop } from "../ui/Knop";
 import { Slider } from "../ui/Slider";
 import { TelefoonVeld } from "../ui/TelefoonVeld";
 import { TekstVeld } from "../ui/Velden";
+import { WhatsAppKnop } from "../ui/WhatsAppKnop";
 import { Besteloverzicht, type Ontvangst, type OverzichtRegel } from "./Besteloverzicht";
 import { Betaalkeuze, Groep, KomLangs, Ontvangstkeuze, type Adres, type Betaalwijze } from "./keuzes";
 import { Inlogbalk, PuntenGebruiken } from "./punten";
@@ -83,7 +85,7 @@ export function Afrekenen({
   preorder?: { let?: { vet: string; tekst: string } };
   /** Regels (lineKey) die de winkel niet meer kent; alleen te zien als bestellen daarop vastloopt. */
   onbekend?: string[];
-  /** Online bestellen staat uit: alles is te zien, de knop doet niets. */
+  /** Online bestellen staat uit: wel het overzicht, geen formulier maar hoe het dan wel kan. */
   dicht?: boolean;
   onInloggen: () => void;
   onWijzig: () => void;
@@ -160,6 +162,7 @@ export function Afrekenen({
   const verlaten = (naam: keyof Fouten) => setKlaar((k) => ({ ...k, [naam]: true }));
   const tekstveld = (naam: keyof Gegevens) => ({
     id: `${id}${naam}`,
+    name: naam,
     value: gegevens[naam],
     onChange: (e: { target: { value: string } }) => zet(naam)(e.target.value),
     onBlur: () => verlaten(naam),
@@ -234,13 +237,22 @@ export function Afrekenen({
           {m}
         </p>
       ))}
-      {betaalwijze === "overboeken" && (
+      {betaalwijze === "overboeken" && !dicht && (
         <div className="mt-6 md:mt-8">
           <Inlogbalk punten={spaarpunten(producten - korting)} ingelogd={ingelogd} onInloggen={onInloggen} />
         </div>
       )}
       {/* Telefoon: overzicht, formulier, recensies. Desktop: formulier links, overzicht met recensies rechts. */}
       <div className="mt-6 grid gap-10 md:mt-8 kop:grid-cols-[minmax(0,1fr)_26rem] kop:grid-rows-[auto_1fr] kop:gap-x-10 kop:gap-y-0 vol:gap-x-20">
+        {dicht && (
+          <div className="letter-tekst grid content-start justify-items-start gap-4 rounded-xl bg-sand p-4 md:p-6 kop:col-start-1 kop:row-start-1">
+            <p>Online bestellen is nog niet mogelijk. Bestel via WhatsApp of kom langs in onze winkel.</p>
+            <WhatsAppKnop />
+            <a href={`tel:${SITE.phone.tel}`} className="letter-knop streep inline-flex min-h-11 items-center">
+              Bel {SITE.phone.display}
+            </a>
+          </div>
+        )}
         <div className="min-w-0 kop:col-start-2 kop:row-start-1">
           <Besteloverzicht
             regels={regels.map((r) => {
@@ -257,101 +269,103 @@ export function Afrekenen({
             reken={reken}
             onWijzig={onWijzig}
           >
-            {betaalwijze === "overboeken" && punten && <PuntenGebruiken punten={punten.usable} inzet={inzet} korting={reken(pointsDiscountCents(punten, inzet)).srd} gebruikt={puntenAan} onWissel={setGebruikt} />}
+            {betaalwijze === "overboeken" && punten && !dicht && <PuntenGebruiken punten={punten.usable} inzet={inzet} korting={reken(pointsDiscountCents(punten, inzet)).srd} gebruikt={puntenAan} onWissel={setGebruikt} />}
           </Besteloverzicht>
         </div>
-        <form ref={formulier} data-hj-suppress="" noValidate onSubmit={verstuur} className="grid min-w-0 content-start gap-10 kop:col-start-1 kop:row-span-2 kop:row-start-1">
-          <Ontvangstkeuze
-            gekozen={ontvangst}
-            onKies={(o) => {
-              wijzig({ ontvangst: o });
-              if (o === "bezorgen") setBetaalwijze("overboeken");
-            }}
-            bezorgCents={bezorgCents}
-            alleenPreorder={alleenPreorder}
-            reken={reken}
-            adres={adres}
-            onAdres={(a) => {
-              const veld = a.straat === adres.straat ? "wijk" : "straat";
-              pas((i) => ({ ...i, adres: { ...i.adres, [veld]: a[veld] } }));
-              if (!straatFout(a.straat)) setFouten((f) => ({ ...f, straat: undefined }));
-            }}
-            onVerlaat={() => verlaten("straat")}
-            straatFout={fouten.straat}
-            straatGoed={!!klaar.straat && !straatFout(adres.straat)}
-          />
-          <Betaalkeuze gekozen={betaalwijze} onKies={setBetaalwijze} munt={munt} onMunt={(m) => wijzig({ munt: m })} totaal={totaal} winkel={preorder ? "weg" : ontvangst === "bezorgen" ? "bezorgen" : "kan"} />
-          {betaalwijze === "winkel" ? (
-            <KomLangs />
-          ) : (
-            <>
-              <Groep kop="Je gegevens">
-                <div className="grid gap-4">
-                  <div className="grid items-start gap-4 md:grid-cols-2">
-                    <TekstVeld label="Voornaam" autoComplete="given-name" maxLength={60} {...tekstveld("voornaam")} />
-                    <TekstVeld label="Achternaam" autoComplete="family-name" maxLength={60} {...tekstveld("achternaam")} />
-                  </div>
-                  <div onBlur={() => gegevens.telefoon && verlaten("telefoon")}>
-                    <TelefoonVeld key={telefoonVersie} id={`${id}telefoon`} beginCode={nummer?.[1]} beginNummer={nummer?.[2] ?? gegevens.telefoon} onWaarde={zet("telefoon")} {...veld("telefoon")} />
-                  </div>
-                  <TekstVeld label="E-mailadres" type="email" inputMode="email" autoComplete="email" maxLength={120} {...tekstveld("email")} />
-                  <label className="letter-klein -my-3 flex min-h-11 w-fit cursor-pointer items-center gap-2">
-                    <input type="checkbox" checked={aanbiedingen} onChange={(e) => wijzig({ aanbiedingen: e.target.checked })} className="size-5" />
-                    Stuur mij aanbiedingen per e-mail
-                  </label>
-                </div>
-              </Groep>
-              <div className="grid gap-4">
-                {preorder?.let && <Blauwblok vet={preorder.let.vet}>{preorder.let.tekst}{ontvangst === "ophalen" && " De andere artikelen liggen direct na je betaling klaar."}</Blauwblok>}
-                {tegen && (
-                  <div role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
-                    <FoutIcon className="mt-0.5 size-5 shrink-0" />
-                    <div className="min-w-0">
-                      <p>{tegen.tekst}</p>
-                      {tegen.totaalCents !== undefined && tegen.bij === inhoud && <p>Nieuw totaal: {bedrag}.</p>}
-                      {tegen.mand && (
-                        <button type="button" onClick={onWijzig} className="streep -mb-2 min-h-11 text-ink">
-                          Winkelmand wijzigen
-                        </button>
-                      )}
-                      {tegen.bestelling && (
-                        <p className="-mb-2 flex flex-wrap gap-x-6 text-ink">
-                          {/* Geen link: in het adres staat de sleutel van de bestelling, en op deze pagina draaien meetscripts mee. */}
-                          <button type="button" onClick={() => location.assign(tegen.bestelling!)} className="streep min-h-11">
-                            Bekijk je bestelling
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTegen(null);
-                              onNieuw?.();
-                            }}
-                            className="streep min-h-11"
-                          >
-                            Nieuwe bestelling plaatsen
-                          </button>
-                        </p>
-                      )}
+        {!dicht && (
+          <form ref={formulier} data-hj-suppress="" noValidate onSubmit={verstuur} className="grid min-w-0 content-start gap-10 kop:col-start-1 kop:row-span-2 kop:row-start-1">
+            <Ontvangstkeuze
+              gekozen={ontvangst}
+              onKies={(o) => {
+                wijzig({ ontvangst: o });
+                if (o === "bezorgen") setBetaalwijze("overboeken");
+              }}
+              bezorgCents={bezorgCents}
+              alleenPreorder={alleenPreorder}
+              reken={reken}
+              adres={adres}
+              onAdres={(a) => {
+                const veld = a.straat === adres.straat ? "wijk" : "straat";
+                pas((i) => ({ ...i, adres: { ...i.adres, [veld]: a[veld] } }));
+                if (!straatFout(a.straat)) setFouten((f) => ({ ...f, straat: undefined }));
+              }}
+              onVerlaat={() => verlaten("straat")}
+              straatFout={fouten.straat}
+              straatGoed={!!klaar.straat && !straatFout(adres.straat)}
+            />
+            <Betaalkeuze gekozen={betaalwijze} onKies={setBetaalwijze} munt={munt} onMunt={(m) => wijzig({ munt: m })} totaal={totaal} winkel={preorder ? "weg" : ontvangst === "bezorgen" ? "bezorgen" : "kan"} />
+            {betaalwijze === "winkel" ? (
+              <KomLangs />
+            ) : (
+              <>
+                <Groep kop="Je gegevens">
+                  <div className="grid gap-4">
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                      <TekstVeld label="Voornaam" autoComplete="given-name" maxLength={60} {...tekstveld("voornaam")} />
+                      <TekstVeld label="Achternaam" autoComplete="family-name" maxLength={60} {...tekstveld("achternaam")} />
                     </div>
+                    <div onBlur={() => gegevens.telefoon && verlaten("telefoon")}>
+                      <TelefoonVeld key={telefoonVersie} id={`${id}telefoon`} beginCode={nummer?.[1]} beginNummer={nummer?.[2] ?? gegevens.telefoon} onWaarde={zet("telefoon")} {...veld("telefoon")} />
+                    </div>
+                    <TekstVeld label="E-mailadres" type="email" inputMode="email" autoComplete="email" maxLength={120} {...tekstveld("email")} />
+                    <label className="letter-klein -my-3 flex min-h-11 w-fit cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={aanbiedingen} onChange={(e) => wijzig({ aanbiedingen: e.target.checked })} className="size-5" />
+                      Stuur mij aanbiedingen per e-mail
+                    </label>
                   </div>
-                )}
-                <Knop type="submit" vol bezig={bezig} disabled={dicht} className="px-3!">
-                  {preorder ? (
-                    `Pre-orderen en nu ${bedrag} overboeken`
-                  ) : (
-                    <>
-                      <span className="md:hidden">Bestellen en {bedrag} overboeken</span>
-                      <span className="max-md:hidden">Bestelling plaatsen en {bedrag} overboeken</span>
-                    </>
+                </Groep>
+                <div className="grid gap-4">
+                  {preorder?.let && <Blauwblok vet={preorder.let.vet}>{preorder.let.tekst}{ontvangst === "ophalen" && " De andere artikelen liggen direct na je betaling klaar."}</Blauwblok>}
+                  {tegen && (
+                    <div role="alert" className="letter-knop flex gap-2 rounded-xl px-4 py-3.5 text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]">
+                      <FoutIcon className="mt-0.5 size-5 shrink-0" />
+                      <div className="min-w-0">
+                        <p>{tegen.tekst}</p>
+                        {tegen.totaalCents !== undefined && tegen.bij === inhoud && <p>Nieuw totaal: {bedrag}.</p>}
+                        {tegen.mand && (
+                          <button type="button" onClick={onWijzig} className="streep -mb-2 min-h-11 text-ink">
+                            Winkelmand wijzigen
+                          </button>
+                        )}
+                        {tegen.bestelling && (
+                          <p className="-mb-2 flex flex-wrap gap-x-6 text-ink">
+                            {/* Geen link: in het adres staat de sleutel van de bestelling, en op deze pagina draaien meetscripts mee. */}
+                            <button type="button" onClick={() => location.assign(tegen.bestelling!)} className="streep min-h-11">
+                              Bekijk je bestelling
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTegen(null);
+                                onNieuw?.();
+                              }}
+                              className="streep min-h-11"
+                            >
+                              Nieuwe bestelling plaatsen
+                            </button>
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   )}
-                </Knop>
-                <p role="status" className="letter-klein min-h-[3lh] text-balance text-center text-muted md:min-h-[2lh]">
-                  {bezig ? "Je bestelling wordt verwerkt. Dit kan even duren, sluit deze pagina niet." : `Na deze knop zie je direct het rekeningnummer. Boek het bedrag meteen over: pas dan is je ${preorder ? "pre-order" : "bestelling"} definitief.`}
-                </p>
-              </div>
-            </>
-          )}
-        </form>
+                  <Knop type="submit" vol bezig={bezig} className="px-3!">
+                    {preorder ? (
+                      `Pre-orderen en nu ${bedrag} overboeken`
+                    ) : (
+                      <>
+                        <span className="md:hidden">Bestellen en {bedrag} overboeken</span>
+                        <span className="max-md:hidden">Bestelling plaatsen en {bedrag} overboeken</span>
+                      </>
+                    )}
+                  </Knop>
+                  <p role="status" className="letter-klein min-h-[3lh] text-balance text-center text-muted md:min-h-[2lh]">
+                    {bezig ? "Je bestelling wordt verwerkt. Dit kan even duren, sluit deze pagina niet." : `Na deze knop zie je direct het rekeningnummer. Boek het bedrag meteen over: pas dan is je ${preorder ? "pre-order" : "bestelling"} definitief.`}
+                  </p>
+                </div>
+              </>
+            )}
+          </form>
+        )}
         <div className="min-w-0 kop:col-start-2 kop:row-start-2">{recensierij}</div>
       </div>
     </div>

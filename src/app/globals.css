@@ -146,6 +146,8 @@
   /* Zo ver steekt een gekleurd vlak buiten de inhoud: niets op de telefoon, 24 op een smalle desktop, anders 40. */
   --uitloop: 0rem;
   --sectie: 3rem;
+  /* Zo ver blijft iets waar de pagina naartoe springt (een veld met een fout, een anker) onder de vaste kop: 61, plus de naam van het veld. */
+  --onder-kop: 7rem;
 }
 @media (min-width: 48rem) {
   :root {
@@ -446,6 +448,20 @@
   label[for],
   [role="button"] {
     cursor: pointer;
+  }
+  /* Springt de pagina naar een veld, dan is het echt te zien, met zijn naam erboven. Geldt voor elk formulier. */
+  input,
+  select,
+  textarea {
+    scroll-margin-block: var(--onder-kop) 3rem;
+  }
+  /* Twee snelle tikken op een knop zoomen niet in: de tweede tik telt ook. */
+  a,
+  button,
+  summary,
+  label,
+  select {
+    touch-action: manipulation;
   }
   summary {
     list-style: none;

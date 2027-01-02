@@ -22,6 +22,9 @@ const regelTotaal = (r: OverzichtRegel) => r.totaalCents ?? r.priceCents * r.qty
 /** "160/180 × 200 cm" blijft op één regel; afbreken kan na de komma. */
 const bijeen = (variant: string) => variant.replace(/ × /g, "\u00a0×\u00a0").replace(/ cm/g, "\u00a0cm");
 
+/** "2 kussens" noemt het aantal al: "1 stuk" eronder leest dubbel (Paper, Korting bij kussens). */
+const noemtAantal = (r: OverzichtRegel) => r.qty === 1 && /(?:^|, )\d+ [a-z]+$/i.test(`${r.name}, ${r.variant}`.replace(/, $/, ""));
+
 const Regel = ({ naam, children }: { naam: string; children: ReactNode }) => (
   <div className="flex items-baseline justify-between gap-4">
     <dt>{naam}</dt>
@@ -83,7 +86,7 @@ export function Besteloverzicht({
                 <p className="letter-knop">{r.name}</p>
                 <p className="letter-klein mt-1 text-muted">
                   {(r.variant || r.melding) && <span className="block">{bijeen([r.variant, r.melding && "pre-order"].filter(Boolean).join(", "))}</span>}
-                  {r.qty} {r.qty === 1 ? "stuk" : "stuks"}
+                  {!noemtAantal(r) && `${r.qty} ${r.qty === 1 ? "stuk" : "stuks"}`}
                   {r.melding && <span className="mt-1 block">{r.melding}</span>}
                   {r.fout && <span className="mt-1 block font-bold text-accent">{r.fout}</span>}
                 </p>

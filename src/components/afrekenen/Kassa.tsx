@@ -15,6 +15,7 @@ import { useVersTerug } from "../account/useVersTerug";
 import { Heading } from "../Heading";
 import { useMandinfo } from "../mand/useMandinfo";
 import { KnopLink } from "../ui/Knop";
+import { Wacht } from "../ui/Wacht";
 import { meldBestelling } from "./aflevering";
 import { Afrekenen, type Bestelling, type Invoer } from "./Afrekenen";
 import { BEGONNEN, bewaar, INVOER, lees, nieuwePoging, pogingVoor, wisAfrekenen } from "./opslag";
@@ -52,9 +53,7 @@ export const KassaLaden = () => (
     <Heading as="h1" className="letter-sectie">
       Afrekenen
     </Heading>
-    <p role="status" className="letter-tekst mt-6 text-muted">
-      Even geduld
-    </p>
+    <Wacht className="mt-6" />
   </Lijf>
 );
 
@@ -80,11 +79,11 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
 
   // InitiateCheckout: één keer per bestelling, zodra er echt iets af te rekenen valt.
   useEffect(() => {
-    if (!ready || klaar || lines.length === 0 || gemeld.current || lees(BEGONNEN)) return;
+    if (!info.open || !ready || klaar || lines.length === 0 || gemeld.current || lees(BEGONNEN)) return;
     gemeld.current = true;
     bewaar(BEGONNEN, "1");
     trackCommerce("InitiateCheckout", lines);
-  }, [ready, klaar, lines]);
+  }, [info.open, ready, klaar, lines]);
 
   const onInvoer = useCallback((i: Invoer) => bewaar(INVOER, JSON.stringify(i)), []);
 
@@ -172,7 +171,6 @@ export function Kassa({ info, ingelogd, klant, recensies }: { info: CheckoutInfo
         onInvoer={onInvoer}
         meldingen={[
           ...(info.demo ? ["Demo: je kunt alles proberen. Er wordt geen echte bestelling geplaatst."] : []),
-          ...(info.open ? [] : ["Online bestellen is nog niet mogelijk. Bestel via WhatsApp of kom langs in onze winkel."]),
           ...(winkel.prijsGewijzigd ? ["Een prijs in je winkelmand is gewijzigd. Hieronder staat het nieuwe bedrag."] : []),
         ]}
         onbekend={winkel.info ? lines.map(lineKey).filter((k) => !winkel.info?.regels[k]) : []}

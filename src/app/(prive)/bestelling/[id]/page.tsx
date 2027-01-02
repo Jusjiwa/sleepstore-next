@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BetaalPagina } from "@/components/betalen/BetaalPagina";
 import { NietGevonden } from "@/components/betalen/Betaalscherm";
+import { Wacht } from "@/components/ui/Wacht";
 import { winkel } from "@/lib/catalog";
 import { getPaymentPage } from "@/lib/server/payment";
 import { bestelregels } from "@/lib/view/bestelregels";
@@ -21,7 +22,7 @@ async function Bestelling({ params, searchParams }: Pick<PageProps<"/bestelling/
 
 export default function Bestelpagina({ params, searchParams }: PageProps<"/bestelling/[id]">) {
   return (
-    <Suspense fallback={<p role="status" className="inhoud letter-tekst min-h-dvh pt-6 text-muted md:pt-10">Even geduld</p>}>
+    <Suspense fallback={<Wacht className="inhoud min-h-dvh pt-6 md:pt-10" />}>
       <Bestelling params={params} searchParams={searchParams} />
     </Suspense>
   );

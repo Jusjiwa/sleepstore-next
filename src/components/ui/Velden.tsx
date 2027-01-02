@@ -49,7 +49,7 @@ export function VeldOmslag({ id, label, bij, fout, goed, hulp, children }: VeldB
 export function TekstVeld({ id, label, bij, fout, goed, hulp, ...rest }: VeldBasis & Omit<ComponentProps<"input">, "id" | "className">) {
   return (
     <VeldOmslag id={id} label={label} bij={bij} fout={fout} goed={goed} hulp={hulp}>
-      <input type="text" {...rest} {...veldAria({ id, fout })} data-goed={goed || undefined} className="veld" />
+      <input type="text" spellCheck={rest.type === "email" || rest.inputMode === "numeric" ? false : undefined} {...rest} {...veldAria({ id, fout })} data-goed={goed || undefined} className="veld" />
     </VeldOmslag>
   );
 }

@@ -30,7 +30,7 @@ const Kolom = ({ demo, kaal, children }: { demo?: boolean; /** Pagina zonder gew
 );
 const Nummer = ({ nummer }: { nummer: string }) => <p className="letter-knop mt-3">Bestelnummer #{nummer}</p>;
 const Stap = ({ kop, id, children }: { kop: string; id?: string; children: ReactNode }) => (
-  <section id={id} className="grid scroll-mt-24 gap-4">
+  <section id={id} className="grid scroll-mt-(--onder-kop) gap-4">
     <Heading className="letter-stap">{kop}</Heading>
     {children}
   </section>

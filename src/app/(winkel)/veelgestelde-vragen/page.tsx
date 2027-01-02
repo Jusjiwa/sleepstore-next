@@ -27,7 +27,7 @@ export default async function VeelgesteldeVragen() {
           </div>
           <div className="grid gap-10">
             {groepen.map(({ id, kop, vragen }, i) => (
-              <section key={id} id={id} className="grid scroll-mt-28 gap-4">
+              <section key={id} id={id} className="grid scroll-mt-(--onder-kop) gap-4">
                 <Heading className="letter-titel">{kop}</Heading>
                 <AlleVragen vragen={vragen} vorm="compact" eersteOpen={i === 0} />
               </section>

@@ -35,6 +35,7 @@ export function BetaalbewijsUpload({
   const kiezer = useRef<HTMLInputElement>(null);
   const kies = () => kiezer.current?.click();
   const melding = stand.soort === "fout" ? (stand.tekst ?? BEWIJS_FOUT[stand.fout]) : stand.soort === "afgekeurd" ? AFGEKEURD[stand.reden] : null;
+  const nogmaals = stand.soort === "fout" && stand.fout === "verbinding" && !!onOpnieuw;
   const Teken = stand.soort === "ontvangen" && stand.pdf ? BestandIcon : BonIcon;
 
   return (
@@ -122,9 +123,23 @@ export function BetaalbewijsUpload({
                 {melding}
               </p>
             )}
-            <Knop soort="tweede" onClick={stand.soort === "fout" && stand.fout === "verbinding" && onOpnieuw ? onOpnieuw : kies} className="bg-transparent">
-              {stand.soort === "fout" && stand.fout === "verbinding" ? "Opnieuw proberen" : "Kies een bestand"}
-            </Knop>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              {nogmaals && (
+                <Knop soort="tweede" onClick={onOpnieuw} className="bg-transparent">
+                  Opnieuw proberen
+                </Knop>
+              )}
+              {/* Ook na een fout in de verbinding: misschien was het toch het verkeerde bestand. */}
+              {nogmaals ? (
+                <button type="button" onClick={kies} className={link}>
+                  Kies een ander bestand
+                </button>
+              ) : (
+                <Knop soort="tweede" onClick={kies} className="bg-transparent">
+                  Kies een bestand
+                </Knop>
+              )}
+            </div>
             {stand.soort === "leeg" && <p className="letter-klein mt-2 text-muted">Foto, schermafbeelding of pdf</p>}
           </>
         )}

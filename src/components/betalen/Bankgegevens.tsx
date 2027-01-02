@@ -5,35 +5,44 @@ import type { Munt } from "@/lib/view/munt";
 import { Heading } from "../Heading";
 import { CheckIcon, CopyIcon } from "../Icons";
 
-/** Zet tekst op het klembord en zegt 2,5 seconden of dat gelukt is. */
-export function useKopieer(): ["rust" | "gelukt" | "mislukt", (tekst: string) => Promise<void>] {
+/** Zet tekst op het klembord. "gelukt" staat er 2,5 seconden; "mislukt" blijft staan, want dan moet de klant het zelf doen. */
+export function useKopieer(): { stand: "rust" | "gelukt" | "mislukt"; kopieer: (tekst: string) => Promise<void>; rust: () => void } {
   const [stand, setStand] = useState<"rust" | "gelukt" | "mislukt">("rust");
   const klok = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(klok.current), []);
   const kopieer = async (tekst: string) => {
+    clearTimeout(klok.current);
     try {
       await navigator.clipboard.writeText(tekst);
-      setStand("gelukt");
     } catch {
-      setStand("mislukt");
+      return setStand("mislukt");
     }
-    clearTimeout(klok.current);
+    setStand("gelukt");
     klok.current = setTimeout(() => setStand("rust"), 2500);
   };
-  return [stand, kopieer];
+  return { stand, kopieer, rust: () => setStand("rust") };
 }
 
+/** Mag de browser niet kopiëren, dan zegt dit wat de klant zelf kan doen. */
+const ZelfKopieren = () => (
+  <p role="alert" className="letter-klein mt-1 font-bold text-accent">
+    Selecteer de tekst en kopieer hem zelf.
+  </p>
+);
+
 function Rij({ naam, waarde, kopie = waarde }: { naam: string; waarde: string; kopie?: string }) {
-  const [stand, kopieer] = useKopieer();
+  const { stand, kopieer } = useKopieer();
+  const knop = { rust: "Kopieer", gelukt: "Gekopieerd", mislukt: "Lukt niet" }[stand];
   return (
     <div className="flex items-center gap-3 border-t border-line py-3">
-      <p className="min-w-0 flex-1">
-        <span className="letter-klein block text-muted">{naam}</span>
-        <span className="block break-words text-titel-t font-bold tabular-nums md:text-titel">{waarde}</span>
-      </p>
-      <button type="button" onClick={() => kopieer(kopie)} aria-label={`Kopieer ${naam}`} className="knop shrink-0 border border-ink px-4! muis:bg-sand">
+      <div className="min-w-0 flex-1">
+        <p className="letter-klein text-muted">{naam}</p>
+        <p className="select-all break-words text-titel-t font-bold tabular-nums md:text-titel">{waarde}</p>
+        {stand === "mislukt" && <ZelfKopieren />}
+      </div>
+      <button type="button" onClick={() => kopieer(kopie)} aria-label={`${knop} ${naam}`} className="knop shrink-0 border border-ink px-4! muis:bg-sand">
         {stand === "gelukt" ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-        <span aria-live="polite" data-maat={"Kopieer\nGekopieerd\nLukt niet"} className="vaste-maat">{{ rust: "Kopieer", gelukt: "Gekopieerd", mislukt: "Lukt niet" }[stand]}</span>
+        <span aria-live="polite" data-maat={"Kopieer\nGekopieerd\nLukt niet"} className="vaste-maat">{knop}</span>
       </button>
     </div>
   );

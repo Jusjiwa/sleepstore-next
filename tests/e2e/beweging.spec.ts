@@ -387,7 +387,7 @@ test.describe("telefoon", () => {
   test("winkelmand: vult het scherm, is van bovenaf weg te vegen, maar niet als hij gescrold is", async ({ page }) => {
     await page.goto("/ontwikkel/winkelmand");
     await page.evaluate(() => {
-      const regel = (i: number) => ({ productId: i, variationId: 0, qty: 1, name: `Artikel ${i}`, variant: "", image: null, priceCents: 1000, href: "/" });
+      const regel = (i: number) => ({ productId: i, variationId: 0, qty: 1, name: `Artikel ${i}`, variant: "", image: null, priceCents: 1000, href: "/product/hotel-verenkussen" });
       localStorage.setItem("ss_cart_v1", JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8].map(regel)));
     });
     await page.reload({ waitUntil: "networkidle" });
@@ -518,7 +518,7 @@ for (const [naam, opzet] of [["390", TELEFOON], ["1440", { viewport: { width: 14
     test("een knop waarvan de tekst wisselt houdt zijn maat", async ({ page, context }) => {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.goto("/ontwikkel/afrekenen", { waitUntil: "networkidle" });
-      const knop = page.getByRole("button", { name: /^Kopieer .*rekening/ }).first();
+      const knop = page.getByRole("button", { name: /^(Kopieer|Gekopieerd) .*rekening/ }).first();
       await knop.scrollIntoViewIfNeeded();
       const breed = () => knop.evaluate((el) => (el as HTMLElement).offsetWidth);
       const eerst = await breed();

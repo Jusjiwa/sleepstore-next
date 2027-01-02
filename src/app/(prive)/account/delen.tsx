@@ -7,6 +7,7 @@ import { cache, Suspense, type ReactNode } from "react";
 import { AccountKader, type AccountDeel } from "@/components/account/AccountKader";
 import { InlogScherm } from "@/components/account/InlogScherm";
 import { Kruimelregel } from "@/components/ui/Kruimelregel";
+import { Wacht } from "@/components/ui/Wacht";
 import { getMe } from "@/lib/server/account";
 import { loginStep } from "@/lib/server/login";
 import { uitloggen } from "./acties";
@@ -40,9 +41,7 @@ export const Accountpagina = (props: { deel: AccountDeel; inhoud: () => Promise<
       <>
         {/* De voet komt pas in beeld als hij op zijn plek staat: zo verspringt er niets, hoe lang de pagina ook wordt. */}
         <style>{".site-footer{visibility:hidden}"}</style>
-        <p role="status" className="inhoud letter-tekst min-h-dvh py-24 text-center text-muted">
-          Even geduld
-        </p>
+        <Wacht className="inhoud min-h-dvh py-24 text-center" />
       </>
     }
   >
