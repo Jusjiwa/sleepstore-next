@@ -252,8 +252,9 @@ De bestelling blijft een bestelling van de site (`_ssh_source`), ook als de kass
 |---|---|---|
 | Klant | Stuurt de kassa `customer_id: 0`, dan blijft het account van de klant staan. De punten komen daar. Een andere klant meesturen mag | Niets. Een sitebestelling losmaken van een account kan alleen in WordPress |
 | Gebruikte punten | `sleepstore.points` op de bestelling: `{ "used": 300, "discount": 15 }`, of `null` | Toon de korting op de bon en trek hem af van het totaal |
-| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen |
+| Korting houden | Stuur bij het vervangen van de regels `coupon_lines: [{ "code": "spaarpunten" }]` mee. De korting wordt weer `discount` en er gaat niets extra van het saldo af | Alleen als de producten samen meer kosten dan `discount`. Controleer dat vóór het betalen: bij minder geeft WooCommerce minder korting en blijven alle punten afgeschreven |
 | Korting weglaten | Zonder die regel vervalt de korting en krijgt de klant de punten meteen terug | Reken dan het volle bedrag |
+| Winkelcode (`ss-`) | Weigert hem op een bestelling van de site: 400 `woocommerce_rest_invalid_coupon`. WooCommerce heeft de nieuwe regels dan al opgeslagen, zonder korting | **Weigert een code die met `ss-` begint vooraf** op een bon met een sitebestelling, dus vóór het betalen. Punten gebruiken op een sitebestelling kan alleen online, bij het bestellen |
 | Voorraad | Gaat er één keer af, zodra de bestelling betaald is. Niet bij het kort op `pending` zetten en niet bij het vervangen van regels | Niets |
 | Meta | Telt als verkoop van de site: één keer `Purchase` na betaling, met het bedrag van dat moment | Niets |
 | Factuur of kassabon | Kassabon, want de betaling staat op de kassa | Niets |

@@ -30,6 +30,12 @@ Klik op de kopie nooit op "Dit is de echte winkel" (tab Instellingen van SleepSt
 Het slot houdt ook deze verzoeken aan Meta tegen: een foto of pdf uit WhatsApp ophalen, een pdf klaarzetten om te versturen, en antwoorden aan nummers
 die niet in `SLEEPSTORE_WA_ONLY` staan. Betaalbewijs via WhatsApp en de factuur of kassabon via WhatsApp test je dus lokaal, met nepverzending.
 
+## Wat alleen op de kopie te zien is
+
+`nakijken.php` kijkt met de echte plugins en instellingen van de winkel naar foto's van een iPhone, het factuurnummer bij een pdf, mail bij
+weer openen aan de kassa en een geweigerde winkelcode. Hij maakt eigen proefgegevens en ruimt precies die weer op. Zet hem buiten de openbare
+map en start vanuit `public_html`: `wp --user=<beheerder> eval-file ../private_html/nakijken.php`.
+
 ## Nooit
 
 * **Nooit Push** in Cloudways van de kopie naar de echte winkel: dat overschrijft nieuwe bestellingen.
