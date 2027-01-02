@@ -116,15 +116,15 @@ describe("vragen", () => {
 describe("bezorgkosten in de teksten", () => {
   afterEach(() => vi.unstubAllEnvs());
   const tekst = (b?: Parameters<typeof voorwaarden>[0]) => teksten([vasteVragen(b), vragenpagina(b), voorwaarden(b), homepageVragen(b)]).join(" ");
-  it("demo en preview: het bedrag uit Paper", () => {
+  it("demo: het bedrag uit Paper", () => {
     expect(tekst()).toContain("Dat kost SRD 390 ($10).");
-    vi.stubEnv("DEMO_MODE", "false");
+    vi.stubEnv("DEMO_MODE", "true");
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(tekst()).toContain("Bezorgen kost SRD 390 ($10).");
   });
-  it("echte winkel: het bedrag van de winkel, of geen bedrag", () => {
+  it.each(["production", "preview"])("gekoppelde winkel (%s): het bedrag van de winkel, of geen bedrag", (plek) => {
     vi.stubEnv("DEMO_MODE", "false");
-    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", plek);
     expect(tekst()).not.toMatch(/SRD 390|\$10\b|null|undefined/);
     expect(tekst()).toContain("Je ziet de bezorgkosten bij het afrekenen");
     expect(tekst({ kostenUsdCents: 1200, koers: { srdPerUsd: 40, eurPerUsd: 0.9 } })).toContain("Bezorgen kost SRD 480 ($12).");

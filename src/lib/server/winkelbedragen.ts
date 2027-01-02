@@ -13,7 +13,7 @@ import { createWooClient } from "./woo";
 let laatsteGoede: Rates = RATES;
 
 /**
- * De koers voor alle prijzen op de site. Demo en preview: de ingebouwde koers. Echte winkel: die van de winkel, en zwijgt die, dan de
+ * De koers voor alle prijzen op de site. Demo: de ingebouwde koers. Anders die van de winkel (zie config/omgeving.ts), en zwijgt die, dan de
  * laatste goede. Zet de koers meteen klaar voor elke functie in lib/money.ts die geen koers meekrijgt.
  */
 export async function koersVoorWeergave(): Promise<Rates> {

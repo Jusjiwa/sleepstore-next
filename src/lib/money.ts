@@ -8,7 +8,7 @@ export type Rates = { srdPerUsd: number; eurPerUsd: number };
 
 /**
  * Ingebouwde koersen. De echte koersen komen uit de winkel (module Koersen van SleepStore Core, zie
- * lib/server/winkelbedragen.ts). Deze gelden in de demo, op een preview en in tests, en in de winkel alleen voor de weergave zolang
+ * lib/server/winkelbedragen.ts). Deze gelden in de demo en in tests, en met DEMO_MODE=false alleen voor de weergave zolang
  * er nog nooit een koers binnenkwam. Een bestelling rekent er nooit mee. Niet de oudere plugin fallbacks 38,05 / 0,85. EUR is 0,92 sinds 21 november 2026 (eigenaar); daarvoor 0,89.
  */
 export const RATES: Rates = { srdPerUsd: 39, eurPerUsd: 0.92 };
