@@ -29,6 +29,7 @@ Alles staat uit tot je het aanzet bij WooCommerce, SleepStore. Uit betekent echt
 | `voorraadlabels` | Op voorraad of niet, en per product aan te zetten: bijna uitverkocht, alleen op echte voorraad | `GET /stock` |
 | `onbetaald` | Voorraad van een bestelling van de nieuwe site gaat er pas af na betaling. Waarschuwt als er iets betaald is dat er niet meer is | geen. `SSC_Stock::short($order)` in `voorraadlabels` zegt wat niet meer leverbaar is |
 | `betaalbewijs` | Alles op het betaalscherm, en betaalbewijzen uploaden, bekijken en controleren. Zet een bestelling nooit zelf op betaald. Afspraken: `docs/contracts/betaalbewijs.md` | `POST /payment/view`, `/payment/proof`, `/payment/proof/remove`, `GET /me/proofs/:id` |
+| `annuleren` | Onbetaalde bestellingen van de nieuwe site: herinnering op dag 6, vervallen op dag 7, en de klant kan hem daarna 7 dagen terughalen. Nodig: `betaalbewijs`. Kijkt eerst alleen mee; echt aanzetten met de knop op de tab Betaalbewijzen. Raakt nooit een bestelling van voor het aanzetten, en annuleert nooit zonder dat de klant bericht kreeg | `POST /payment/restore` |
 | `klanten` | Zet winkelaankopen vanzelf bij het account met dat nummer en die achternaam. Tab Klanten: nummer, mail, bestellingen, accounts en punten rechtzetten | geen, alleen beheer |
 | `kassa` | Koersen, klant, punten en voorraadbericht aan de kassa | `/wc-sleepstore/v1/...` |
 | `claude` | De eigenaar vraagt Claude in de chat om iets op te zoeken of recht te zetten (MCP met OAuth) | `/claude`, `/claude/token`, `/claude/register`, `/claude/resource` |

@@ -19,6 +19,7 @@ final class SSC_Proof {
     const MAX = 5;            // bewijzen per bestelling
     const LINK_DAYS = 30;     // zo lang werkt de link nog na betalen of vervallen
     const REASONS = ['unreadable' => 'Niet te lezen', 'amount' => 'Het bedrag klopt niet', 'missing' => 'Geld niet ontvangen'];
+    const WHY = ['unreadable' => 'we kunnen het niet lezen', 'amount' => 'het bedrag klopt niet', 'missing' => 'we hebben het geld nog niet ontvangen']; // voor de klant
     const VIA = ['klant' => 'Klant', 'betaler' => 'Iemand anders', 'whatsapp' => 'WhatsApp', 'winkel' => 'Medewerker'];
     const STATUS = ['new' => 'Te controleren', 'ok' => 'Gecontroleerd', 'rejected' => 'Afgekeurd'];
 
@@ -49,7 +50,7 @@ final class SSC_Proof {
     }
 
     /** [bestelling, 'klant' of 'betaler']. Elke afwijking geeft hetzelfde antwoord. */
-    private static function open_link(array $in): array {
+    public static function open_link(array $in): array {
         $o = wc_get_order(absint($in['order'] ?? 0));
         $key = $in['key'] ?? null;
         $code = $in['code'] ?? null;
@@ -87,6 +88,12 @@ final class SSC_Proof {
     public static function live(int $order_id): bool {
         global $wpdb;
         return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . self::t() . " WHERE order_id=%d AND status<>'rejected' LIMIT 1", $order_id));
+    }
+
+    /** Waarom het laatste bewijs is afgekeurd, in woorden voor de klant. */
+    public static function why(WC_Order $o): string {
+        $bad = array_filter(self::of($o->get_id()), fn($p) => $p->status === 'rejected');
+        return $bad ? self::WHY[end($bad)->reason] ?? '' : '';
     }
 
     /** Alleen wie dit bewijs stuurde kent dit. Niet opgeslagen, zodat opnieuw sturen na een storing hetzelfde antwoord geeft. */
@@ -169,7 +176,7 @@ final class SSC_Proof {
         [$mime, $data] = SSC_Proof_File::clean($raw); // buiten het slot: dit kan een seconde duren
         return SSC_Store::lock("proof:$order_id", function () use ($order_id, $via, $hash, $mime, $data, $replaces, $staff) {
             global $wpdb;
-            $o = wc_get_order($order_id);
+            $o = SSC_Store::fresh_order($order_id);
             if (!self::ours($o)) throw new SSC_Error('ssc_not_found', 'We kunnen deze bestelling niet tonen.', 404);
             if ($o->is_paid() || $o->has_status('refunded')) throw new SSC_Error('ssc_proof_closed', 'Deze bestelling is al betaald.', 409);
             $all = self::of($order_id);
@@ -255,7 +262,7 @@ final class SSC_Proof {
     }
 
     private static function staff_order(int $id): WC_Order {
-        $o = wc_get_order($id);
+        $o = SSC_Store::fresh_order($id);
         if (!self::ours($o)) throw new SSC_Error('ssc_order', 'Deze bestelling van de nieuwe site bestaat niet.');
         return $o;
     }
@@ -289,8 +296,8 @@ final class SSC_Proof {
             if (!SSC_Store::run('UPDATE ' . self::t() . " SET status='rejected', reason=%s, checked=%d, staff_id=%d WHERE id=%d AND status='new'", $reason, time(), $staff, $p->id)) throw new SSC_Error('ssc_checked', 'Dit bewijs was al gecontroleerd.');
             $o->add_order_note('Betaalbewijs afgekeurd: ' . strtolower(self::REASONS[$reason]) . '.', 0, true);
             self::log('proof_rejected', $o, $staff, self::REASONS[$reason]);
-            do_action('ssc_proof_rejected', $o, self::get((int) $p->id));
-            return 'Afgekeurd. De klant kan een nieuw bewijs sturen.';
+            SSC_Messages::queue($o->get_id(), 'proof_rejected', (string) $p->id);
+            return 'Afgekeurd. De klant krijgt bericht en kan een nieuw bewijs sturen.';
         });
     }
 
@@ -348,7 +355,7 @@ final class SSC_Proof {
             if (!$o->is_paid()) $list[] = SSC_Module::popup_parts('Geld is binnen', "Bestelling $nr betaald?", SSC_Module::form('proof_paid', '<input type="hidden" name="order" value="' . $o->get_id() . '">', 'Ja, zet op betaald', true), 'button', 'Kijk op de bank of het hele bedrag er staat: ' . self::amount($o) . ".$warn");
             $radio = '';
             foreach (self::REASONS as $k => $label) $radio .= '<label><input type="radio" name="reason" value="' . $k . '" required> ' . esc_html($label) . '</label>';
-            $list[] = SSC_Module::popup_parts('Klopt niet', 'Wat klopt er niet?', SSC_Module::form('proof_reject', $id . $radio, 'Afkeuren', true), 'link', 'De klant ziet dit op het betaalscherm en kan een nieuw bewijs sturen.');
+            $list[] = SSC_Module::popup_parts('Klopt niet', 'Wat klopt er niet?', SSC_Module::form('proof_reject', $id . $radio, 'Afkeuren', true), 'link', 'De klant krijgt bericht en kan een nieuw bewijs sturen.');
         }
         if ($repair && $p->status !== 'ok') {
             $list[] = SSC_Module::popup_parts('Verplaatsen', 'Hoort bij een andere bestelling', SSC_Module::form('proof_move', $id . '<label>Bestelnummer <input name="order" type="number" min="1" required></label>', 'Verplaatsen', true));
@@ -357,7 +364,7 @@ final class SSC_Proof {
         return [implode(' ', array_column($list, 0)), implode('', array_column($list, 1))];
     }
 
-    private static function amount(WC_Order $o): string {
+    public static function amount(WC_Order $o): string {
         $rate = class_exists('SSC_Rates') ? SSC_Rates::order_amounts($o) : null;
         return ($rate ? 'SRD ' . number_format($rate['srd'], 0, ',', '.') . ', €' . number_format($rate['eur'], 0, ',', '.') . ' of ' : '') . '$' . number_format((float) $o->get_total(), 2, ',', '.');
     }
@@ -407,6 +414,7 @@ final class SSC_Proof {
             echo '<div class="ssc-stuur">' . $button . '</div>';
             $popups .= $pop;
         }
+        do_action('ssc_proof_box', $o);
         // De pagina van een bestelling is zelf één groot formulier; formulieren daarbinnen mogen niet.
         if ($popups) add_action('admin_footer', fn() => print('<div class="ssc">' . $popups . '</div>'));
     }

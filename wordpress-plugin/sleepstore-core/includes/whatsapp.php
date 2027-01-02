@@ -30,6 +30,11 @@ final class SSC_WhatsApp {
         'order_ready' => 'sleepstore_bestelling_klaar',
         'phone_changed' => 'sleepstore_nummer_gewijzigd',
         'invoice' => 'sleepstore_factuur',
+        'receipt' => 'sleepstore_kassabon',
+        'payment_reminder' => 'sleepstore_betaling_herinnering',
+        'order_soldout' => 'sleepstore_uitverkocht',
+        'order_cancelled' => 'sleepstore_bestelling_geannuleerd',
+        'proof_rejected' => 'sleepstore_betaalbewijs_afgekeurd',
     ];
 
     private static function conf(string $name): string {
@@ -95,7 +100,7 @@ final class SSC_WhatsApp {
         return self::month_cost() / 1e6;
     }
 
-    private static function within_budget(string $phone, string $kind = 'code'): bool {
+    public static function within_budget(string $phone, string $kind = 'code'): bool {
         return self::month_cost() + self::cost($phone, $kind) <= (int) round((float) SSC_Store::setting('month_usd') * 1e6);
     }
 
@@ -158,7 +163,7 @@ final class SSC_WhatsApp {
             // Alleen op een ontwikkelcomputer, zie mode(): de inhoud in de serverlog in plaats van naar WhatsApp.
             error_log('[nep WhatsApp] ' . $kind . ' voor ...' . substr($to, -4) . ': ' . implode(' | ', $params));
             do_action('ssc_fake_message', $to, $kind, $params, $button, $doc);
-            return ['ok' => true, 'id' => 'fake.' . wp_generate_uuid4()];
+            return apply_filters('ssc_fake_result', ['ok' => true, 'id' => 'fake.' . wp_generate_uuid4()]);
         }
         $text = fn(string $t) => ['type' => 'text', 'text' => $t];
         $components = [];
@@ -238,12 +243,22 @@ final class SSC_WhatsApp {
             if (!$id) return 'skipped';
             $result = self::send_template($phone, $kind, $params, $button, $doc);
             self::settle($id, $result);
+            self::warn_budget();
             if ($result['ok'] || $result['code'] === 'timeout') return 'sent';
             return in_array($result['code'], ['network', 'http_5xx'], true) ? 'retry' : 'failed';
         } catch (Throwable $e) {
             error_log('[sleepstore-core] bericht: ' . get_class($e));
             return 'retry';
         }
+    }
+
+    /** Eén mail per maand aan de winkel als 80 procent van de maandlimiet op is. */
+    private static function warn_budget(): void {
+        $max = (float) SSC_Store::setting('month_usd');
+        $month = gmdate('Y-m', time() - 3 * HOUR_IN_SECONDS);
+        if ($max <= 0 || self::month_usd() < 0.8 * $max || get_option('ssc_budget_mail') === $month) return;
+        update_option('ssc_budget_mail', $month, false);
+        SSC_Messages::mail_shop('WhatsApp: 80 procent van de maandlimiet is op', 'Er is deze maand $' . number_format(self::month_usd(), 2, ',', '.') . ' van $' . number_format($max, 2, ',', '.') . " gebruikt. Is de limiet bereikt, dan gaan inlogcodes en berichten over bestellingen per mail. Op de eerste van de maand begint de teller opnieuw.\n\nLimiet aanpassen: " . SSC_Admin::url('whatsapp'));
     }
 
     // Bestelberichten
@@ -291,15 +306,15 @@ final class SSC_WhatsApp {
         if ($kind === 'order_ready') {
             return [[$number, self::fulfilment($o) === 'delivery' ? 'We bezorgen hem zaterdag.' : 'Je kunt hem ophalen in Hermitage Mall, Unit 54.'], null];
         }
+        if ($kind === 'payment_reminder') return [[$number, SSC_Expire::last_day($o)], $link];
+        if ($kind === 'proof_rejected') return [[$number, SSC_Proof::why($o)], $link];
+        if ($kind === 'invoice' || $kind === 'receipt') return [[$number], null];
         return [[$number], $link];
     }
 
     public static function hooks(): void {
         add_action('ssc_order_message', [self::class, 'send_order'], 10, 3);
-        // Alleen bestellingen van de nieuwe site. Een minuut later, zodat een afgekeurde bestelling geen bericht krijgt.
-        add_action('woocommerce_rest_insert_shop_order_object', function ($o, $req, $creating) {
-            if ($creating && $o instanceof WC_Order && $o->get_meta('_ssh_source')) self::queue_order($o->get_id(), 'order_received', 60);
-        }, 10, 3);
+        // Bij het bestellen zelf gaat er geen WhatsApp (besluit eigenaar, 2 januari 2027): pas als er betaald is.
         $paid = function ($id) {
             $o = wc_get_order($id);
             if ($o instanceof WC_Order && $o->get_meta('_ssh_source') && $o->get_date_paid()) self::queue_order($o->get_id(), 'order_paid');
@@ -360,6 +375,7 @@ final class SSC_WhatsApp {
         if ($status === 'failed') $lower = ['sent'];
         if (!$lower) return;
         $in = "'" . implode("','", $lower) . "'";
-        SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET status=%s, error=%d WHERE wamid=%s AND status IN ($in)", $status, (int) ($s['errors'][0]['code'] ?? 0), $id);
+        $n = SSC_Store::run('UPDATE ' . SSC_Store::t('message') . " SET status=%s, error=%d WHERE wamid=%s AND status IN ($in)", $status, (int) ($s['errors'][0]['code'] ?? 0), $id);
+        if ($n && $status === 'failed') do_action('ssc_message_failed', $id);
     }
 }
