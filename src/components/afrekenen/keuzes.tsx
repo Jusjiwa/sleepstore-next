@@ -1,0 +1,108 @@
+"use client";
+// De keuzeblokken bij afrekenen: ontvangst en betaalwijze. Geen zichtbaar rondje; gekozen is een blauwe rand met een vinkje
+// (besluit eigenaar). Eronder zit een gewone radio.
+import { useId, type ReactNode } from "react";
+import { metMunt } from "@/lib/view/bedrag";
+import type { Bedragen, Munt } from "@/lib/view/munt";
+import { Muntkeuze } from "../betalen/Muntkeuze";
+import { Heading } from "../Heading";
+import { CheckIcon } from "../Icons";
+import { TekstVeld } from "../ui/Velden";
+import type { Ontvangst } from "./Besteloverzicht";
+
+/** Een groep met een kop en blokken eronder. */
+export const Groep = ({ kop, children }: { kop: string; children: ReactNode }) => (
+  <fieldset className="min-w-0">
+    <legend className="w-full pb-4">
+      <Heading className="letter-stap">{kop}</Heading>
+    </legend>
+    <div className="grid gap-3">{children}</div>
+  </fieldset>
+);
+
+function Keuzekaart({ groep, gekozen, onKies, uit = false, titel, tekst, rechts, children }: { groep: string; gekozen: boolean; onKies: () => void; uit?: boolean; titel: string; tekst: string; rechts?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className={`keuzevak flex-col ${uit ? "cursor-not-allowed opacity-50" : ""}`}>
+      <label className={`flex items-start justify-between gap-4 px-4 pt-4.5 md:px-4.5 ${children ? "pb-4" : "pb-4.5"} ${uit ? "cursor-not-allowed" : "cursor-pointer"}`}>
+        <input type="radio" name={groep} checked={gekozen} disabled={uit} onChange={onKies} className="sr-only" />
+        <span className="min-w-0">
+          <span className="letter-knop block">{titel}</span>
+          <span className="letter-klein mt-1 block text-muted">{tekst}</span>
+        </span>
+        {rechts && <span className="letter-knop shrink-0 text-right">{rechts}</span>}
+      </label>
+      {children && <div className="px-4 pb-4.5 md:px-4.5">{children}</div>}
+      {gekozen && (
+        <span aria-hidden="true" className="absolute -right-3 -top-3 z-1 grid size-7 place-items-center rounded-full border-2 border-paper bg-selected text-white">
+          <CheckIcon className="size-4" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+export interface Adres {
+  straat: string;
+  wijk: string;
+}
+
+/** Ophalen of bezorgen; de adresvelden staan er alleen bij bezorgen. */
+export function Ontvangstkeuze({ gekozen, onKies, bezorgCents, adres, onAdres, straatFout }: { gekozen: Ontvangst; onKies: (o: Ontvangst) => void; /** Tarief uit de winkel. null: niet bekend, dan kan bezorgen niet. */ bezorgCents: number | null; adres: Adres; onAdres: (a: Adres) => void; straatFout?: string }) {
+  const groep = useId();
+  const tarief = bezorgCents === null ? null : metMunt(bezorgCents);
+  return (
+    <Groep kop="Hoe wil je je bestelling ontvangen?">
+      <Keuzekaart groep={groep} gekozen={gekozen === "ophalen"} onKies={() => onKies("ophalen")} titel="Ophalen in de winkel" tekst="Hermitage Mall, Unit 54 (boven de DA), Paramaribo. Ma t/m za, 09:00 tot 21:00." rechts="Gratis" />
+      <Keuzekaart
+        groep={groep}
+        gekozen={gekozen === "bezorgen"}
+        onKies={() => onKies("bezorgen")}
+        uit={tarief === null}
+        titel="Bezorging op zaterdag"
+        tekst="Alleen binnen Paramaribo."
+        rechts={
+          tarief && (
+            <>
+              {tarief.srd} <span className="max-md:letter-klein max-md:block max-md:text-muted">{tarief.usd}</span>
+            </>
+          )
+        }
+      />
+      {gekozen === "bezorgen" && (
+        <div className="grid gap-4 pt-1">
+          <TekstVeld id={`${groep}straat`} label="Straat en huisnummer" autoComplete="street-address" value={adres.straat} onChange={(e) => onAdres({ ...adres, straat: e.target.value })} fout={straatFout} />
+          <TekstVeld id={`${groep}wijk`} label="Wijk of herkenningspunt (optioneel)" value={adres.wijk} onChange={(e) => onAdres({ ...adres, wijk: e.target.value })} />
+          <p className="letter-klein text-muted">Plaats: Paramaribo, Suriname. We controleren je adres en nemen contact op als het buiten ons bezorggebied valt.</p>
+        </div>
+      )}
+    </Groep>
+  );
+}
+
+export type Betaalwijze = "overboeken" | "winkel";
+
+/** Overboeken met de munt erbij, of gewoon langskomen. */
+export function Betaalkeuze({ gekozen, onKies, munt, onMunt, totaal, winkel = "kan" }: { gekozen: Betaalwijze; onKies: (b: Betaalwijze) => void; munt: Munt; onMunt: (m: Munt) => void; totaal: Bedragen; /** bezorgen: wel te zien maar niet te kiezen. weg: niet tonen (pre-order). */ winkel?: "kan" | "bezorgen" | "weg" }) {
+  const groep = useId();
+  return (
+    <Groep kop="Hoe wil je betalen?">
+      <Keuzekaart groep={groep} gekozen={gekozen === "overboeken"} onKies={() => onKies("overboeken")} titel="Online overboeken" tekst="Bestel nu en maak het bedrag meteen over." rechts={<span className="letter-klein block rounded-full bg-ink px-2.5 py-0.5 font-bold text-white">Aanbevolen</span>}>
+        {gekozen === "overboeken" && <Muntkeuze label="In welke munt maak je over?" bedragen={totaal} gekozen={munt} onKies={onMunt} />}
+      </Keuzekaart>
+      {winkel !== "weg" && <Keuzekaart groep={groep} gekozen={gekozen === "winkel"} onKies={() => onKies("winkel")} uit={winkel === "bezorgen"} titel="Betalen in de winkel" tekst={winkel === "bezorgen" ? "Kan niet bij bezorgen." : "Zonder bestelling: je komt gewoon langs."} />}
+    </Groep>
+  );
+}
+
+/** Wie in de winkel betaalt, bestelt niet online: in plaats van het formulier staat dit er. */
+export const KomLangs = () => (
+  <div className="rounded-xl bg-selected-tint p-4 md:p-6">
+    <Heading className="letter-stap">Kom langs in de winkel</Heading>
+    <p className="letter-tekst mt-2">
+      Hermitage Mall, Unit 54 (boven de DA), Paramaribo.
+      <br />
+      Maandag t/m zaterdag 09:00 tot 21:00.
+    </p>
+    <p className="letter-knop mt-2">Je hoeft niet te bestellen, maar we houden niets voor je achter: op is op.</p>
+  </div>
+);

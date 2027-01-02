@@ -20,8 +20,10 @@ export function RecensieScore({ plek = "titel", klanten = true }: { plek?: "tite
           <Link href={LINKS.recensies} prefetch={voorladen(LINKS.recensies)} className={`streep relative ${plek === "product" ? "" : "font-bold"} text-ink after:absolute after:-inset-x-1 after:-inset-y-3`}>
             {aantal}
           </Link>
-        ) : (
+        ) : klanten ? (
           aantal
+        ) : (
+          <b className="font-bold text-ink">{aantal}</b>
         )}
         {klanten && (
           <>

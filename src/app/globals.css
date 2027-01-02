@@ -287,13 +287,17 @@
     line-height: var(--text-sectie-t--line-height);
   }
 }
-/* Kop van een stap bij afrekenen en betalen: overal 24/32. */
+/* Kop van een stap bij afrekenen en betalen: 24/32, op de telefoon 18/24. */
 @utility letter-stap {
   font-family: var(--font-display);
   text-wrap: wrap;
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: var(--text-titel-t);
+  line-height: var(--text-titel-t--line-height);
   letter-spacing: 0;
+  @media (min-width: 48rem) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
 }
 /* Onderstreepte link: lijn 1 dik, 4 eronder. */
 @utility streep {
@@ -1110,6 +1114,12 @@ dialog.popup[open]::backdrop {
     --kaart: calc((100cqi - 3 * var(--tussen)) / 4);
   }
 }
+/* Dezelfde rij in een kolom, zoals naast het afrekenformulier: één kaart tegelijk, met alleen ruimte voor de schaduw. */
+.rij-kolom .rij {
+  --rest: 1rem;
+  --tussen: 1.5rem;
+  --kaart: 100%;
+}
 .rij-maat > [data-vorm="recensies"] {
   --kaart: min(18.75rem, 100cqi);
   @media (min-width: 48rem) {
@@ -1233,6 +1243,10 @@ body:has([data-productpagina]) .usp-regel {
 .keuzevak:has(:focus-visible) {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+/* Muntkeuze zit in het vak "Online overboeken": alleen de munt zelf krijgt dan de ring. */
+.keuzevak:has(.keuzevak :focus-visible) {
+  outline: none;
 }
 
 /* Spaarvarken: een muntje valt erin en het varken veert in, doorlopend. Woordelijk uit het goedgekeurde voorbeeld van
