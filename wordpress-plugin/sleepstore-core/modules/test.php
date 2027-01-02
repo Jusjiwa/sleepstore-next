@@ -67,6 +67,11 @@ add_action('ssc_fake_message', function ($to, $kind, $params, $button) { T::$sen
 add_filter('pre_wp_mail', fn() => true);
 foreach (get_posts(['post_type' => ['product', 'product_variation', 'shop_coupon', 'ssc_review'], 'numberposts' => -1, 'post_status' => 'any']) as $p) wp_delete_post($p->ID, true);
 
+// Betaalbewijzen van de proef: een eigen map, na afloop weg. Meer modules gebruiken hem.
+$proofs = sys_get_temp_dir() . '/ssc-bewijs-' . getmypid();
+if (!defined('SLEEPSTORE_PROOF_DIR')) define('SLEEPSTORE_PROOF_DIR', $proofs);
+register_shutdown_function(function () use ($proofs) { array_map('unlink', glob("$proofs/*") ?: []); @rmdir($proofs); });
+
 $only = $args[0] ?? '';
 foreach ($names as $name) {
     if ($only && $only !== $name) continue;

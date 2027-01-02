@@ -109,8 +109,7 @@ final class SSC_Meta {
     public static function send(int $order_id, int $attempt = 1): string {
         if (self::mode() === 'off') return 'off';
         return SSC_Store::lock("meta:$order_id", function () use ($order_id, $attempt) {
-            clean_post_cache($order_id);
-            $o = wc_get_order($order_id);
+            $o = SSC_Store::fresh_order($order_id);
             if (!self::ours($o)) return 'skip';
             if (self::finished($o)) return 'done';
             $event = self::event($o);

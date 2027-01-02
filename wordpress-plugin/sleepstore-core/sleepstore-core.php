@@ -181,7 +181,7 @@ final class SleepStore_Core {
     }
 
     public static function mail(string $to, string $subject, string $text): bool {
-        $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . wpautop(esc_html($text)) . '</div>';
+        $html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1c18">' . make_clickable(wpautop(esc_html($text))) . '</div>';
         return wp_mail($to, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
     }
 

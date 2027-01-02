@@ -207,3 +207,8 @@ T::same('door de winkel gekoppeld: wel punten', 50, $sum($k));
 SSC_Points::set_shop(true); SSC_Points::flush(); T::same('keuze aan: ook de andere', 100, $sum($k));
 SSC_Points::set_shop(false); SSC_Points::flush(); T::same('keuze uit', 50, $sum($k));
 delete_option('ssc_points_shop');
+
+// Mails: een adres in de tekst is een echte link, en tekst van een klant blijft tekst
+$html = ''; $spy = function ($x, $a) use (&$html) { $html = $a['message']; return true; }; add_filter('pre_wp_mail', $spy, 1, 2);
+SleepStore_Core::mail('a@example.test', 'x', "Hallo <b>Jan</b>\n\nhttps://voorbeeld.test/pad?a=1&b=2\n\nGroet"); remove_filter('pre_wp_mail', $spy, 1);
+T::ok('link in de mail', (bool) preg_match('~<a href="https://voorbeeld\.test/pad\?a=1&(amp|#038);b=2"[^>]*>~', $html) && str_contains($html, '&lt;b&gt;Jan'));

@@ -48,6 +48,10 @@ T::ok('echt gemeld', str_starts_with(SSC_Meta::send($id), 'sent:') && str_starts
 $n = $sent(); SSC_Meta::send($id); $o = wc_get_order($id); $o->set_status('completed'); $o->save(); SSC_Meta::send($id, 2);
 T::same('nooit twee keer', $n, $sent());
 
+// Een ander proces meldde hem net, dit verzoek heeft nog de oude kopie
+$x = $make(); wc_get_order($x); T::parallel(1, "\$o = wc_get_order($x); \$o->update_meta_data('_ssc_meta_purchase', 'sent:1'); \$o->save();");
+$n = $sent(); T::same('ook dan niet twee keer', ['done', $n], [SSC_Meta::send($x), $sent()]);
+
 foreach (['denied', 'unset', ''] as $c) { $x = $make(['_ssh_consent' => $c]); $n = $sent(); SSC_Meta::send($x); T::same("toestemming '$c'", [$n, 'skipped:consent'], [$sent(), $meta($x)]); }
 $n = $sent();
 $k = $make(['_ssh_source' => '']); T::same('andere winkel', ['skip', false], [SSC_Meta::send($k), $planned($k)]);
