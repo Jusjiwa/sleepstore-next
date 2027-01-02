@@ -15,6 +15,8 @@
     "test:meten": "node scripts/meten.mts",
     "test:bouw": "node scripts/bouw-zonder-winkel.mts",
     "test:qa": "node scripts/qa.mts",
+    "test:snelheid": "node scripts/snelheid.mts",
+    "test:snelheid-live": "node scripts/snelheid-live.mts",
     "test:livegang": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/livegang.mts",
     "snapshot": "node scripts/catalog-snapshot.mts"
   },
@@ -36,6 +38,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "lighthouse": "13.9.1",
     "sharp": "^0.35.5",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

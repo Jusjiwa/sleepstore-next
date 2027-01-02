@@ -88,7 +88,23 @@ IMAGES_UNOPTIMIZED=1 npm run build && npm run test:e2e   # start zelf de gebouwd
 npm run test:meten                                       # na een wijziging aan zones, meten of koers; bouw daarna opnieuw
 npm run test:bouw                                        # bouw zonder winkel; bouw daarna opnieuw
 npm run test:qa                                          # echte bestelreis tegen een nagebootste winkel; bouw daarna opnieuw
+npm run test:snelheid -- /pagina                         # Lighthouse; zonder pagina alles, dat duurt ruim een uur
 ```
+
+## Snelheid
+
+De eis van de eigenaar: 100 op alle vier de onderdelen van PageSpeed Insights, mobiel en desktop, op elke openbare pagina. Persoonlijke en functionele pagina's (afrekenen, account, bestelling, betalen) staan bewust op noindex; daar kan SEO geen 100 zijn.
+
+- **Lokaal:** `npm run test:snelheid` bouwt zoals Vercel, meet elke pagina vijf keer en schrijft een tabel. Instellingen staan boven in `scripts/snelheid.mts`. Meet alleen op een rustige computer; het script wacht daar zelf op.
+- **Echt:** `PAGESPEED_API_KEY=... npm run test:snelheid-live -- https://adres` doet hetzelfde met PageSpeed Insights. De sleutel is gratis: Google Cloud Console, PageSpeed Insights API aanzetten, API key maken. Google kan een Preview achter de inlog van Vercel niet openen: zet het adres in het Vercel project tijdelijk bij Settings, Deployment Protection, Deployment Protection Exceptions, en haal het er na het meten weer af. Zet nooit een geheime bypass sleutel in een adres dat naar Google gaat. Een Preview draait als demo op noindex, dus SEO is daar geen 100, en de meetscripts van Meta, Google en Hotjar laden er niet: die meet je pas op de echte site.
+
+Wat de site snel houdt, en wat je dus niet per ongeluk weghaalt:
+
+1. **Meetscripts** laden pas bij het eerste teken van de bezoeker, uiterlijk tien seconden na het laden (`naEersteTeken` in `components/Tracking.tsx`). PageView, ViewContent en de rest wachten zolang in een wachtrij.
+2. **Geen zod in de browser.** Een client-onderdeel haalt uit `lib/checkout-schema.ts` alleen types; waarden staan in `lib/checkout-regels.ts`. `npm run test:bouw` bewaakt dit.
+3. **Later tekenen.** `sectie` en de voet hebben `later-tekenen` (`globals.css`): de browser slaat bij het openen over wat nog niet in beeld is. `Uittekenen` (in `Kader.tsx`) maakt de rest daarna op, één sectie per rustig moment; vanaf dan is alles zoals zonder later-tekenen. Tot dat moment snijdt een sectie af wat er onder of boven uitsteekt, dus een schaduw moet binnen de sectie passen, zoals in `Recensieblok`.
+4. **React en Next meteen lezen.** `leesMeteen` in `next.config.ts` zet na de bouw één regel boven de scripts die elke pagina laadt.
+5. **Afrekenen en Mijn account** hebben hun eerste scherm al in de vooraf gebouwde pagina: een klein script leest of de mand leeg is, of dat hier eerder is ingelogd, nog voor er iets te zien is.
 
 ## Vóór livegang
 
