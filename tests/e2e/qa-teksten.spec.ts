@@ -1,7 +1,7 @@
 // Teksten op elke pagina: regels uit de ontwerpoverdracht (deel 3, 4 en 6) die nergens op de site gebroken mogen worden.
 import { expect, test, type Page } from "@playwright/test";
 import snapshot from "../../src/data/catalog-snapshot.json" with { type: "json" };
-import { eigenAdres, KUSSEN, naarAfrekenen } from "./betaalreis";
+import { bestelknop, eigenAdres, KUSSEN, naarAfrekenen } from "./betaalreis";
 import { BREEDTES, PRIVE, WINKEL } from "./qa-paginas";
 
 /** Alles wat een klant of een zoekmachine leest: in de pagina, in alt en aria-label, en in de gegevens voor delen en zoeken. */
@@ -75,33 +75,50 @@ test("prijzen kloppen met de catalogus: kaart alleen SRD, product met dollars er
   expect(gezien).toBeGreaterThan(20);
 });
 
-test("de homepage zegt niet dat een kussen weer klaar ligt als het nog niet op voorraad is", async ({ page }) => {
-  await page.goto("/");
-  const kop = await page.locator("main").innerText();
-  await page.goto("/product/cryotex-cooling-pillow");
-  const nietOpVoorraad = await page.locator("main").getByText("Nog niet op voorraad").first().isVisible();
-  expect(nietOpVoorraad && /ligt weer\s+klaar/.test(kop), "home belooft het kussen, de productpagina zegt: nog niet op voorraad").toBe(false);
-});
+// Of de homepage iets belooft wat er niet is, hangt af van de winkel van vandaag en is een besluit van de eigenaar: zie npm run test:livegang.
+
+/**
+ * De overdracht (3.7) vraagt 16 bij afrekenen en betalen, maar het goedgekeurde ontwerp in Paper tekent kleine regels daar op 14.
+ * Besluit van de Overseer (2 januari 2027, QA bevinding 8): Paper gaat voor. Niets is kleiner dan 14, en wat hieronder staat is altijd
+ * minstens 16: wat de klant invult, kiest, overneemt of moet doen.
+ */
+const AFREKENEN_16 = ["Afrekenen", "Je bestelling", "Hotel Verenkussen", "Totaal", "Ophalen in de winkel", "Bezorging op zaterdag", "Online overboeken", "Betalen in de winkel", "Je gegevens", "Voornaam", "Achternaam", "Telefoonnummer", "E-mailadres", "Straat en huisnummer", "SRD 1.872", "19 recensies", "Controleer de gemarkeerde velden.", /^Bestell/];
+const BETALEN_16 = ["Je bestelling is ontvangen, maar nog niet betaald.", /^Bestelnummer #/, "1. Maak het bedrag over", "11709898", "SleepStore N.V.", /^Bestelling [A-Z\d]+$/, /^Zet altijd/, "Kopieer", "2. Stuur je betaalbewijs", "Kies een bestand", "Stuur betaalbewijs via WhatsApp", "3. Wij bevestigen je bestelling", "Totaal"];
 
 for (const [width, height] of BREEDTES)
-  test(`tekst minstens 16 bij afrekenen en betalen, ${width} breed (overdracht 3.7)`, async ({ page }) => {
+  test(`tekst nooit onder 14 en het belangrijke minstens 16 bij afrekenen en betalen, ${width} breed`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const klein = () =>
+    /** Elke zichtbare tekst in <main> met zijn grootte, ook wat in een veld staat. */
+    const teksten = () =>
       page.locator("main").first().evaluate((main) => {
+        const zichtbaar = (e: Element) => e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1;
+        const maat = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
         const loop = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-        const uit = new Set<string>();
+        const uit: { tekst: string; maat: number }[] = [...main.querySelectorAll("input:not([type=radio],[type=checkbox],[type=file]), select")].filter(zichtbaar).map((e) => ({ tekst: "veld", maat: maat(e) }));
         while (loop.nextNode()) {
           const e = loop.currentNode.parentElement!;
-          const t = loop.currentNode.nodeValue!.trim();
-          const maat = parseFloat(getComputedStyle(e).fontSize);
-          if (t && e.getClientRects().length && e.getBoundingClientRect().width > 1 && maat < 16) uit.add(`${maat}: ${t.slice(0, 60)}`);
+          const tekst = loop.currentNode.nodeValue!.trim();
+          if (tekst && !e.closest("noscript,style") && zichtbaar(e)) uit.push({ tekst, maat: maat(e) });
         }
-        return [...uit];
+        return uit;
       });
+    const controleer = async (naam: string, groot: (string | RegExp)[]) => {
+      const alles = await teksten();
+      if (process.env.TEKST_UIT) (await import("node:fs")).appendFileSync(process.env.TEKST_UIT, `${[...new Set(alles.filter((t) => t.maat < 16).map((t) => `${width}\t${naam}\t${t.maat}\t${t.tekst}`))].join("\n")}\n`);
+      expect.soft(alles.filter((t) => t.maat < 14), naam).toEqual([]);
+      for (const wat of ["veld", ...groot]) {
+        const raak = alles.filter((t) => (typeof wat === "string" ? t.tekst === wat : wat.test(t.tekst)));
+        if (wat !== "veld") expect.soft(raak.length, `${naam}: ${wat} staat er`).toBeGreaterThan(0);
+        expect.soft(raak.filter((t) => t.maat < 16), `${naam}: ${wat}`).toEqual([]);
+      }
+    };
     await naarAfrekenen(page, [KUSSEN]);
-    expect.soft(await klein(), "afrekenen").toEqual([]);
+    await page.getByRole("radio", { name: /Bezorging op zaterdag/ }).check({ force: true });
+    await bestelknop(page).click();
+    await expect(page.getByText("Controleer de gemarkeerde velden.")).toBeVisible();
+    await controleer("afrekenen", AFREKENEN_16);
     await eigenAdres(page);
     await page.goto("/bestelling/1?demo=open&munt=SRD");
     await expect(page.getByText("11709898")).toBeVisible();
-    expect.soft(await klein(), "betaalscherm").toEqual([]);
+    await controleer("betaalscherm", BETALEN_16);
   });

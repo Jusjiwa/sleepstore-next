@@ -1,5 +1,6 @@
 // Bouwt de site buiten de demo tegen een hele nagebootste winkel (tests/hulp/qa-winkel.ts) en draait daarop de tests die een echte
-// bestelling, een echt betaalscherm en een echt account vragen: tests/e2e/qa-winkel*.spec.ts. Er gaat niets naar een echte winkel.
+// bestelling, een echt betaalscherm en een echt account vragen: tests/e2e/qa-winkel.spec.ts. Daarna start hij
+// de site nog een keer met bestellen dicht (tests/e2e/qa-dicht.spec.ts). Er gaat niets naar een echte winkel.
 // Gebruik: node scripts/qa.mts [naam van een test]. Zonder opnieuw bouwen: QA_BOUW=0. Alleen de site laten draaien: QA_KIJK=1.
 // Daarna staat er een bouw zonder demo in .next; bouw opnieuw voor je verder kijkt.
 import { spawn } from "node:child_process";
@@ -33,11 +34,14 @@ const env = {
   NEXT_PUBLIC_GA_ID: "G-QATEST0000",
   NEXT_PUBLIC_HOTJAR_ID: "10000",
 };
-const draai = (...args: string[]) => new Promise<number>((klaar) => spawn("npx", args, { stdio: "inherit", env }).on("exit", (code) => klaar(code ?? 1)));
+const draai = (args: string[], extra = {}) => new Promise<number>((klaar) => spawn("npx", args, { stdio: "inherit", env: { ...env, ...extra } }).on("exit", (code) => klaar(code ?? 1)));
 
-process.exitCode = process.env.QA_BOUW === "0" ? 0 : await draai("next", "build");
+process.exitCode = process.env.QA_BOUW === "0" ? 0 : await draai(["next", "build"]);
 if (!process.exitCode) {
   // De winkel heeft één geheugen: de tests gaan dus na elkaar.
-  process.exitCode = process.env.QA_KIJK ? await draai("next", "start", "-p", POORT) : await draai("playwright", "test", "qa-winkel", "--workers=1", ...process.argv.slice(2));
+  const keuze = process.argv.slice(2);
+  process.exitCode = process.env.QA_KIJK ? await draai(["next", "start", "-p", POORT]) : await draai(["playwright", "test", "qa-winkel", "--workers=1", ...keuze]);
+  // Ook als hierboven iets mislukt: dan is in één keer te zien wat er allemaal mis is.
+  if (!process.env.QA_KIJK && !keuze.length) process.exitCode = (await draai(["playwright", "test", "qa-dicht"], { QA: "dicht", LIVE_CHECKOUT_ENABLED: "false" })) || process.exitCode;
 }
 winkel.stop();

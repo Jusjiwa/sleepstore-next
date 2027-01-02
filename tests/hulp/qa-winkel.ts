@@ -35,6 +35,8 @@ const begin = () => ({
   koers: { srd: 39, eur: 0.92 } as { srd: number; eur: number } | null,
   /** Routes van Core die ontbreken, bijvoorbeeld "POST /payment/view". */
   uit: [] as string[],
+  /** Onderdelen van Core die aan staan; zonder deze drie blijft bestellen dicht (src/lib/server/winkelmodules.ts). */
+  modules: ["koersen", "betaalbewijs", "onbetaald"],
   /** Per variatie (of product zonder variaties): wat afwijkt van de momentopname. */
   artikel: {} as Record<string, Los>,
   /** Dollarcenten, of null: bezorgen staat uit. */
@@ -61,7 +63,7 @@ export type Staat = ReturnType<typeof begin>;
 const ROUTES = [
   "POST /auth/login", "POST /auth/logout-all", "GET /auth/methods", "POST /auth/start", "POST /auth/verify", "POST /auth/order", "POST /auth/complete", "GET /me", "POST /me", "GET /me/orders", "GET /me/orders/:id",
   "GET /me/orders/:id/invoice", "POST /me/phone/start", "POST /me/phone/confirm", "POST /me/email/start", "POST /me/email/confirm", "POST /checkout/resolve", "POST /payment/view", "POST /payment/proof",
-  "POST /payment/proof/remove", "GET /me/proofs/:id", "GET /rates", "GET /reviews", "GET /stock", "POST /stock-alert", "POST /search-log", "GET /me/points", "POST /me/points/redeem", "POST /payment/restore", "POST /reco-log",
+  "POST /payment/proof/remove", "GET /me/proofs/:id", "GET /health", "GET /rates", "GET /reviews", "GET /stock", "POST /stock-alert", "POST /search-log", "GET /me/points", "POST /me/points/redeem", "POST /payment/restore", "POST /reco-log",
 ];
 
 interface SnapVar { id: number; attributes: Record<string, string>; priceCents: number; regularPriceCents: number; stockStatus: string; stockLeft?: number; image: string | null }
@@ -183,6 +185,7 @@ export async function startQaWinkel(poort: number, stuurpoort: number) {
     if (s.corePlat) return [500, { code: "internal_server_error" }];
     if (s.uit.includes(`${methode} ${pad}`)) return [404, { code: "rest_no_route" }];
     switch (`${methode} ${pad}`) {
+      case "GET /health": return [200, { version: "0.12.0", live: false, modules: s.modules }];
       case "GET /rates": return s.koers ? [200, { ...s.koers, updatedAt: nu() }] : fout(503, "ssc_off", "Geen koers.");
       case "GET /reviews": return [200, { score: "4.9", count: 19, reviews: [] }];
       case "GET /stock": return [200, { at: nu(), products: snapshot.products.map((p) => {

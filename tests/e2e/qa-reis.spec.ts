@@ -137,9 +137,9 @@ for (const [width, height] of BREEDTES) {
   });
 }
 
-test("tikvlakken van minstens 44 op de telefoon, op elke pagina", async ({ page }) => {
+for (const [width, height] of BREEDTES) test(`tikvlakken van minstens 44, op elke pagina, ${width} breed`, async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width, height });
   for (const [naam, pad] of [...WINKEL, ...PRIVE]) {
     await page.goto(pad);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -150,9 +150,9 @@ test("tikvlakken van minstens 44 op de telefoon, op elke pagina", async ({ page 
           if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === "hidden" || getComputedStyle(e).opacity === "0") return false;
           // Een link midden in een zin mag de hoogte van de regel hebben; een vergroot tikvlak zit in ::after of ::before.
           if (e.tagName === "A" && e.closest("p")) return false;
-          if (["::after", "::before"].some((p) => getComputedStyle(e, p).position === "absolute")) return false;
+          const extra = [e, ...((e as HTMLInputElement).labels ?? [])].flatMap((v) => ["::after", "::before"].map((p) => getComputedStyle(v, p))).filter((s) => s.content !== "none" && s.position === "absolute").map((s) => ({ width: parseFloat(s.width), height: parseFloat(s.height) }));
           // Bij een vakje of bolletje is het hele label het tikvlak.
-          const vlakken = [r, ...[...((e as HTMLInputElement).labels ?? [])].map((l) => l.getBoundingClientRect())];
+          const vlakken = [r, ...extra, ...[...((e as HTMLInputElement).labels ?? [])].map((l) => l.getBoundingClientRect())];
           return !vlakken.some((v) => v.height >= 43.5 && v.width >= 43.5);
         })
         .map((e) => `${(e.getAttribute("aria-label") || e.textContent || (e as HTMLInputElement).name).trim().slice(0, 40)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`),
@@ -185,6 +185,66 @@ test("aanbevelingen tonen nooit een product dat al in de mand ligt, ook niet in 
   await expect(open(page).getByText("Past hier goed bij")).toBeVisible();
   const na = (await open(page).innerText()).split("Past hier goed bij")[1];
   expect(na, "een tweede Jersey hoeslaken bij een Jersey hoeslaken").not.toContain("Jersey hoeslaken");
+});
+
+test("productpagina: wat in de mand ligt staat niet bij de aanbevelingen, ook niet in een andere kleur of maat", async ({ page }) => {
+  // Onder een kussen staat "Combineer met percale katoen dekbedset", en onder een lakenset staan een dekbed en kussens.
+  const sluit = async () => {
+    await expect(open(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(open(page)).toHaveCount(0);
+  };
+  const ook = page.getByRole("region", { name: "Andere klanten bekijken ook" });
+  await page.goto("/product/hotel-verenkussen");
+  const combineer = page.getByRole("link", { name: /^Combineer met percale katoen dekbedset/ });
+  await expect(combineer).toBeVisible();
+  const kaarten = await ook.getByRole("link").evaluateAll((v) => v.map((a) => a.getAttribute("href")!));
+  expect(kaarten.length).toBeGreaterThanOrEqual(3);
+  await page.goto("/product/deluxe-katoen-percale-dekbedset");
+  await page.locator("main").getByRole("button", { name: /^In winkelmand/ }).first().click();
+  await sluit();
+  await page.goto("/product/hotel-verenkussen");
+  await expect(combineer).toBeHidden();
+  // Leg alles uit de rij in de mand: dan verdwijnt elk kaartje, en met het laatste ook de kop.
+  for (const [i, href] of kaarten.entries()) {
+    await page.goto(href);
+    await page.locator("main").getByRole("button", { name: /^In winkelmand/ }).first().click();
+    await sluit();
+    await page.goto("/product/hotel-verenkussen");
+    await expect(page.locator(`main section a[href="${href}"]`)).toBeHidden();
+    if (i < kaarten.length - 1) await expect(ook).toBeVisible();
+  }
+  await expect(ook).toBeHidden();
+});
+
+test("elke schuifrij is met het toetsenbord te bereiken en te bedienen", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let los = 0;
+  for (const [naam, pad] of [...WINKEL, ...PRIVE]) {
+    await page.goto(pad);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const lees = () => page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("main *")]
+        .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth - e.clientWidth > 4 && e.checkVisibility())
+        .map((e, i) => {
+          e.dataset.proefrij = String(i);
+          return { nr: i, zelf: e.tabIndex === 0, erin: !!e.querySelector("a[href], button, input, select, summary"), naam: e.getAttribute("aria-label") };
+        }),
+    );
+    // De rij krijgt zijn tabstop zodra de pagina werkt.
+    await expect.poll(async () => (await lees()).filter((r) => !r.zelf && !r.erin), { message: `${naam}: rijen waar Tab niet komt` }).toEqual([]);
+    for (const r of await lees()) {
+      if (!r.zelf) continue;
+      los++;
+      expect.soft(r.naam, `${naam}: rij ${r.nr} heeft een naam`).toBeTruthy();
+      const rij = page.locator(`[data-proefrij="${r.nr}"]`);
+      await rij.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => rij.evaluate((e) => e.scrollLeft), { message: `${naam}: pijl naar rechts in ${r.naam}` }).toBeGreaterThan(4);
+    }
+  }
+  expect(los).toBeGreaterThan(3);
 });
 
 test("alleen met het toetsenbord: van product tot betaalscherm", async ({ page }) => {
@@ -224,6 +284,8 @@ test("alleen met het toetsenbord: van product tot betaalscherm", async ({ page }
   await naar(/^Bestel/, 2);
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/bestelling\//);
+  // Eerst de bestelling in beeld: wie eerder op Tab drukt loopt langs een pagina die er nog niet is.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/nog niet betaald/);
   await naar(/^Kopieer/, 40);
 });
 
@@ -263,9 +325,10 @@ test.describe("zonder JavaScript", () => {
   test("afrekenen, account en betaalscherm zeggen wat de klant kan doen", async ({ page }) => {
     for (const pad of ["/afrekenen", "/account", "/bestelling/1?demo=open&munt=SRD", "/betalen/1?demo=open"]) {
       await page.goto(pad);
-      // Nu staat er alleen "Even geduld", voor altijd.
       expect.soft(await page.locator("body").innerText(), pad).toMatch(/JavaScript|468 000|WhatsApp/);
-      await expect.soft(page.getByText("Even geduld"), pad).toHaveCount(0);
+      // De tekst staat wel in de HTML (met JavaScript is hij er nodig tot de gegevens er zijn), maar zonder JavaScript ziet en hoort niemand hem.
+      await expect.soft(page.getByText("Even geduld").filter({ visible: true }), pad).toHaveCount(0);
+      await expect.soft(page.getByText(/Bel 468 000, WhatsApp ons of kom langs in de winkel\./).filter({ visible: true }), pad).toHaveCount(1);
     }
   });
 });

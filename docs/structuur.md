@@ -87,4 +87,16 @@ npm run lint && npx next typegen && npm run typecheck && npm test
 IMAGES_UNOPTIMIZED=1 npm run build && npm run test:e2e   # start zelf de gebouwde site op poort 3210, of op E2E_PORT
 npm run test:meten                                       # na een wijziging aan zones, meten of koers; bouw daarna opnieuw
 npm run test:bouw                                        # bouw zonder winkel; bouw daarna opnieuw
+npm run test:qa                                          # echte bestelreis tegen een nagebootste winkel; bouw daarna opnieuw
 ```
+
+## Vóór livegang
+
+`npm run test:livegang` zegt wat er nog moet voor de winkel open kan. Hij hoort niet bij de gewone reeks: wat hij nakijkt is geen fout in de code maar iets waar de eigenaar over beslist, en hij mag dus rood zijn zolang de site niet live is. Hij leest alleen de openbare winkel van dat moment (`WOOCOMMERCE_URL`, anders sleepstore.sr) en de instellingen uit de omgeving of `.env.local`. Draai hem vóór livegang met de instellingen van productie. Hij kijkt of:
+
+- het product uit de hero van de homepage op voorraad is (`HERO` in `src/lib/view/home.ts`);
+- de vier hoofdkussens kosten wat in de ontwerpoverdracht staat: $85, $58, $48 en $48;
+- het privacybeleid nieuwer is dan de tekst van 26 juli 2024, en de algemene voorwaarden een datum hebben;
+- de demo uit staat, zoekmachines de site mogen opnemen, echt bestellen aan staat en de sleutels van de winkel zijn ingevuld.
+
+Zolang bestellen dicht is (`LIVE_CHECKOUT_ENABLED` niet `true`, of geen koers of betaalscherm in de winkel) toont `/afrekenen` het besteloverzicht met WhatsApp en telefoon, en geen formulier.

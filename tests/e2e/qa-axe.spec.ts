@@ -9,7 +9,7 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 async function schoon(page: Page, naam: string) {
   await page.waitForTimeout(500);
-  const alles = await new AxeBuilder({ page }).analyze();
+  const alles = await new AxeBuilder({ page }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).analyze();
   const regel = (v: (typeof alles.violations)[number]) => `${v.id} (${v.impact}, ${v.nodes.length}x): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`;
   const hard = alles.violations.filter((v) => v.tags.some((t) => /^wcag/.test(t)));
   const zacht = alles.violations.filter((v) => !hard.includes(v));

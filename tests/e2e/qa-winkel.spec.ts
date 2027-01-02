@@ -235,10 +235,17 @@ test.describe("betaalscherm", () => {
     }
   });
 
-  test("na tien foute links is het adres dicht, maar wie meteen de goede link opent komt erin", async ({ page, browser }) => {
+  // Dertig, geen tien: mobiele klanten delen vaak een internetadres (PER_IP in src/lib/server/linkrem.ts, verruimd bij Core 0.12.0).
+  test("na dertig foute links is het adres dicht en na tien nog niet, maar wie meteen de goede link opent komt erin", async ({ page, browser }) => {
+    test.setTimeout(90_000);
     const o = await maak();
-    for (let i = 0; i < 10; i++) await page.goto(`/bestelling/${o.id}?key=wc_order_fout${i}`);
-    await page.goto(klantLink(o));
+    const fout = async (van: number, tot: number) => {
+      for (let i = van; i < tot; i++) await page.goto(`/bestelling/${o.id}?key=wc_order_fout${i}`);
+      await page.goto(klantLink(o));
+    };
+    await fout(0, 10);
+    await expect(h1(page)).toHaveText(OPEN);
+    await fout(10, 30);
     await expect(h1(page)).toHaveText("We kunnen deze bestelling niet tonen.");
     const ander = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
     await eigenAdres(ander);
@@ -318,7 +325,7 @@ test.describe("iemand anders betaalt", () => {
       const o = await maak(deel);
       const ontvangen: string[] = [];
       const luister = async (r: import("@playwright/test").Response) => {
-        // Alleen wat bij deze bestelling hoort: het logo haalt ook alvast de openbare homepage op.
+        // Alleen wat bij deze bestelling hoort, niet de letters en scripts van de site.
         if (/^\/(betalen|api)\b/.test(new URL(r.url()).pathname)) ontvangen.push(`${r.url()}\n${await r.text().catch(() => "")}`);
       };
       page.on("response", luister);

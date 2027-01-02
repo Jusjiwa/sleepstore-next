@@ -36,7 +36,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `TekstVeld` | `id`, `label`, `fout?`, `goed?`, `hulp?`, `bij?`, alles van `<input>` |
 | `KeuzeVeld` | als TekstVeld, plus `opties: {waarde, naam, uit?}[]`, `leeg?` |
 | `TelefoonVeld` (c) | als TekstVeld, `label?`, `name?`, `beginNummer?`, `beginCode?`, `onWaarde?(nummer met landcode of leeg)` |
-| `CodeVeld` (c) | `id`, `label?`, `waarde`, `onWaarde(code)`, `fout?`, `eerst?`, `autoFocus?` |
+| `CodeVeld` (c) | `id`, `label?`, `waarde`, `onWaarde(code)`, `fout?`, `eerst?`, `autoFocus?`. Na een fout vervangt typen de oude code |
 | `ZoekVeld` (c) | `id`, `beginTekst?`, `onWaarde?(tekst)`, `veld?` (ref), `className?` |
 | `Keuzevak` / `Keuzerij` / `Hoekvinkje` | vak: `groep`, `waarde`, `gekozen`, `onKies(waarde)`, `naam?`, `className?`, `children`; rij: `naam`, `toon?`, `className?`, `children` |
 | `AlleVragen` | `vragen: VraagAntwoord[]`, `vorm?: "groot"\|"compact"`, `eersteOpen?` |
@@ -44,7 +44,8 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Kruimelregel` | `tussen?: {naam, href}[]`, `pagina`. Op de telefoon de knop terug |
 | `Kleurbolletjes` | `kleuren: Kleur[]` (op een kaart, niet te kiezen) |
 | `Slider` (c) | `label`, `vorm?: "tegels"\|"recensies"`, `kop?`, `className?`, `rijClassName?`, `children` |
-| `VeegRij` (c) | `className`, `children` (li's). Lijst die op een smal scherm zijwaarts schuift, ook te slepen |
+| `VeegRij` (c) | `className`, `children` (li's), `label?` (nodig als er geen links in staan: Tab stopt dan op de rij zelf). Lijst die op een smal scherm zijwaarts schuift, ook te slepen |
+| `Wacht` | `className?`. "Even geduld" zolang een pagina haar gegevens haalt; zonder JavaScript staat er hoe de klant ons bereikt |
 | `Later` (c) | `laad` (functie die het onderdeel ophaalt), `nodig?`, `geef` (zijn props). Laadt pas bij gebruik, zonder wachttijd |
 | `useSleepRij`, `useVeegDicht` | slepen van een rij; een blad wegvegen. Zie `docs/beweging.md` |
 | `Paneel` (c) | `open`, `onSluit`, `label`, `plek?: "midden"\|"zij"`, `smal?`, `kop?`, `children` |
@@ -92,7 +93,8 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `Specificaties` | `regels: {naam, waarde}[]` |
 | `Verhaalblok` | `delen: {kop, tekst, beeld\|null}[]`, `label?` |
 | `HotspotExplainer`, in `components/shop` | `image: LocalImage`, `set: HotspotSet`, `crop?: {top, bottom}`, `tilt?`, `shadow?`, `side?`, `children?`: het "kijkje in het kussen" met punten op de foto |
-| `BekijkOok` / `Productkaartje` | `producten: KaartjeProduct[]`, `titel?`; `product`, `as?`. KaartjeProduct: `naam`, `href`, `beeld\|null`, `srd\|null`, `regel?` |
+| `BekijkOok` / `Productkaartje` | `producten: KaartjeProduct[]`, `titel?`; `product`, `as?`. KaartjeProduct: `naam`, `href`, `beeld\|null`, `srd\|null`, `regel?`, `nummers?` (ID's van alle varianten) |
+| `NietInMand` (c) | `nummers?`, `als?: "li"\|"div"`, `className?`, `children`. Verbergt een aanbeveling zodra dat product in de mand ligt, in welke kleur of maat ook |
 
 ## Categorie (`src/components/categorie`)
 
@@ -149,7 +151,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | `BetaalpaginaAnder` (c) | `nummer`, `staat`, `bedragen`, `gegevens`, `stand`, `upload`, `demo?`. Met `BetalerKop` en `BetalerVoet` in plaats van de gewone kop en footer |
 | `Muntkeuze` (c) | `label`, `bedragen`, `gekozen`, `onKies` |
 | `Bankgegevens` (c) | `munt`, `gegevens`, `voorAnder?` |
-| `BetaalLink` (c) | `pad` |
+| `BetaalLink` (c) | `pad`. Mag de browser niet kopiëren, dan blijft de link staan tot de klant hem sluit |
 | `AccountBlok` (c) | `punten`, `bijAccount`, `onAccount?` |
 | `Blauwblok`, `BetaalMeteen` | `vet`, `children`; geen |
 
