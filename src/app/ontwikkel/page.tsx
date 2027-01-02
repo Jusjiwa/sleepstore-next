@@ -1,7 +1,5 @@
 // Controlepagina: elk gedeeld onderdeel in elke toestand. Alleen in de demo; in productie bestaat deze pagina niet.
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Bronregel } from "@/components/blokken/Bronregel";
 import { Filmblok } from "@/components/blokken/Filmblok";
 import { KaartenRij } from "@/components/blokken/KaartenRij";
@@ -22,14 +20,13 @@ import { KeuzeVeld, TekstVeld } from "@/components/ui/Velden";
 import { AlleVragen, NogNodig } from "@/components/ui/Vragen";
 import { WhatsAppKnop } from "@/components/ui/WhatsAppKnop";
 import { ZoekVeld } from "@/components/ui/ZoekVeld";
-import { IS_DEMO } from "@/lib/flags";
 import { TEGELS } from "@/lib/view/beelden";
 import { LAKENSETS_BLOK, PARTNER, SIERKUSSENS_BLOK, SLAAPKAMER_TEGELS } from "@/lib/view/home";
 import { hoofdkussens, lakensets, sierkussens } from "@/lib/view/producten";
 import { HOMEPAGE_RECENSIES, RECENSIES } from "@/lib/view/recensies";
 import type { CardProduct, Kleur } from "@/lib/view/types";
 import { HOMEPAGE_VRAGEN } from "@/lib/view/vragen";
-import { Heading } from "@/components/Heading";
+import { alleenDemo, Deel, OnderdelenKop, Toestand } from "./delen";
 
 export const metadata: Metadata = { title: "Onderdelen", robots: { index: false, follow: false } };
 
@@ -46,30 +43,14 @@ const BOLLETJES: Kleur[] = [
   { naam: "Blauw", hex: "#5b7c99" },
 ];
 
-const Deel = ({ titel, children }: { titel: string; children: ReactNode }) => (
-  <section className="inhoud sectie">
-    <Heading className="letter-titel mb-6 border-b border-line pb-2">{titel}</Heading>
-    {children}
-  </section>
-);
-const Toestand = ({ naam, children, className = "" }: { naam: string; children: ReactNode; className?: string }) => (
-  <div className={`grid content-start justify-items-start gap-2 ${className}`}>
-    {children}
-    <p className="letter-klein text-muted">{naam}</p>
-  </div>
-);
-
 export default async function Ontwikkel() {
-  if (!IS_DEMO || process.env.VERCEL_ENV === "production") notFound();
+  alleenDemo();
   const [kussens, sets] = await Promise.all([hoofdkussens(), lakensets()]);
   const voorbeeld: CardProduct = { ...kussens[0], kleuren: BOLLETJES.slice(0, 4) };
   const lang = RECENSIES.find((r) => r.naam === "Blom-Widjaja Gina")!;
   return (
     <>
-      <div className="inhoud">
-        <Kruimelregel tussen={[{ naam: "Lakensets", href: "/lakensets" }]} pagina="Onderdelen" />
-        <Heading as="h1" className="letter-sectie pt-6">Onderdelen</Heading>
-      </div>
+      <OnderdelenKop titel="Onderdelen" />
 
       <Deel titel="Kleuren">
         <ul className="grid grid-cols-3 gap-4 md:grid-cols-7">

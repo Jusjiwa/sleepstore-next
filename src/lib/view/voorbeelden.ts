@@ -1,0 +1,234 @@
+// Voorbeelddata voor de controlepagina's (/ontwikkel), alleen in de demo. Namen, teksten en prijzen komen uit Paper; de
+// product ID's van de winkel. De echte pagina's halen dit uit de catalogus en gebruiken dit bestand niet.
+import type { KoopProduct } from "@/components/product/Koopdeel";
+import type { KaartjeProduct, VerhaalDeel } from "@/components/product/onder";
+import { sizeRows } from "@/lib/size-match";
+import { KLEINE_TEGELS, sierkussenTegel, TEGELS } from "./beelden";
+import { LINKS } from "./links";
+import type { Variant } from "./koop";
+import type { Beeld, Foto, Kleur, VraagAntwoord } from "./types";
+
+const winkel = (pad: string) => `https://sleepstore.sr/wp-content/uploads/${pad}`;
+const plat = (src: string, breedte: number, hoogte: number): Beeld => ({ src, breedte, hoogte, alt: "" });
+
+const KUSSEN_LOS = plat(winkel("2025/11/cooling-pillow-front.jpg"), 1890, 2048);
+const KUSSEN: Omit<Variant, "variationId" | "keuzes" | "cents"> = { productId: 19021, voorraad: "op-voorraad", href: "/product/cryotex-cooling-pillow" };
+export const MEMORY_FOAM: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Memory Foam Pillow",
+    onderwerp: "het Memory Foam Pillow",
+    ditProduct: "dit kussen",
+    foto: TEGELS.memoryFoam.src,
+    punten: [
+      { icoon: "hoogte", tekst: "Bepaal zelf de dikte" },
+      { icoon: "wind", tekst: "Verkoelende CryoTex© tijk" },
+      { icoon: "wolk", tekst: "Antiallergisch en hypoallergeen" },
+    ],
+    groepen: [
+      {
+        naam: "Aantal",
+        soort: "aantal",
+        opties: [
+          { naam: "1 kussen", stuks: 1, beeld: KUSSEN_LOS },
+          { naam: "2 kussens", stuks: 2, beeld: KUSSEN_LOS },
+        ],
+      },
+    ],
+    varianten: [
+      { ...KUSSEN, variationId: 1, keuzes: { Aantal: "1 kussen" }, cents: 5800 },
+      { ...KUSSEN, variationId: 2, keuzes: { Aantal: "2 kussens" }, cents: 10400 },
+    ],
+  },
+  fotos: [
+    { src: TEGELS.memoryFoam.src, alt: "Memory Foam Pillow" },
+    { src: "/products/cryotex-cooling/doorsnede.webp", alt: "Doorsnede van het Memory Foam Pillow", vrijstaand: true },
+    { src: "/sfeer/cryotex-hand-op-stof.webp", alt: "Hand op de stof van het kussen" },
+    { src: "/sfeer/cryotex-vulling.webp", alt: "De vulling van het kussen" },
+  ],
+};
+export const MEMORY_FOAM_FILM = { src: "/videos/cryotex-cooling-reviews.mp4", poster: "/products/cryotex-cooling/video-poster.webp", titel: "Klanten over het Memory Foam Pillow" };
+
+export const JERSEY_KLEUREN: Kleur[] = [
+  { naam: "Wit", hex: "#F7F5F0" },
+  { naam: "Paars", hex: "#573F61" },
+  { naam: "Rood", hex: "#961713" },
+  { naam: "Roze", hex: "#D07E87" },
+  { naam: "Blauw", hex: "#49628B" },
+  { naam: "Grijs", hex: "#939391" },
+  { naam: "Groen", hex: "#1B402F" },
+  { naam: "Pastel Blauw", hex: "#B2CCC3" },
+  { naam: "Bruin", hex: "#52413C" },
+];
+const JERSEY_FOTO: Record<string, string> = {
+  Wit: "2025/01/jersey-white-front.jpg",
+  Paars: "2024/07/jersey-paars-front.jpg",
+  Rood: "2024/07/jersey-rood-ront.jpg",
+  Roze: "2024/07/jersey-roze-front.jpg",
+  Blauw: "2024/07/jersey-blauw-front.jpg",
+  Grijs: "2025/10/grijs-f.jpg",
+  Groen: "2024/07/jersey-groen-front.jpg",
+  "Pastel Blauw": "2024/07/jersey-pastel-blauw-front.jpg",
+  Bruin: "2024/07/jersey-bruin-front.jpg",
+};
+const JERSEY_ID: Record<string, number> = { Wit: 7431, Paars: 4433, Rood: 4428, Roze: 4423, Blauw: 4418, Grijs: 18920, Groen: 4438, "Pastel Blauw": 10278, Bruin: 4443 };
+const JERSEY_MATEN: [string, number][] = [
+  ["80/100 × 200 cm", 1300],
+  ["140 × 200 cm", 1900],
+  ["160/180 × 200 cm", 2500],
+  ["190/200 × 200/220 cm", 2900],
+];
+export const JERSEY: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Jersey hoeslaken",
+    onderwerp: "het Jersey hoeslaken",
+    foto: winkel(JERSEY_FOTO.Wit),
+    punten: [
+      { icoon: "bloem", tekst: "Zacht gebreid katoen" },
+      { icoon: "rekt", tekst: "Rekt mee en blijft strak" },
+      { icoon: "hart", tekst: "Strijken niet nodig" },
+    ],
+    groepen: [
+      { naam: "Kleur", soort: "bolletjes", opties: JERSEY_KLEUREN },
+      { naam: "Maat", soort: "lijst", eerstKiezen: true, opties: JERSEY_MATEN.map(([naam]) => ({ naam })), hulp: sizeRows("sheet", JERSEY_MATEN.map(([m]) => ({ value: m, main: m, note: "" }))) },
+    ],
+    // Paars is als voorbeeld in alle maten uitverkocht, en 140 × 200 in elke kleur.
+    varianten: JERSEY_KLEUREN.flatMap((k, i) =>
+      JERSEY_MATEN.map(([maat, cents], j) => ({
+        productId: JERSEY_ID[k.naam],
+        variationId: 100 * (i + 1) + j,
+        keuzes: { Kleur: k.naam, Maat: maat },
+        cents,
+        voorraad: k.naam === "Paars" || maat.startsWith("140") ? "uitverkocht" : "op-voorraad",
+        foto: winkel(JERSEY_FOTO[k.naam]),
+        href: "/hoeslakens/jersey",
+      })),
+    ),
+  },
+  fotos: [JERSEY_FOTO.Wit, "2025/01/8717703801156_1600px.webp", "2025/01/8717703801156_6_1600px.webp", "2025/01/8717703801156_4_1600px.webp", "2025/01/8717703801156_3_1600px-e1758027452428.webp"].map((f, i) => ({ src: winkel(f), alt: "", ...(i === 0 && { breedte: 1000, hoogte: 1080 }) })),
+};
+export const JERSEY_VERHAAL: VerhaalDeel[] = [
+  { kop: "Zacht jersey van katoen", tekst: "Jersey is gebreid katoen. Het voelt zacht en soepel en rekt licht mee met je matras.", beeld: plat(winkel("2025/01/8717703801156_6_1600px.webp"), 1600, 1200) },
+  { kop: "Past om matrassen tot 30 cm hoog", tekst: "Het hoeslaken is er in meerdere maten. Twijfel je welke je nodig hebt? De maathulp helpt je kiezen.", beeld: plat(winkel("2025/01/8717703801156_4_1600px.webp"), 1600, 1200) },
+  { kop: "Kies de kleur die bij je bed past", tekst: "Effen kleuren die je makkelijk combineert met je lakenset, dekbedovertrek en kussenslopen.", beeld: plat(winkel("2025/01/8717703801156_1600px.webp"), 1600, 1200) },
+];
+export const JERSEY_SPECIFICATIES = [
+  { naam: "Materiaal", waarde: "100% katoen, jersey" },
+  { naam: "Gewicht", waarde: "135 gram per m²" },
+  { naam: "Elastiek", waarde: "Rondom" },
+  { naam: "Matrashoogte", waarde: "Tot 30 cm" },
+];
+export const JERSEY_VRAGEN: VraagAntwoord[] = [
+  { vraag: "Wat is jersey?", antwoord: "Jersey is gebreid katoen, dezelfde soort stof als een T shirt. Het voelt zacht en soepel en rekt mee. Dit hoeslaken is van 100% katoen." },
+  { vraag: "Hoe wordt jersey gemaakt?", antwoord: "Een breimachine maakt van katoengaren allemaal kleine lussen die in elkaar haken. Bij een gewoon laken worden de draden geweven. Door de lussen rekt jersey mee en trekt het glad om je matras." },
+  { vraag: "Welke maat kies ik?", antwoord: "De maat van je matras. Sommige maten passen op twee breedtes, zoals 160/180. Dat kan omdat jersey meerekt." },
+  { vraag: "Past het om een hoog matras?", antwoord: "Ja, tot een matras van 30 cm hoog. Er zit elastiek rondom, zodat het strak blijft zitten." },
+  { vraag: "Hoe was ik het hoeslaken?", antwoord: "Op maximaal 60 °C en zonder bleekmiddel. Het mag in de droger op een lage stand. Strijken is niet nodig." },
+];
+
+const SIERKLEUREN = ["Terracotta", "Groen", "Olijf", "Blauw", "Lichtgrijs", "Grijs Jacquard", "Blauw Jacquard", "Crème Jacquard"];
+const sierbeeld = (kleur: string) => sierkussenTegel(kleur.toLowerCase().replace("è", "e").replace(" ", "-"));
+/** LET OP: staat nog niet in WooCommerce; productId 0. */
+export const SIERKUSSEN: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Sierkussen Terracotta",
+    onderwerp: "het sierkussen Terracotta",
+    ditProduct: "dit kussen",
+    foto: sierbeeld("Terracotta").src,
+    punten: [
+      { icoon: "kroon", tekst: "Luxe toevoeging aan je slaapkamer" },
+      { icoon: "lagen", tekst: "Afneembare, hoogwaardige hoes" },
+      { icoon: "wind", tekst: "Met holle vezel of Donszacht" },
+    ],
+    groepen: [
+      { naam: "Kleur", soort: "fotos", opties: SIERKLEUREN.map((naam) => ({ naam, beeld: sierbeeld(naam) })) },
+      { naam: "Vulling", soort: "vakken", opties: [{ naam: "Holle vezel" }, { naam: "Donszacht" }], uitleg: "Donszacht is een synthetische vulling die voelt als dons, zonder veren." },
+    ],
+    varianten: SIERKLEUREN.flatMap((kleur, i) =>
+      ["Holle vezel", "Donszacht"].map((vulling, j) => ({ productId: 0, variationId: 10 * i + j, keuzes: { Kleur: kleur, Vulling: vulling }, cents: j ? 4200 : 3500, voorraad: "op-voorraad" as const, foto: sierbeeld(kleur).src, naam: `Sierkussen ${kleur}`, href: LINKS.sierkussens })),
+    ),
+  },
+  fotos: [{ src: sierbeeld("Terracotta").src, alt: "Sierkussen Terracotta", breedte: 1, hoogte: 1 }],
+};
+
+const PAKKET = (k: string) => plat(`/products/lakensets/lakenset-pakket-${k}.png`, 1000, 430);
+export const LAKENSET: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Bamboekatoen lakenset Desert Brown",
+    onderwerp: "de bamboekatoen lakenset",
+    ditProduct: "deze set",
+    foto: TEGELS.desertBrown.src,
+    punten: [
+      { icoon: "bloem", tekst: "Zacht, licht en ademend" },
+      { icoon: "pakket", tekst: "Hoeslaken, bovenlaken en 2 kussenslopen" },
+      { icoon: "maat", tekst: "Past om matrassen tot 40 cm hoog" },
+    ],
+    groepen: [
+      {
+        naam: "Kleur",
+        soort: "fotos",
+        naamOnder: true,
+        opties: [
+          { naam: "Desert Brown", beeld: PAKKET("desert-brown") },
+          { naam: "Ocean Teal", beeld: PAKKET("ocean-teal") },
+          { naam: "Cloud White", beeld: PAKKET("cloud-white") },
+        ],
+      },
+      { naam: "Maat", soort: "lijst", opties: [{ naam: "160 × 200 cm" }, { naam: "180 × 200 cm" }, { naam: "200 × 200 cm" }] },
+    ],
+    varianten: [
+      ["Desert Brown", 20559, TEGELS.desertBrown.src] as const,
+      ["Ocean Teal", 20518, TEGELS.oceanTeal.src] as const,
+      ["Cloud White", 19057, TEGELS.cloudWhite.src] as const,
+    ].flatMap(([kleur, productId, foto]) =>
+      ["160 × 200 cm", "180 × 200 cm", "200 × 200 cm"].map((maat, i) => ({ productId, variationId: productId * 10 + i, keuzes: { Kleur: kleur, Maat: maat }, cents: 8900 + 1000 * i, voorraad: kleur === "Cloud White" ? ("bijna-uitverkocht" as const) : ("op-voorraad" as const), foto, naam: `Bamboekatoen lakenset ${kleur}`, href: LINKS.lakensets })),
+    ),
+  },
+  fotos: [
+    { src: TEGELS.desertBrown.src, alt: "Bamboekatoen lakenset Desert Brown" },
+    { src: "/products/lakensets/lakenset-desert-brown-bed.jpg", alt: "De lakenset op een bed" },
+    { src: "/products/lakensets/lakenset-desert-brown-stof.jpg", alt: "De stof van dichtbij" },
+  ],
+};
+
+export const GIFT: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Gift voucher",
+    onderwerp: "een gift voucher",
+    spaarpunten: false,
+    foto: TEGELS.giftVouchers.src,
+    punten: [
+      { icoon: "cadeau", tekst: "Echte kaart om te geven" },
+      { icoon: "biljet", tekst: "Kies $50, $100 of $150" },
+      { icoon: "datum", tekst: "Geldig tot 1 januari 2028" },
+    ],
+    groepen: [{ naam: "Waarde", soort: "vakken", opties: ["$50", "$100", "$150"].map((naam) => ({ naam, alleenPrijs: true })) }],
+    varianten: [5000, 10000, 15000].map((cents, i) => ({ productId: 23101, variationId: i + 1, keuzes: { Waarde: `$${cents / 100}` }, cents, voorraad: "op-voorraad" as const, href: LINKS.giftVouchers })),
+  },
+  fotos: [{ src: TEGELS.giftVouchers.src, alt: "Gift vouchers", breedte: 1, hoogte: 1 }],
+};
+
+/** Een product zonder keuze dat helemaal uitverkocht is. */
+export const UITVERKOCHT: { product: KoopProduct; fotos: Foto[] } = {
+  product: {
+    naam: "Hotel Verenkussen",
+    onderwerp: "het Hotel Verenkussen",
+    ditProduct: "dit kussen",
+    foto: TEGELS.hotelVeren.src,
+    punten: [
+      { icoon: "bloem", tekst: "Tijk van 100% percale katoen" },
+      { icoon: "veer", tekst: "Kern van ganzenveren" },
+      { icoon: "lagen", tekst: "Medium tot stevige ondersteuning" },
+    ],
+    groepen: [],
+    varianten: [{ productId: 23160, variationId: 0, keuzes: {}, cents: 4800, voorraad: "uitverkocht", href: "/product/hotel-verenkussen" }],
+  },
+  fotos: [{ src: TEGELS.hotelVeren.src, alt: "Hotel Verenkussen" }],
+};
+
+export const KAARTJES: KaartjeProduct[] = [
+  { naam: "Kussensloop Katoen", href: LINKS.kussenslopen, beeld: TEGELS.kussenslopen, srd: 741 },
+  { naam: "Bamboekatoen lakenset Desert Brown", href: LINKS.lakensets, beeld: KLEINE_TEGELS.desertBrown, srd: 3861 },
+  { naam: "Dekbedovertrek Washed", href: LINKS.dekbedovertrekken, beeld: TEGELS.dekbedovertrekken, srd: 1872 },
+  { naam: "Memory Foam Pillow", href: "/product/cryotex-cooling-pillow", beeld: TEGELS.memoryFoam, srd: 2262 },
+];
+export const COMBINEER: KaartjeProduct = { naam: "Combineer met percale katoen dekbedset", href: LINKS.dekbedden, beeld: KLEINE_TEGELS.percaleDekbedset, srd: 5031, regel: "5.031 · $129. 2 kussenslopen inbegrepen." };

@@ -67,12 +67,12 @@ export function HotspotExplainer({
   const visible = (100 - crop.top - crop.bottom) / 100;
 
   return (
-    <section ref={root} aria-labelledby="binnenin" className="group/binnenin shell py-16 lg:py-28">
+    <section ref={root} aria-labelledby="binnenin" className="group/binnenin inhoud sectie">
       <div className="mx-auto max-w-[62ch] text-center">
-        <Heading as="h2" id="binnenin" className="text-3xl lg:text-4xl">
+        <Heading as="h2" id="binnenin" className="letter-sectie">
           {set.title}
         </Heading>
-        {set.intro && <p className="mt-3 text-muted">{set.intro}</p>}
+        {set.intro && <p className="letter-tekst mt-2 text-muted">{set.intro}</p>}
       </div>
 
       <div className="mt-8 grid items-center gap-8 lg:mt-12 lg:grid-cols-[2fr_1fr] lg:gap-12">
@@ -131,26 +131,26 @@ export function HotspotExplainer({
         {/* Dezelfde maten als de andere uitklappers op de site (productdetails, veelgestelde vragen): lijn boven de
             eerste rij, rijen van 56 px met 12 px boven en onder, 20 px onder de uitleg. */}
         <div>
-        <div className="border-t border-line">
+        <div className="border-t border-haar">
           {set.items.map((item, i) => (
             <details
               key={item.id}
               open={active === item.id}
-              className="group relative border-b border-line"
+              className="group relative border-b border-haar"
               // Eén tegelijk open: wat de bezoeker opent wordt het gekozen punt; sluit hij het, dan is er geen gekozen punt.
               onToggle={(e) => {
                 const open = e.currentTarget.open;
                 setActive((current) => (open ? item.id : current === item.id ? null : current));
               }}
             >
-              <summary onClick={() => setAuto(false)} className="flex min-h-14 items-center gap-3 py-3 font-display text-lg leading-snug">
+              <summary onClick={() => setAuto(false)} className="flex min-h-14 items-center gap-3 letter-titel py-3">
                 <span aria-hidden="true" className={`${badge(active === item.id, "h-6 w-6 text-xs")} font-sans`}>
                   {i + 1}
                 </span>
                 <span className="flex-1">{item.title}</span>
                 <ChevronIcon className="chev h-5 w-5 transition-transform" />
               </summary>
-              <p className="pb-5 pl-9 pr-8 text-muted">{item.text}</p>
+              <p className="letter-tekst pb-5 pl-9 pr-8 text-muted">{item.text}</p>
               {/* Voortgang op de onderlijn: vult zich in 6 seconden en gaat dan naar het volgende punt. De animatie is
                   zelf de klok. Hij pauzeert bij aanwijzen of focus en zolang het blok buiten beeld is; wie minder
                   beweging wil (prefers-reduced-motion) krijgt geen lijn en dus ook geen automatisch doorlopen. */}

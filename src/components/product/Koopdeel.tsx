@@ -1,0 +1,171 @@
+"use client";
+// Rechterkolom van elke productpagina, van boven naar beneden: naam, recensieregel, prijs, drie punten, keuzes,
+// voorraadregel, bestelknop en puntenbalk. De keuze zelf staat in ProductBovenkant, want de galerij kijkt mee.
+import { useEffect, useId, useRef, useState } from "react";
+import { usdCentsToSrd } from "@/lib/money";
+import { bedrag, dollar } from "@/lib/view/bedrag";
+import { gekozen, laagste, mandregel, optieUit, punten, seintjeOver, type Keuze, type KeuzeGroep, type Variant } from "@/lib/view/koop";
+import type { CartLine } from "@/lib/cart";
+import type { ProductPunt } from "@/lib/view/types";
+import { RecensieScore } from "../blokken/RecensieScore";
+import { VoorraadRegel } from "../blokken/Winkelkaart";
+import { Heading } from "../Heading";
+import { Knop } from "../ui/Knop";
+import { Bestelbalk } from "./Bestelbalk";
+import { Aantalkeuze, Fotokeuze, Kleurkeuze, Maatlijst, Vakkenkeuze } from "./keuzes";
+import { Maathulp } from "./Maathulp";
+import { ProductPunten } from "./ProductPunten";
+import { Puntenbalk } from "./Puntenbalk";
+import { Seintje, type SeintjeUitslag } from "./Seintje";
+
+export interface KoopProduct {
+  naam: string;
+  /** In een zin, met lidwoord: "de Jersey hoeslaken". Voor WhatsApp vragen. */
+  onderwerp: string;
+  /** "dit kussen": in de tekst bij uitverkocht als het hele product weg is. */
+  ditProduct?: string;
+  groepen: KeuzeGroep[];
+  /** Minstens een. Kleuren die in de winkel losse producten zijn staan hier als variant met hun eigen productId. */
+  varianten: Variant[];
+  punten: ProductPunt[];
+  /** Foto voor de winkelmand en de bestelbalk. */
+  foto: string | null;
+  /** false: geen puntenbalk (gift voucher). */
+  spaarpunten?: boolean;
+}
+
+export function Koopdeel({
+  product,
+  keuze,
+  onKeuze,
+  onBestel,
+  onSeintje,
+  ingelogd = false,
+  beginNummer,
+  balk = true,
+}: {
+  product: KoopProduct;
+  keuze: Keuze;
+  onKeuze: (groep: string, waarde: string) => void;
+  onBestel: (regel: CartLine) => void;
+  onSeintje: (nummer: string, variant: Variant) => Promise<SeintjeUitslag>;
+  ingelogd?: boolean;
+  beginNummer?: string;
+  /** De vaste balk onderin; uit op de controlepagina, daar staan er anders zes over elkaar. */
+  balk?: boolean;
+}) {
+  const id = useId();
+  const knop = useRef<HTMLButtonElement>(null);
+  const lijst = useRef<HTMLSelectElement>(null);
+  const [voorbij, setVoorbij] = useState(false);
+  const { groepen, varianten } = product;
+  const variant = gekozen(varianten, keuze);
+  const cents = variant?.cents ?? laagste(varianten, keuze) ?? laagste(varianten, {}) ?? 0;
+  const passend = varianten.filter((v) => Object.entries(keuze).every(([g, w]) => v.keuzes[g] === w));
+  const uitverkocht = passend.every((v) => v.voorraad === "uitverkocht");
+  const naam = passend[0]?.naam ?? product.naam;
+  const voorraad = variant?.voorraad ?? (uitverkocht ? "uitverkocht" : "op-voorraad");
+
+  // De balk komt pas als de bestelknop boven uit beeld is geschoven: nooit twee grote knoppen tegelijk.
+  useEffect(() => {
+    const el = knop.current;
+    if (!el || !balk) return;
+    const kijker = new IntersectionObserver(([e]) => setVoorbij(!e.isIntersecting && e.boundingClientRect.top < 0));
+    kijker.observe(el);
+    return () => {
+      kijker.disconnect();
+      setVoorbij(false);
+    };
+  }, [balk, uitverkocht]);
+
+  const bestel = () => {
+    if (variant) return onBestel(mandregel(variant, groepen, product.naam, product.foto));
+    // Nog geen maat: open de lijst. Niet elke browser kan dat; de focus en het scrollen werken altijd.
+    const el = lijst.current;
+    el?.scrollIntoView({ block: "center" });
+    el?.focus();
+    try {
+      el?.showPicker();
+    } catch {
+      /* de klant opent hem zelf */
+    }
+  };
+
+  const veld = (g: KeuzeGroep) => {
+    const rest = Object.fromEntries(Object.entries(keuze).filter(([naam]) => naam !== g.naam));
+    const basis = {
+      gekozen: keuze[g.naam],
+      onKies: (waarde: string) => onKeuze(g.naam, waarde),
+      uitverkocht: (waarde: string) => optieUit(varianten, rest, g.naam, waarde),
+      prijs: (waarde: string) => laagste(varianten, { ...rest, [g.naam]: waarde }),
+    };
+    switch (g.soort) {
+      case "bolletjes":
+        return <Kleurkeuze groep={g} {...basis} />;
+      case "fotos":
+        return <Fotokeuze groep={g} {...basis} />;
+      case "aantal":
+        return <Aantalkeuze groep={g} {...basis} />;
+      case "vakken":
+        return <Vakkenkeuze groep={g} {...basis} />;
+      case "lijst":
+        return (
+          <Maatlijst
+            groep={g}
+            {...basis}
+            id={`${id}-${g.naam}`}
+            lijst={lijst}
+            hulp={g.hulp && <Maathulp maten={g.hulp} gekozen={keuze[g.naam]} onKies={basis.onKies} uitverkocht={basis.uitverkocht} onderwerp={product.onderwerp} />}
+          />
+        );
+    }
+  };
+
+  return (
+    <div>
+      <Heading as="h1" className="letter-product">
+        {naam}
+      </Heading>
+      <div className="mt-2">
+        <RecensieScore plek="product" />
+      </div>
+      <p aria-live="polite" className="mt-4 flex items-baseline gap-2">
+        <span className="letter-prijs">
+          <span className="sr-only">SRD </span>
+          {bedrag(usdCentsToSrd(cents))}
+        </span>
+        <span className="text-tekst text-muted">{dollar(cents)}</span>
+      </p>
+      <div className="mt-4">
+        <ProductPunten punten={product.punten} />
+      </div>
+      {groepen.length > 0 && (
+        <div className="mt-6 grid gap-6">
+          {groepen.map((g) => (
+            <div key={g.naam}>{veld(g)}</div>
+          ))}
+        </div>
+      )}
+      <div className="mt-6 grid gap-3">
+        {uitverkocht ? (
+          <Seintje
+            // Een andere keuze is een andere aanvraag: begin opnieuw.
+            key={Object.values(keuze).join()}
+            wat={seintjeOver(varianten, keuze, product.ditProduct)}
+            beginNummer={beginNummer}
+            onVerstuur={(nummer) => onSeintje(nummer, variant ?? passend[0] ?? varianten[0])}
+          />
+        ) : (
+          <>
+            <VoorraadRegel voorraad={voorraad} />
+            <Knop ref={knop} groot onClick={bestel}>
+              In winkelmand
+            </Knop>
+            {product.spaarpunten !== false && <Puntenbalk punten={punten(cents)} ingelogd={ingelogd} />}
+          </>
+        )}
+      </div>
+      {balk && voorbij && !uitverkocht && <Bestelbalk naam={naam} keuze={variant ? groepen.map((g) => variant.keuzes[g.naam]).join(", ") : ""} cents={cents} foto={variant?.foto ?? product.foto} onBestel={bestel} />}
+    </div>
+  );
+}

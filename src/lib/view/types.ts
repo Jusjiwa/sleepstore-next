@@ -52,3 +52,27 @@ export interface VraagAntwoord {
   /** null: er is nog geen goedgekeurde tekst. */
   antwoord: string | null;
 }
+
+/** Een foto in de galerij. Met maten volgt de grote foto op desktop zijn eigen verhouding. */
+export interface Foto {
+  src: string;
+  alt: string;
+  breedte?: number;
+  hoogte?: number;
+  /** Product los op een effen achtergrond: helemaal in beeld in plaats van bijgesneden. */
+  vrijstaand?: boolean;
+}
+
+export interface FilmInGalerij {
+  src: string;
+  poster: string;
+  titel: string;
+}
+
+/** Iconen die een product mag kiezen; de tekening staat in components/product/ProductPunten.tsx. */
+export type IcoonNaam = "houding" | "lagen" | "wind" | "hoogte" | "wolk" | "bloem" | "veer" | "sneeuw" | "hart" | "pakket" | "maat" | "rekt" | "kroon" | "cadeau" | "biljet" | "datum";
+
+export interface ProductPunt {
+  icoon: IcoonNaam;
+  tekst: string;
+}

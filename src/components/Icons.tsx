@@ -2,6 +2,23 @@
 // zodat lijndikte, maat en vorm overal gelijk zijn. Enige uitzondering: het WhatsApp beeldmerk (een merklogo).
 // Decoratief: aria-hidden; de knop of tekst ernaast draagt de betekenis.
 import {
+  Banknote,
+  CalendarCheck,
+  CircleCheck,
+  Cloud,
+  Crown,
+  Download,
+  Expand,
+  FileText,
+  Heart,
+  PackageCheck,
+  PiggyBank,
+  Receipt,
+  RulerDimensionLine,
+  Share2,
+  SlidersHorizontal,
+  Snowflake,
+  Upload,
   ArrowRight,
   Landmark,
   Phone,
@@ -78,6 +95,25 @@ export const LayersIcon = icon(Layers);
 export const AdjustIcon = icon(MoveVertical);
 // Kenmerk over allergie (de tekst zelf staat in config/claims.ts): doorgestreepte kiem, gekozen door de eigenaar.
 export const AllergyIcon = icon(GermOff);
+// Productpunten, elk met een eigen icoon. De naam in een product verwijst hierheen (components/product/ProductPunten.tsx).
+export const SneeuwIcon = icon(Snowflake);
+export const HartIcon = icon(Heart);
+export const WolkIcon = icon(Cloud);
+export const KroonIcon = icon(Crown);
+export const RektIcon = icon(Expand);
+export const PakketIcon = icon(PackageCheck);
+export const MaatIcon = icon(RulerDimensionLine);
+export const BiljetIcon = icon(Banknote);
+export const DatumIcon = icon(CalendarCheck);
+// Sparen, betalen en account
+export const SpaarvarkenIcon = icon(PiggyBank);
+export const DeelIcon = icon(Share2);
+export const UploadIcon = icon(Upload);
+export const DownloadIcon = icon(Download);
+export const BonIcon = icon(Receipt);
+export const BestandIcon = icon(FileText);
+export const GeluktIcon = icon(CircleCheck);
+export const FilterIcon = icon(SlidersHorizontal);
 export const InfoIcon = icon(Info);
 export const ClockIcon = icon(Clock);
 export const HouseIcon = icon(House);

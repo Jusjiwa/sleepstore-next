@@ -5,19 +5,19 @@ import { SterIcon } from "../Icons";
 
 /**
  * "4.9/5 ster 19 recensies en 10.000+ tevreden klanten".
- * titel: onder de titel van het recensieblok, zonder link. regel: in de USP rij, "19 recensies" is dan een link.
+ * titel: onder de titel van het recensieblok, zonder link. product: onder de productnaam, met een gewone link. regel: in de USP rij, "19 recensies" is dan een link.
  */
-export function RecensieScore({ plek = "titel", klanten = true }: { plek?: "titel" | "regel" | "telefoonregel"; klanten?: boolean }) {
+export function RecensieScore({ plek = "titel", klanten = true }: { plek?: "titel" | "product" | "regel" | "telefoonregel"; klanten?: boolean }) {
   const aantal = `${SCORE.aantal} recensies`;
-  const uiterlijk = { titel: "letter-klein md:text-tekst md:leading-6 gap-1 md:gap-1.5", regel: "text-knop font-medium gap-1.5", telefoonregel: "letter-klein gap-1" }[plek];
+  const uiterlijk = { product: "letter-klein md:text-knop gap-1 md:gap-1.5", titel: "letter-klein md:text-tekst md:leading-6 gap-1 md:gap-1.5", regel: "text-knop font-medium gap-1.5", telefoonregel: "letter-klein gap-1" }[plek];
   const link = plek !== "titel";
   return (
-    <p className={`flex items-center whitespace-nowrap ${uiterlijk} ${link ? "text-muted" : ""}`}>
+    <p className={`flex items-center whitespace-nowrap ${uiterlijk} ${link && plek !== "product" ? "text-muted" : ""}`}>
       <b className="font-bold text-ink">{SCORE.cijfer}</b>
       <SterIcon className={plek === "regel" ? "size-4.5" : plek === "titel" ? "size-4 md:size-4.5" : "size-4"} />
       <span>
         {link ? (
-          <Link href={LINKS.recensies} prefetch={voorladen(LINKS.recensies)} className="streep relative font-bold text-ink after:absolute after:-inset-x-1 after:-inset-y-3">
+          <Link href={LINKS.recensies} prefetch={voorladen(LINKS.recensies)} className={`streep relative ${plek === "product" ? "" : "font-bold"} text-ink after:absolute after:-inset-x-1 after:-inset-y-3`}>
             {aantal}
           </Link>
         ) : (

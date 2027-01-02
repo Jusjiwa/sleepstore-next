@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 /** Elke pagina die bij deze ronde hoort. Een nieuwe pagina komt hier bij. */
-const PAGINAS = ["/", "/ontwikkel", "/hoeslakens", "/product/hotel-verenkussen"];
+/** Elke controlepagina heeft zijn eigen voorbeelden, dus daar staan meer h1 op. */
+const CONTROLE = ["/ontwikkel", "/ontwikkel/product"];
+const PAGINAS = ["/", ...CONTROLE, "/hoeslakens", "/product/hotel-verenkussen"];
 const BREEDTES = [360, 390, 768, 1100, 1440];
 
 for (const pagina of PAGINAS) {
@@ -12,7 +14,7 @@ for (const pagina of PAGINAS) {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${pagina} op ${width}`).toBeLessThanOrEqual(0);
     }
-    await expect(page.locator("main h1")).toHaveCount(1);
+    if (!CONTROLE.includes(pagina)) await expect(page.locator("main h1")).toHaveCount(1);
   });
 }
 
