@@ -8,6 +8,7 @@
  *   GET  /wc-sleepstore/v1/customers/12/points         saldo
  *   POST /wc-sleepstore/v1/customers/12/points/redeem  {key, employee} geeft een code van 5 dollar
  *   POST /wc-sleepstore/v1/stock-alert                 klant in de winkel wil bericht als iets binnen is
+ *   POST /wc-sleepstore/v1/orders/12/hold              bestelling van de site aan de kassa, zie docs/contracts/kassa-bestellingen.md
  *   GET, POST /wc-sleepstore/v1/orders/12/messages     WhatsApp over een bestelling, zie docs/contracts/kassa-berichten.md
  *
  * Bestellingen van de kassa gaan via de plugin SleepStore POS Companion (repo sleepstore-pos). Die code is besloten en staat dus
@@ -44,6 +45,30 @@ final class SSC_Kassa {
         return ['found' => true, 'id' => $id, 'firstName' => $c->get_first_name() ?: $c->get_billing_first_name(), 'lastName' => $c->get_last_name() ?: $c->get_billing_last_name(), 'phone' => SSC_Phone::display($p['digits']), 'points' => SSC_Store::enabled('punten') ? SSC_Points::balance($id) : null];
     }
 
+    public static function hold(WP_REST_Request $req): array {
+        $o = wc_get_order((int) $req['id']);
+        if (!$o instanceof WC_Order) throw new SSC_Error('ssc_not_found', 'Deze bestelling bestaat niet.', 404);
+        $in = SSC_Module::body($req);
+        $staff = SSC_Module::text($in['employee'] ?? '', 40);
+        if ($staff === '') throw new SSC_Error('ssc_fields', 'De naam van de medewerker ontbreekt.', 400);
+        if (!SSC_Proof::ours($o)) return ['site' => false]; // gewone bestelling: Core doet er vanzelf niets mee
+        [$o, $reopened] = SSC_Expire::till($o->get_id(), $staff, ($in['reopen'] ?? false) === true);
+        return ['site' => true, 'reopened' => $reopened, 'soldOut' => SSC_Stock::short($o)] + self::view($o);
+    }
+
+    private static function view(WC_Order $o): array {
+        return apply_filters('ssc_kassa_view', ['proof' => $o->is_paid() ? null : SSC_Proof::summary($o), 'expired' => SSC_Expire::expired($o)], $o);
+    }
+
+    /** Extra veld bij één bestelling in de gewone API van WooCommerce, niet in lijsten. Elke keer berekend, dus loopt nooit achter. */
+    public static function order_field($res, $o, $req) {
+        if (!$req['id']) return $res;
+        $data = $res->get_data();
+        $data['sleepstore'] = $o->get_meta('_ssh_source') === SSC_Proof::SOURCE ? self::view($o) : null;
+        $res->set_data($data);
+        return $res;
+    }
+
     public static function routes(): void {
         self::route('GET', '/rates', function () {
             self::need('koersen');
@@ -56,8 +81,9 @@ final class SSC_Kassa {
         });
         self::route('POST', '/customers/(?P<id>\d+)/points/redeem', function ($req) {
             self::need('punten');
-            return SSC_Points::redeem(self::customer((int) $req['id'])->get_id(), (string) $req->get_param('key'), get_current_user_id());
+            return SSC_Points::redeem(self::customer((int) $req['id'])->get_id(), (string) $req->get_param('key'), get_current_user_id(), (string) $req->get_param('employee'));
         });
+        self::route('POST', '/orders/(?P<id>\d+)/hold', [self::class, 'hold']);
         self::route('GET', '/orders/(?P<id>\d+)/messages', [SSC_Messages::class, 'kassa_view']);
         self::route('POST', '/orders/(?P<id>\d+)/messages', [SSC_Messages::class, 'kassa_send']);
         self::route('POST', '/stock-alert', function ($req) {
@@ -84,6 +110,7 @@ final class SSC_Kassa {
 
     public static function boot(): void {
         add_action('rest_api_init', [self::class, 'routes']);
+        add_filter('woocommerce_rest_prepare_shop_order_object', [self::class, 'order_field'], 10, 3);
         // Laatste contact, voor het overzicht. wc-sspos is de losse plugin van de kassa.
         add_filter('rest_post_dispatch', function ($res, $server, $req) {
             if (preg_match('#^/wc-(sleepstore|sspos)/#', $req->get_route()) && $res->get_status() < 400) SSC_Admin::seen('kassa');

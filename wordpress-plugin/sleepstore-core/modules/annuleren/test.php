@@ -178,6 +178,72 @@ SSC_Expire::keep($n, false, $staff);
 T::same('weer meelopen begint met een herinnering', [[$n], []], [($r = SSC_Expire::run($noon + 5 * $D))['reminded'], $r['cancelled']]);
 T::throws('alleen bestellingen van de nieuwe site', 'ssc_order', fn() => SSC_Expire::keep(999999, true, $staff));
 
+// De klant staat aan de kassa
+$api = function (string $m, string $path, array $body = [], array $q = []) use ($staff) {
+    wp_set_current_user($staff);
+    $r = new WP_REST_Request($m, $path); $r->set_query_params($q);
+    if ($m !== 'GET') { $r->set_body(wp_json_encode($body)); $r->set_header('Content-Type', 'application/json'); }
+    $res = rest_do_request($r); wp_set_current_user(0);
+    return $res;
+};
+$hold = fn(int $id, array $more = []) => $api('POST', "/wc-sleepstore/v1/orders/$id/hold", $more + ['employee' => 'Naomi']);
+$meta = fn(int $id) => array_map(fn($m) => [$m->key, $m->value], $get($id)->get_meta_data());
+$old = function (int $id) use ($D) { $o = wc_get_order($id); $o->update_meta_data('_ssc_till_at', (string) (time() - $D - 1)); $o->save(); };
+$q = new WP_REST_Request('POST', "/wc-sleepstore/v1/orders/$n/hold");
+T::same('hold zonder sleutel', 401, rest_do_request($q)->get_status());
+$drop($n); T::$sent = [];
+$s1 = $make(8);
+T::same('hold op een gewone bestelling van de site', ['site' => true, 'reopened' => false, 'soldOut' => [], 'proof' => null, 'expired' => false], $hold($s1)->get_data());
+T::same('aan de kassa: geen herinnering', [[], []], [SSC_Expire::run($noon)['reminded'], T::$sent]);
+$old($s1);
+T::same('een dag later loopt de klok weer, met eerst een herinnering', [$s1], SSC_Expire::run($noon)['reminded']);
+$hold($s1);
+T::same('herinnerd en dan aan de kassa: vervalt niet', 'on-hold', [SSC_Expire::run($noon + 2 * $D), $st($s1)][1]);
+$up($s1, 'kassa');
+T::same('kassa ziet het bewijs', 'new', $hold($s1)->get_data()['proof']['status']);
+T::same('en in de gewone bestelling van WooCommerce', ['new', false], [($v = $api('GET', "/wc/v3/orders/$s1")->get_data()['sleepstore'])['proof']['status'], $v['expired']]);
+T::ok('niet in een lijst', !array_key_exists('sleepstore', $api('GET', '/wc/v3/orders', [], ['per_page' => 1])->get_data()[0]));
+$row = SSC_Proof::of($s1); SSC_Proof::reject((int) end($row)->id, 'amount', $staff); as_unschedule_all_actions('ssc_notify');
+T::same('afgekeurd bewijs', 'rejected', $hold($s1)->get_data()['proof']['status']);
+$wpdb->insert(SSC_Store::t('inbox'), ['wamid' => 'w2', 'sender' => '5978123456', 'status' => 'new', 'media' => '1', 'created' => time()]);
+T::same('misschien een bewijs via WhatsApp', ['status' => 'maybe', 'at' => null], $hold($s1)->get_data()['proof']);
+SSC_Store::run('DELETE FROM ' . SSC_Store::t('inbox'));
+$o = $get($s1); $o->payment_complete();
+T::same('intussen betaald: niet nog een keer', ['409 ssc_paid', null], [$code($hold($s1)), $api('GET', "/wc/v3/orders/$s1")->get_data()['sleepstore']['proof']]);
+T::same('zonder medewerker', '400 ssc_fields', $code($hold($s1, ['employee' => ' '])));
+T::same('onbekend', '404 ssc_not_found', $code($hold(999999)));
+$dec = $make(8, ['_ssh_source' => '', '_ssd_source' => 'sleepstore_december_v1']); $was = $meta($dec);
+T::same('andere bestelling: niets mee te doen', [['site' => false], $was, null], [$hold($dec)->get_data(), $meta($dec), $api('GET', "/wc/v3/orders/$dec")->get_data()['sleepstore']]);
+
+$s2 = $make(8); $expire($s2); $r = $hold($s2); $was = $meta($s2);
+T::same('vervallen: eerst vragen, er verandert niets', ['409 ssc_expired', null, [], 'cancelled', false], [$code($r), $r->get_data()['data']['proof'], $r->get_data()['data']['soldOut'], $st($s2), in_array('_ssc_till_at', array_column($was, 0), true)]);
+T::same('"true" als tekst is geen ja', '409 ssc_expired', $code($hold($s2, ['reopen' => 'true'])));
+$post('/payment/restore', $s2); $mails = [];
+T::same('weer open', [true, false, 'on-hold', ''], [($r = $hold($s2, ['reopen' => true])->get_data())['reopened'], $r['expired'], $st($s2), $get($s2)->get_meta('_ssh_cancel_reason')]);
+T::same('zonder mail aan de klant', [], preg_grep('/ontvangen|received/i', $mails));
+T::same('nog eens: al open', ['200 goed', false], [$code($r = $hold($s2, ['reopen' => true])), $r->get_data()['reopened']]);
+$old($s2);
+T::same('niet betaald: eerst een herinnering, daarna vervallen', [[$s2], [$s2]], [SSC_Expire::run($noon)['reminded'], SSC_Expire::run($noon + $D)['cancelled']]);
+T::same('de klant kan die niet nog eens terughalen', null, $post('/payment/view', $s2)->get_data()['restore']);
+$s3 = $make(8, [], 'cancelled');
+T::same('door een medewerker geannuleerd: blijft dicht', ['409 ssc_cancelled', 'cancelled'], [$code($hold($s3, ['reopen' => true])), $st($s3)]);
+
+// Medewerker zet een vervallen bestelling met de hand terug, en annuleert hem later zelf
+$s4 = $make(8); $expire($s4); $o = $get($s4); $o->update_status('on-hold');
+T::same('met de hand terug: niet meer vervallen', '', $get($s4)->get_meta('_ssh_cancel_reason'));
+$get($s4)->update_status('cancelled');
+T::same('daarna zelf geannuleerd: de klant haalt hem niet terug', null, $post('/payment/view', $s4)->get_data()['restore']);
+
+// Tegelijk annuleren en afrekenen: wie eerst is wint, nooit allebei
+for ($i = 0; $i < 2; $i++) {
+    $s5 = $make(8, ['_ssc_reminded_at' => (string) ($noon - 2 * $D)]);
+    $out = T::parallel(6, "\$a = fn() => SSC_Expire::run($noon); if (mt_rand(0, 1)) \$a(); try { SSC_Expire::till($s5, 'Naomi', false); echo 'vast'; } catch (SSC_Error \$e) { echo \$e->slug; } \$a();");
+    T::same('tegelijk: alle antwoorden kloppen met de bestelling', [$st($s5) === 'cancelled' ? 'ssc_expired' : 'vast'], array_values(array_unique($out)));
+    $drop($s5);
+}
+$drop($s1, $s2, $s3, $s4, $dec);
+$n = $make(6); SSC_Expire::run($noon + 5 * $D);
+
 // Schermen
 wp_set_current_user($staff);
 ob_start(); SSC_Expire::page(); $html = ob_get_clean();
