@@ -1,9 +1,11 @@
 "use server";
 // Formulieren van Mijn account. Werken ook zonder JavaScript (gewone formulierpost).
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { core, CoreError, type CoreSession } from "@/lib/server/core";
 import { coreConfigured } from "@/lib/server/env";
+import { loginStep } from "@/lib/server/login";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { clearSession, readSession, writeSession } from "@/lib/server/session";
 import { phoneProblem } from "@/lib/phone";
@@ -19,6 +21,7 @@ export interface FormState {
 const NOT_READY = "Inloggen werkt zodra de nieuwe site aan de winkel gekoppeld is. Bestellen zonder account kan altijd.";
 const email = z.string().trim().toLowerCase().max(120).pipe(z.email("Vul een geldig e-mailadres in."));
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
+const ip = async () => (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
 const message = (e: unknown) => (e instanceof CoreError ? e.message : "Er ging iets mis. Probeer het opnieuw.");
 
 async function start(session: CoreSession, next = "/account"): Promise<never> {
@@ -44,11 +47,9 @@ export async function requestCode(_: FormState, fd: FormData): Promise<FormState
   if (!coreConfigured()) return { error: NOT_READY };
   const e = email.safeParse(field(fd, "email"));
   if (!e.success) return { fields: { email: "Vul een geldig e-mailadres in." } };
-  try {
-    await core("POST", "/auth/code", { body: { email: e.data } });
-  } catch (err) {
-    return { error: message(err) };
-  }
+  const r = await loginStep({ step: "start", channel: "mail", target: e.data }, await ip());
+  // Net een code gestuurd: die werkt nog, dus door naar het invullen.
+  if (!r.ok && r.code !== "ssc_resend") return { error: r.message };
   return { codeSentTo: e.data };
 }
 
@@ -57,13 +58,11 @@ export async function verifyCode(_: FormState, fd: FormData): Promise<FormState>
   const to = field(fd, "email");
   const code = field(fd, "code").replace(/\D/g, "");
   if (code.length !== 6) return { codeSentTo: to, fields: { code: "De code heeft 6 cijfers." } };
-  let session: CoreSession;
-  try {
-    session = await core<CoreSession>("POST", "/auth/code/verify", { body: { email: to, code } });
-  } catch (err) {
-    return { codeSentTo: to, error: message(err) };
-  }
-  return start(session);
+  const r = await loginStep({ step: "verify", code });
+  if (!r.ok) return { codeSentTo: to, error: r.message };
+  // Het adres is nu van deze bezoeker, dus dit mag gezegd worden.
+  if (r.step !== "done") return { error: "Er is nog geen account met dit e-mailadres. Maak hieronder een account aan." };
+  redirect("/account");
 }
 
 const registerSchema = z.object({

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "core-check": "node scripts/core-check.mts",
+    "prebuild": "npm run core-check",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

@@ -14,7 +14,8 @@ de winkelindeling staat in de code, productgegevens komen uit WooCommerce.
 | Afrekenen (server) | `src/lib/server/checkout.ts`, `src/app/api/checkout/route.ts` |
 | Betaalpagina | `src/app/bestelling/[id]`, `src/components/PaymentScreen.tsx` |
 | Mijn account | `src/app/account`, `src/lib/server/account.ts`, `src/lib/server/session.ts` |
-| WordPress plugin voor accounts | `wordpress-plugin/sleepstore-core` |
+| Inloggen met een code (WhatsApp of mail) | `src/lib/server/login.ts`, `src/app/api/account/login` |
+| WordPress plugin SleepStore Core | `wordpress-plugin/sleepstore-core`, met eigen README |
 
 | Productteksten uit WooCommerce omzetten naar verhaalblokken, uitklappers en specificaties | `src/lib/catalog/content.ts` |
 | Secties van de productpagina (verhaal, winkel, veelgestelde vragen) | `src/components/shop/sections.tsx` |
@@ -89,7 +90,7 @@ Zonder WooCommerce sleutels draait alles in demo: echte producten en prijzen uit
 
 ## Live zetten (volgorde)
 
-1. Plugin `wordpress-plugin/sleepstore-core` op staging installeren, `SLEEPSTORE_CORE_SECRET` in `wp-config.php` en in de hosting.
+1. Plugin `wordpress-plugin/sleepstore-core` op staging installeren, `SLEEPSTORE_CORE_SECRET` in `wp-config.php` en in de hosting. Zonder deze plugin neemt de site geen echte bestellingen aan: hij voorkomt dubbele. WhatsApp aanzetten staat in de README van de plugin.
 2. WooCommerce sleutels, verzendzone en methode voor Paramaribo, webhook `product.*` naar `/api/woocommerce/webhook`.
 3. `DEMO_MODE=false`, testorder op staging, mails en factuur controleren.
 4. Pas daarna `LIVE_CHECKOUT_ENABLED=true` en `NEXT_PUBLIC_ALLOW_INDEXING=true`.

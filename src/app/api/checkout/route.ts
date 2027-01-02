@@ -3,6 +3,7 @@ import type { CheckoutResponse } from "@/lib/checkout-schema";
 import { processCheckout } from "@/lib/server/checkout";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { clientIp, sameOrigin } from "@/lib/server/request";
+import { readSession } from "@/lib/server/session";
 
 const MAX_BODY = 20_000;
 const STATUS: Record<string, number> = { validation: 400, price_changed: 409, out_of_stock: 409, rate_limited: 429, unavailable: 503, not_live: 503 };
@@ -22,6 +23,6 @@ export async function POST(req: NextRequest) {
   } catch {
     return invalid();
   }
-  const result = await processCheckout(body, { ip, userAgent: req.headers.get("user-agent") ?? undefined, fbp: req.cookies.get("_fbp")?.value, fbc: req.cookies.get("_fbc")?.value });
+  const result = await processCheckout(body, { session: await readSession(), ip, userAgent: req.headers.get("user-agent") ?? undefined, fbp: req.cookies.get("_fbp")?.value, fbc: req.cookies.get("_fbc")?.value });
   return reply(result);
 }

@@ -23,29 +23,37 @@ async function wooGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function loadLive(): Promise<Product[]> {
-  const ids = [...new Set(ALL_PRODUCT_IDS)];
-  const raw: WooProductRaw[] = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    raw.push(...(await wooGet<WooProductRaw[]>(`/products?include=${ids.slice(i, i + 100).join(",")}&per_page=100&status=publish`)));
-  }
-  const products = await Promise.all(
-    raw.map(async (p) => mapProduct(p, p.type === "variable" ? await wooGet<WooVariationRaw[]>(`/products/${p.id}/variations?per_page=100`) : [])),
-  );
-  return products.filter((p): p is Product => p !== null);
+const VARIATION_FIELDS = "id,parent_id,status,price,regular_price,stock_status,attributes,image";
+
+/** Per honderd en na elkaar: tientallen verzoeken tegelijk legden de winkel stil, ook voor de bestelling die liep. */
+async function getAll<T>(ids: number[], path: string): Promise<T[]> {
+  const all: T[] = [];
+  for (let i = 0; i < ids.length; i += 100) all.push(...(await wooGet<T[]>(`${path}&per_page=100&include=${ids.slice(i, i + 100).join(",")}`)));
+  return all;
+}
+
+export async function loadLive(): Promise<Product[]> {
+  const raw = await getAll<WooProductRaw>([...new Set(ALL_PRODUCT_IDS)], "/products?status=publish");
+  // /variations geeft varianten van alle producten samen (WooCommerce 10.3 en nieuwer).
+  const variations = await getAll<WooVariationRaw>(raw.flatMap((p) => p.variations ?? []), `/variations?_fields=${VARIATION_FIELDS}`);
+  return raw.map((p) => mapProduct(p, variations.filter((v) => v.parent_id === p.id))).filter((p): p is Product => p !== null);
 }
 
 /** Alle producten van de winkelstructuur. Valt live ophalen uit, dan de momentopname (de site blijft werken). */
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
-  cacheLife("hours");
   cacheTag(CATALOG_TAG);
   if (wooConfigured()) {
     try {
-      return await loadLive();
+      const live = await loadLive();
+      cacheLife("hours");
+      return live;
     } catch (e) {
       console.error("catalog_live_failed", e instanceof Error ? e.message : "unknown");
+      cacheLife("minutes"); // straks opnieuw proberen, niet pas over een uur
+      return snapshot.products as Product[];
     }
   }
+  cacheLife("hours");
   return snapshot.products as Product[];
 }
