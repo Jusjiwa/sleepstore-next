@@ -121,7 +121,7 @@ onderdeel (of als server action). Gedeelde types staan in `src/lib/view/types.ts
 | Onderdeel | Props |
 |---|---|
 | `Kassa` (c) | `info: CheckoutInfo`, `ingelogd`, `klant`, `recensies`. Koppelt `Afrekenen` aan de mand en `POST /api/checkout` |
-| `Afrekenen` (c) | `regels: OverzichtRegel[]`, `bezorgCents\|null`, `koers?`, `punten?: PointsOffer\|null`, `ingelogd?`, `klant?`, `bewaard?`, `onInvoer?`, `meldingen?`, `recensies?`, `preorder?: {let?: {vet, tekst}}` (zonder `let`: alles is pre-order), `onbekend?`, `dicht?`, `onInloggen`, `onWijzig`, `onNieuw`, `onBestel(bestelling) => Promise<Tegenslag\|null>` (null is gelukt) |
+| `Afrekenen` (c) | `regels: OverzichtRegel[]`, `bezorgCents\|null`, `koers?`, `punten?: PointsOffer\|null`, `ingelogd?`, `klant?`, `bewaard?`, `onInvoer?`, `meldingen?`, `recensies?`, `preorder?: {let?: {vet, tekst}}` (zonder `let`: alles is pre-order), `onbekend?`, `dicht?`, `onInloggen`, `onWijzig`, `onNieuw`, `onBestel(bestelling) => Promise<Tegenslag\|null>` (null is gelukt). `onInvoer` krijgt alleen wat de klant zelf typte of koos, nooit wat uit `klant` kwam |
 | `Bestelling` | `gegevens: {voornaam, achternaam, telefoon, email}`, `ontvangst`, `adres\|null`, `munt`, `punten`, `aanbiedingen` |
 | `Besteloverzicht` | `regels`, `ontvangst`, `ontvangstCents\|null`, `productenCents?`, `kortingCents?`, `kortingVerwerkt?` (de korting zit al in de regels), `totaal: Bedragen`, `munt?`, `reken?`, `onWijzig?`, `children?` |
 | `Ontvangstkeuze` (c) | `gekozen`, `onKies`, `bezorgCents\|null`, `adres`, `onAdres`, `onVerlaat?`, `straatFout?`, `straatGoed?`, `alleenPreorder?`, `reken?` |

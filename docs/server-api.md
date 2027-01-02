@@ -100,7 +100,7 @@ Codes: `validation` 400, `ssc_not_found` 404, `ssc_proof_gone` 404, `ssc_proof_c
 Punten: `const n = maxPoints(points, goodsCents)`. Bij 0 de keuze weglaten, anders aan of uit. Korting: `pointsDiscountCents(points, n)`. Ze staan in `src/lib/checkout-schema.ts`.
 
 `POST /api/checkout` met een `CheckoutRequestInput`. Nieuw: `usePoints` (0 of `n`; `expectedTotalCents` is na de korting), `currency`, `offers` (`true` als de klant "Stuur mij aanbiedingen per e-mail" aanvinkte), `startToken`, en per regel `reco` uit de winkelmand.
-Maak één `checkoutId` per bestelpoging en houd hem gelijk bij opnieuw proberen.
+Maak één `checkoutId` per mand en houd hem gelijk bij opnieuw proberen, herladen en in een ander tabblad. Verandert de mand, dan een nieuw `checkoutId`. `pogingVoor(regels)` in `components/afrekenen/opslag.ts` doet dit; het id staat met de mand in localStorage.
 
 Goed: `{ ok: true, mode, order, redirect }`. Ga naar `redirect`, ook in de demo.
 

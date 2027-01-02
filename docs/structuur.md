@@ -16,6 +16,7 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 - **404:** elke zone heeft een `not-found.tsx` en een vangroute (`[...rest]`). Een pagina roept `notFound()` aan en geeft in `generateMetadata` de titel "Deze pagina bestaat niet" terug. Zet `export const ensureStatic = "navigation"` op een pagina met een slug (zoals nu bij product en categorie), anders is het eerste antwoord 200.
 - **`/betalen/[id]`:** zet `page.tsx` naast de map `[[...rest]]`; de gewone route wint. Kop, voet en `<main>` komen uit de layout.
 - **Nooit** `<Tracking>`, `ViewContent`, `meta-client` of `ga-client` in `(prive)` of `(kaal)`, en nooit een sleutel in een adres in `(winkel)`.
+- **Hotjar** neemt het scherm op en draait daarom niet op `/afrekenen`. De Pixel en Analytics wel. De enige plek voor die regel is `magOpnemen()` in `lib/meten.ts`. Formulier, besteloverzicht en inlogvenster hebben daarbovenop `data-hj-suppress`.
 - Letters, `globals.css`, `<html>` en `<body>` staan één keer, in `src/components/layout/Document.tsx`. Header, footer, `<main id="inhoud">` en de winkelmand staan in `Kader.tsx`. Een pagina zet dus zelf geen `<main>`.
 
 `tests/e2e/zones.spec.ts` bewaakt dit. In de demo zijn de ID's van de meetscripts altijd leeg, dus daar bewijst hij alleen dat het stil blijft. `npm run test:meten` bouwt buiten de demo met nep ID's en een nepwinkel op de eigen computer, en laat zien dat de scripts in `(winkel)` wel laden en daarbuiten niet. De nepwinkel geeft koers 41 in plaats van de ingebouwde 39: `tests/e2e/koers.spec.ts` bewijst dat server en browser die allebei gebruiken. Bouw daarna opnieuw: er staat dan een bouw buiten de demo in `.next`.
@@ -28,6 +29,7 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 | Kaart in beeld | `kaartenIn` geeft een `CardProduct` (`@/lib/view/types`) en past zo in `Winkelkaart`, `Raster` en `Productblok` |
 | Bedragen | `@/lib/money`: `bedragKaart`, `bedragMand`, `bedragDelen`, `bespaarTekst`, `dollars`, `allCurrencies`. Nergens zelf omrekenen of afronden |
 | Teksten | `@/content`: `PRODUCTTEKSTEN[p.sleutel]`, `CATEGORIETEKSTEN[slug]`, `KUSSENKAARTEN`, `LAKENSET_KEUZEHULP`, `vragenBijProduct`, `vragenBijCategorie`, `homepageVragen`, `vragenpagina`, `voorwaarden`, `CONTACTRIJEN`. Geef `await bezorgen()` mee aan vragen en voorwaarden |
+| Matrashoogte van de lakenset | `LAKENSET_MATRASHOOGTE` in `@/content/specificaties`: één getal voor elke tekst, vraag en specificatie. Daar staan ook de specificaties die de winkel niet heeft |
 | Titel, omschrijving, vast adres | `@/lib/seo`: `metadataVan(PAGINAS.contact)`, `metadataVan(categorieSeo(slug))`, `metadataVan(productSeo(pagina), beeld)` |
 | Gestructureerde data | `<JsonLd blokken={…} />` uit `@/components/JsonLd`, met `productBlokken(pagina)` of `kruimelpad(kruimelsVoorPagina(naam, pad))`. Zelfde kruimels als in beeld. Nooit sterren, recensies of vragen |
 | Menu en productrijen | `menuPunten()` en `productrijen()` uit `@/lib/view` |
@@ -49,6 +51,18 @@ Elke zone heeft een eigen root layout. Van de ene naar de andere zone is daardoo
 - Lees op een pagina uit de winkel nooit de sessie buiten een `<Suspense>`: dan kan de pagina niet meer vooraf klaarstaan.
 
 - Het adres lezen op een vooraf gebouwde pagina gaat met `<AdresLezer onAdres={…} />`. Gebruik `useSearchParams` nooit rechtstreeks in een groot onderdeel: dan wordt dat bij het laden vervangen en gaat een vroege tik verloren.
+
+## Wat de browser bewaart
+
+| Sleutel | Waar | Wat |
+|---|---|---|
+| `ss_cart_v1` | localStorage | De winkelmand. Alleen adressen onder `/product/`, en alleen foto's van de site of uit de mediabibliotheek van de winkel |
+| `ss_ingelogd` | localStorage, geen cookie | Alleen `1`: het poppetje in de kop is dan een link in plaats van de pop-up. Bewijst niets; de sessie zelf is de httpOnly cookie |
+| `ss_checkout_id_v1` | localStorage | Het `checkoutId` met de mand waar het bij hoort |
+| `ss_afrekenen_v1` | sessionStorage | Alleen wat de klant zelf typte bij het afrekenen. Nooit wat uit zijn account kwam |
+| `ss_checkout_begonnen_v1` | sessionStorage | Of InitiateCheckout al is gemeld |
+
+Alles van het afrekenen staat in `components/afrekenen/opslag.ts`. `wisAfrekenen()` wist het na een bestelling en bij uitloggen; bewaart afrekenen iets nieuws, zet het dan daar bij.
 
 Nooit wijzigen: `docs/contracts` (dat is de afspraak met de plugin).
 
