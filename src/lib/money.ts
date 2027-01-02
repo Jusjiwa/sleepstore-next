@@ -81,3 +81,25 @@ export const formatUsdSrd = (cents: number, exact = false) => `${formatUsd(cents
 
 /** Alle drie de bedragen voor één definitief USD totaal. */
 export const allCurrencies = (usdCents: number, rates?: Rates) => ({ usdCents, srd: usdCentsToSrd(usdCents, rates), eur: usdCentsToEur(usdCents, rates) });
+
+// ---- Weergave per plek (eigenaar: overal SRD voorop, nooit dollarcenten, nergens "vanaf") ----
+
+/** Hele dollars: "$89". Een prijs met centen komt in de winkel niet voor; zou hij er toch zijn, dan ronden we af. */
+export const dollars = (cents: number): string => formatUsd(Math.round((assertCents(cents), cents) / 100) * 100);
+
+/** Kaart, slider en overzicht: alleen het SRD bedrag, "3.471". */
+export const bedragKaart = (cents: number, rates?: Rates): string => group(usdCentsToSrd(cents, rates), ".");
+
+/** Productpagina: het SRD bedrag groot met de dollarprijs klein ernaast. */
+export const bedragProduct = (cents: number, rates?: Rates): { srd: string; usd: string } => ({ srd: bedragKaart(cents, rates), usd: dollars(cents) });
+
+/** Winkelmand, afrekenen en lopende tekst: "SRD 3.471 ($89)". */
+export const bedragMand = (cents: number, rates?: Rates): string => `${formatSrd(usdCentsToSrd(cents, rates))} (${dollars(cents)})`;
+
+/** In het aantalvakje bij kussens: "Bespaar SRD 468 (10%)". null als er geen korting is. */
+export const bespaarTekst = (bespaarCents: number, procent: number, rates?: Rates): string | null => (bespaarCents > 0 && procent > 0 ? `Bespaar ${formatSrd(usdCentsToSrd(bespaarCents, rates))} (${procent}%)` : null);
+
+/** Totaal van een bestelling: eerst alle dollars optellen, daarna één keer omrekenen. Nooit afgeronde SRD regels optellen. */
+export function totaal(regels: { priceCents: number; qty: number }[], bezorgkostenCents = 0, rates?: Rates) {
+  return allCurrencies(regels.reduce((n, r) => n + r.priceCents * r.qty, bezorgkostenCents), rates);
+}

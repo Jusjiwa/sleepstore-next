@@ -8,7 +8,8 @@ export const attributeOrder = (names: string[]) => [...names].sort((a, b) => (OR
 export function optionLabel(value: string): { main: string; note: string } {
   let v = value.trim();
   const notes: string[] = [];
-  const name = /\s+[–-]\s+([A-Za-z][\w ]*)$/.exec(v);
+  // De momentopname schrijft het streepje al als komma: "…, Queen".
+  const name = /(?:\s+[–-]|,)\s+([A-Za-z][\w ]*)$/.exec(v);
   if (name) {
     notes.push(name[1].trim());
     v = v.slice(0, name.index);

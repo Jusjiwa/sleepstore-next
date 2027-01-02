@@ -1,6 +1,6 @@
 {
  "source": "https://sleepstore.sr (Store API)",
- "fetchedAt": "2026-12-23T18:04:43.648Z",
+ "fetchedAt": "2027-01-02T01:21:24.772Z",
  "products": [
   {
    "id": 4418,
@@ -545,6 +545,7 @@
      "priceCents": 1300,
      "regularPriceCents": 1300,
      "stockStatus": "instock",
+     "stockLeft": 2,
      "image": null
     },
     {
@@ -1086,6 +1087,7 @@
      "priceCents": 2000,
      "regularPriceCents": 4300,
      "stockStatus": "instock",
+     "stockLeft": 14,
      "image": "https://sleepstore.sr/wp-content/uploads/2024/07/8720578058518-4-scaled-2048x1638.jpg"
     },
     {
@@ -1571,6 +1573,7 @@
      "priceCents": 2900,
      "regularPriceCents": 2900,
      "stockStatus": "instock",
+     "stockLeft": 1,
      "image": null
     },
     {
@@ -1756,7 +1759,7 @@
      },
      "priceCents": 6600,
      "regularPriceCents": 6600,
-     "stockStatus": "instock",
+     "stockStatus": "outofstock",
      "image": null
     },
     {
@@ -2168,6 +2171,7 @@
      "priceCents": 3000,
      "regularPriceCents": 3000,
      "stockStatus": "instock",
+     "stockLeft": 5,
      "image": null
     },
     {
@@ -2178,6 +2182,7 @@
      "priceCents": 3000,
      "regularPriceCents": 3000,
      "stockStatus": "instock",
+     "stockLeft": 10,
      "image": null
     }
    ],
@@ -2257,6 +2262,7 @@
      "priceCents": 7100,
      "regularPriceCents": 7100,
      "stockStatus": "instock",
+     "stockLeft": 1,
      "image": null
     },
     {
@@ -2440,6 +2446,7 @@
      "priceCents": 2500,
      "regularPriceCents": 2500,
      "stockStatus": "instock",
+     "stockLeft": 12,
      "image": null
     },
     {
@@ -2450,6 +2457,7 @@
      "priceCents": 3000,
      "regularPriceCents": 3000,
      "stockStatus": "instock",
+     "stockLeft": 4,
      "image": null
     }
    ],
@@ -2567,6 +2575,7 @@
    "priceCents": 2000,
    "regularPriceCents": 3600,
    "stockStatus": "instock",
+   "stockLeft": 14,
    "images": [
     {
      "src": "https://sleepstore.sr/wp-content/uploads/2025/01/Beauty_set_Pink-2-scaled-2048x2048.jpg",
@@ -2722,6 +2731,7 @@
    "priceCents": 2000,
    "regularPriceCents": 3600,
    "stockStatus": "instock",
+   "stockLeft": 14,
    "images": [
     {
      "src": "https://sleepstore.sr/wp-content/uploads/2025/01/Beauty_set_White-2-scaled-2048x2048.jpg",
@@ -3043,6 +3053,7 @@
      "priceCents": 3000,
      "regularPriceCents": 4000,
      "stockStatus": "instock",
+     "stockLeft": 4,
      "image": null
     }
    ],
@@ -3367,6 +3378,7 @@
      "priceCents": 5300,
      "regularPriceCents": 5300,
      "stockStatus": "instock",
+     "stockLeft": 3,
      "image": null
     }
    ],
@@ -3691,6 +3703,7 @@
      "priceCents": 5200,
      "regularPriceCents": 5200,
      "stockStatus": "instock",
+     "stockLeft": 4,
      "image": null
     },
     {
@@ -3859,6 +3872,7 @@
      "priceCents": 2400,
      "regularPriceCents": 2400,
      "stockStatus": "instock",
+     "stockLeft": 5,
      "image": null
     },
     {
@@ -3977,6 +3991,7 @@
      "priceCents": 2300,
      "regularPriceCents": 2300,
      "stockStatus": "instock",
+     "stockLeft": 5,
      "image": null
     },
     {
@@ -4317,6 +4332,7 @@
      "priceCents": 2300,
      "regularPriceCents": 2300,
      "stockStatus": "instock",
+     "stockLeft": 8,
      "image": null
     },
     {
@@ -4347,6 +4363,7 @@
      "priceCents": 3600,
      "regularPriceCents": 3600,
      "stockStatus": "instock",
+     "stockLeft": 3,
      "image": null
     }
    ],
@@ -4503,6 +4520,7 @@
      "priceCents": 4800,
      "regularPriceCents": 4800,
      "stockStatus": "instock",
+     "stockLeft": 10,
      "image": null
     },
     {
@@ -5093,6 +5111,7 @@
      "priceCents": 7700,
      "regularPriceCents": 7700,
      "stockStatus": "instock",
+     "stockLeft": 7,
      "image": null
     },
     {
@@ -5102,7 +5121,7 @@
      },
      "priceCents": 8300,
      "regularPriceCents": 8300,
-     "stockStatus": "instock",
+     "stockStatus": "outofstock",
      "image": null
     }
    ],
@@ -5593,6 +5612,7 @@
    "priceCents": 2600,
    "regularPriceCents": null,
    "stockStatus": "instock",
+   "stockLeft": 5,
    "images": [
     {
      "src": "https://sleepstore.sr/wp-content/uploads/2025/10/8720105610516_1920px.webp",
@@ -6456,6 +6476,7 @@
      "priceCents": 9900,
      "regularPriceCents": 9900,
      "stockStatus": "instock",
+     "stockLeft": 13,
      "image": null
     },
     {
@@ -6773,6 +6794,7 @@
      "priceCents": 8900,
      "regularPriceCents": 8900,
      "stockStatus": "instock",
+     "stockLeft": 8,
      "image": null
     },
     {
@@ -6783,6 +6805,7 @@
      "priceCents": 9800,
      "regularPriceCents": 9800,
      "stockStatus": "instock",
+     "stockLeft": 13,
      "image": null
     }
    ],
@@ -6885,6 +6908,7 @@
      "priceCents": 8900,
      "regularPriceCents": 8900,
      "stockStatus": "instock",
+     "stockLeft": 9,
      "image": null
     },
     {
@@ -6895,6 +6919,7 @@
      "priceCents": 9800,
      "regularPriceCents": 9800,
      "stockStatus": "instock",
+     "stockLeft": 14,
      "image": null
     }
    ],
@@ -6996,6 +7021,7 @@
      "priceCents": 7800,
      "regularPriceCents": 7800,
      "stockStatus": "instock",
+     "stockLeft": 9,
      "image": null
     },
     {
@@ -7006,6 +7032,7 @@
      "priceCents": 8500,
      "regularPriceCents": 8500,
      "stockStatus": "instock",
+     "stockLeft": 4,
      "image": null
     }
    ],
@@ -7150,6 +7177,7 @@
      "priceCents": 5100,
      "regularPriceCents": 5100,
      "stockStatus": "instock",
+     "stockLeft": 2,
      "image": null
     },
     {
@@ -7160,6 +7188,7 @@
      "priceCents": 5700,
      "regularPriceCents": 5700,
      "stockStatus": "instock",
+     "stockLeft": 2,
      "image": null
     }
    ],

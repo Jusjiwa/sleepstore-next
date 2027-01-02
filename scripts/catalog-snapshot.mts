@@ -34,6 +34,8 @@ interface StoreProduct {
   is_in_stock: boolean;
   is_on_backorder: boolean;
   is_purchasable: boolean;
+  /** Aantal dat over is, alleen als het onder de grens "bijna uitverkocht" van de winkel zit. 0 bij uitverkocht. */
+  low_stock_remaining: number | null;
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -68,6 +70,10 @@ function sized(image: StoreImage): string {
 
 const cents = (amount: string, minor: number) => Math.round(Number(amount) * 10 ** (2 - minor));
 const stock = (p: Pick<StoreProduct, "is_in_stock" | "is_on_backorder">) => (p.is_on_backorder ? "onbackorder" : p.is_in_stock ? "instock" : "outofstock");
+
+/** Alleen meenemen als er echt nog een paar zijn: uitverkocht en "genoeg" hebben geen aantal. */
+const left = (p: Pick<StoreProduct, "is_in_stock" | "is_on_backorder" | "low_stock_remaining">) =>
+  p.is_in_stock && !p.is_on_backorder && Number.isInteger(p.low_stock_remaining) && p.low_stock_remaining! > 0 ? { stockLeft: p.low_stock_remaining! } : {};
 
 async function pool<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -120,6 +126,7 @@ const products = await pool(raw, 4, async (p) => {
             priceCents: price,
             regularPriceCents: Math.max(price, cents(full.prices.regular_price, full.prices.currency_minor_unit)),
             stockStatus: stock(full),
+            ...left(full),
             image: image && (!p.images[0] || image !== sized(p.images[0])) ? image : null,
           };
         })
@@ -140,6 +147,7 @@ const products = await pool(raw, 4, async (p) => {
     priceCents: price,
     regularPriceCents: variable ? null : regular > price ? regular : null,
     stockStatus: variable ? (any("instock") ? "instock" : any("onbackorder") ? "onbackorder" : "outofstock") : stock(p),
+    ...(variable ? {} : left(p)),
     images: p.images.map((i) => ({ src: sized(i), alt: plain(i.alt ?? "") })),
     shortDescription: content.intro,
     totalSales: sales.get(p.id) ?? 0,
