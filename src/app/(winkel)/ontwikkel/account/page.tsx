@@ -28,7 +28,7 @@ const BETAALD: AccountBestelling = {
   punten: 147,
   factuurHref: "#factuur",
 };
-const GEBRUIKT = { code: "SS-11AB-22CD", cents: 500, geldigTot: "1 december 2027", staat: "gebruikt", gebruiktOp: "12 december 2026" } as const;
+const GEBRUIKT = { code: "SS-11AB-22CD", korting: "SRD 195 ($5)", geldigTot: "1 december 2027", staat: "gebruikt", gebruiktOp: "12 december 2026" } as const;
 
 const Heel = ({ id, titel, children }: { id: string; titel: string; children: ReactNode }) => (
   <section id={id} aria-label={titel} className="sectie">
@@ -42,6 +42,10 @@ export default async function Pagina() {
   const leeg = async () => {
     "use server";
     return null;
+  };
+  const tekort = async () => {
+    "use server";
+    return "Je hebt nog niet genoeg punten om in te wisselen.";
   };
   return (
     <>
@@ -83,8 +87,8 @@ export default async function Pagina() {
           <Vak naam="Nog geen punten">
             <PuntenKaart punten={0} onderweg={0} onInwissel={leeg} />
           </Vak>
-          <Vak naam="Onder nul, na een retour">
-            <PuntenKaart punten={-11} onderweg={0} gebruikt onInwissel={leeg} />
+          <Vak naam="Onder nul">
+            <PuntenKaart punten={0} tekort={11} onderweg={0} gebruikt onInwissel={leeg} />
           </Vak>
           <Vak naam="Nog geen code">
             <CodesKaart codes={[]} />
@@ -92,11 +96,20 @@ export default async function Pagina() {
           <Vak naam="Verlopen code (eigen tekst)">
             <CodesKaart codes={[{ ...GEBRUIKT, staat: "verlopen" }]} />
           </Vak>
+          <Vak naam="Inwisselen lukt niet">
+            <PuntenKaart punten={120} onderweg={0} gebruikt onInwissel={tekort} />
+          </Vak>
           <Vak naam="Betaalbewijs gestuurd">
-            <Bestelkaart bestelling={{ ...OPEN, staat: "bewijs" }} />
+            <Bestelkaart bestelling={{ ...OPEN, staat: "bewijs", bewijsHref: "#bewijs" }} />
           </Vak>
           <Vak naam="Vervallen (eigen tekst)">
-            <Bestelkaart bestelling={{ ...OPEN, staat: "vervallen" }} />
+            <Bestelkaart bestelling={{ ...OPEN, staat: "vervallen", punten: 0 }} />
+          </Vak>
+          <Vak naam="Terugbetaald (eigen tekst)">
+            <Bestelkaart bestelling={{ ...OPEN, staat: "terugbetaald", punten: 0 }} />
+          </Vak>
+          <Vak naam="Met punten betaald, zonder vastgelegde koers">
+            <Bestelkaart bestelling={{ ...BETAALD, bron: "online", srd: null, gebruikt: "100 punten gebruikt, SRD 195 korting" }} />
           </Vak>
           <Vak naam="Geen bestellingen (niet getekend)">
             <GeenBestellingen href="/" />

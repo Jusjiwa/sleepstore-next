@@ -1,49 +1,80 @@
 "use client";
 // De drie kaarten van de pagina Punten: saldo, codes voor in de winkel en geschiedenis.
-import { useState } from "react";
-import { bedragDelen, formatSrd, usdCentsToSrd } from "@/lib/money";
+import { useEffect, useRef, useState } from "react";
+import { formatSrd, srdGetal, usdCentsToSrd } from "@/lib/money";
 import { FoutIcon } from "../Icons";
+import { Heading } from "../Heading";
 import { Knop } from "../ui/Knop";
+import { Paneel } from "../ui/Paneel";
 import { Spaarvarken } from "../ui/Spaarvarken";
 import { AccountKaart } from "./AccountKader";
 import { Puntenregel } from "./Bestellingen";
 
-const PER_KEER = 100; // punten
-const KORTING = 500; // cent
+const aantal = (n: number) => `${srdGetal(n)} ${n === 1 ? "punt" : "punten"}`;
 
-export function PuntenKaart({ punten, onderweg, gebruikt = false, onInwissel }: { /** Te gebruiken punten; onder nul kan na een retour. */ punten: number; /** Nog in de 14 dagen na betaling. */ onderweg: number; /** Heeft al eens korting gehad: "volgende" in plaats van "eerste". */ gebruikt?: boolean; /** Maakt een code voor in de winkel. Geeft null als het gelukt is, anders een zin voor de klant. */ onInwissel: () => Promise<string | null> }) {
+export interface PuntenKaartProps {
+  /** Te gebruiken punten, nooit onder nul. */
+  punten: number;
+  /** Nog in de 14 dagen na betaling, of van een bestelling waarvan de betaling nog niet binnen is. */
+  onderweg: number;
+  /** Zoveel punten staat het saldo onder nul; nieuwe punten vullen dat eerst aan. */
+  tekort?: number;
+  /** Heeft al eens korting gehad: "volgende" in plaats van "eerste". */
+  gebruikt?: boolean;
+  /** Zoveel punten wissel je in één keer in. */
+  perKeer?: number;
+  /** Wat je daarvoor krijgt: "SRD 195". */
+  korting?: string;
+  /** Maakt een code voor in de winkel. Geeft null als het gelukt is, anders een zin voor de klant. */
+  onInwissel: () => Promise<string | null>;
+  /** Gelukt en het venster is dicht: nu mag de focus naar de nieuwe code. */
+  onKlaar?: () => void;
+}
+
+export function PuntenKaart({ punten, onderweg, tekort = 0, gebruikt = false, perKeer = 100, korting = formatSrd(usdCentsToSrd(500)), onInwissel, onKlaar }: PuntenKaartProps) {
+  const [open, setOpen] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
-  const nog = PER_KEER - (Math.max(0, punten) % PER_KEER);
-  const regel = <span>{`${PER_KEER} punten is ${formatSrd(usdCentsToSrd(KORTING))} korting`}</span>;
+  const gelukt = useRef(false);
+  useEffect(() => {
+    if (open || !gelukt.current) return;
+    gelukt.current = false;
+    onKlaar?.();
+  }, [open, onKlaar]);
+  const genoeg = tekort === 0 && punten >= perKeer;
+  const voortgang = tekort > 0 ? 0 : punten % perKeer;
+  const nog = perKeer - voortgang + tekort;
+  const regel = <span>{`${aantal(perKeer)} is ${korting} korting`}</span>;
 
-  if (punten < 0) {
-    return (
-      <AccountKaart kop="Je punten">
-        <p className="letter-sectie mt-4">{-punten} punten onder nul</p>
-        <p className="letter-tekst mt-2 text-muted">Je hebt een product teruggebracht. Nieuwe punten vullen dit eerst aan.</p>
-      </AccountKaart>
-    );
-  }
+  const wissel = async () => {
+    setBezig(true);
+    setFout(null);
+    const mis = await onInwissel().catch(() => "Er ging iets mis. Probeer het opnieuw.");
+    setBezig(false);
+    setFout(mis);
+    if (mis) return;
+    gelukt.current = true;
+    setOpen(false);
+  };
+
   return (
     <AccountKaart kop="Je punten">
       <div className="mt-4 flex items-center gap-2 md:mt-6">
         <Spaarvarken klein />
         <p className="letter-sectie" aria-live="polite">
-          {punten} punten
+          {aantal(punten)}
         </p>
       </div>
-      <p className="letter-tekst mt-1 text-muted">{onderweg > 0 ? `${onderweg} punten onderweg` : punten < PER_KEER && !gebruikt ? regel : null}</p>
-      {punten >= PER_KEER ? (
+      <p className="letter-tekst mt-1 text-muted">{onderweg > 0 ? `${aantal(onderweg)} onderweg` : punten < perKeer && !gebruikt && !tekort ? regel : null}</p>
+      {genoeg ? (
         <>
           <p className="letter-tekst mt-4 md:mt-6">{regel}</p>
           <Knop
             soort="tweede"
-            bezig={bezig}
-            onClick={async () => {
-              setBezig(true);
-              setFout(await onInwissel().catch(() => "Er ging iets mis. Probeer het opnieuw."));
-              setBezig(false);
+            aria-haspopup="dialog"
+            onClick={() => {
+              setFout(null);
+              setOpen(true);
             }}
             className="mt-4 max-md:w-full"
           >
@@ -52,33 +83,57 @@ export function PuntenKaart({ punten, onderweg, gebruikt = false, onInwissel }: 
         </>
       ) : (
         <>
-          <p className="letter-tekst mt-4 md:mt-6">{`Nog ${nog} punten tot je ${gebruikt ? "volgende" : "eerste"} korting.`}</p>
+          <p className="letter-tekst mt-4 md:mt-6">
+            {tekort > 0 && <span className="block text-muted">{`Nieuwe punten vullen eerst een tekort van ${aantal(tekort)} aan.`}</span>}
+            {`Nog ${aantal(nog)} tot je ${gebruikt ? "volgende" : "eerste"} korting.`}
+          </p>
           <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-sand-deep">
-            <div className="h-full rounded-full bg-ink" style={{ width: `${punten % PER_KEER}%` }} />
+            <div className="h-full rounded-full bg-ink" style={{ width: `${(voortgang / perKeer) * 100}%` }} />
           </div>
         </>
       )}
-      {fout && (
-        <p role="alert" className="letter-klein mt-3 flex gap-2 font-bold text-accent">
-          <FoutIcon className="size-5 shrink-0" />
-          {fout}
-        </p>
-      )}
+      {/* LET OP: niet getekend. Inwisselen kan niet terug, dus één keer vragen. */}
+      <Paneel smal open={open} onSluit={() => !bezig && setOpen(false)} label={`${aantal(perKeer)} inwisselen?`}>
+        <Heading className="font-display text-2xl leading-8 -mt-12.5 mb-6 pr-12">{`${aantal(perKeer)} inwisselen?`}</Heading>
+        <div className="grid gap-4">
+          <p className="letter-tekst text-muted">{`Je krijgt een code voor ${korting} korting in onze winkel.`}</p>
+          {fout && (
+            <p role="alert" className="letter-klein flex gap-2 font-bold text-accent">
+              <FoutIcon className="size-5 shrink-0" />
+              {fout}
+            </p>
+          )}
+          <Knop vol bezig={bezig} onClick={wissel}>
+            Inwisselen
+          </Knop>
+          <Knop soort="tweede" vol disabled={bezig} onClick={() => setOpen(false)}>
+            Annuleren
+          </Knop>
+        </div>
+      </Paneel>
     </AccountKaart>
   );
 }
 
 export interface Winkelcode {
   code: string;
-  cents: number;
+  /** "SRD 195 ($5)" */
+  korting: string;
   /** "29 december 2027" */
-  geldigTot: string;
+  geldigTot?: string;
   staat: "open" | "gebruikt" | "verlopen";
   /** "12 december 2026" */
   gebruiktOp?: string;
 }
 
-export function CodesKaart({ codes }: { codes: Winkelcode[] }) {
+const staatTekst = (c: Winkelcode) => (c.staat === "open" ? "Eén keer te gebruiken." : c.staat === "verlopen" ? `Verlopen${c.geldigTot ? ` op ${c.geldigTot}` : ""}.` : `Gebruikt${c.gebruiktOp ? ` op ${c.gebruiktOp}` : ""}.`);
+
+/** nieuw: deze code is net gemaakt en krijgt de focus, zodat ook een schermlezer hem meteen voorleest. */
+export function CodesKaart({ codes, nieuw }: { codes: Winkelcode[]; nieuw?: string }) {
+  const net = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (nieuw) net.current?.focus();
+  }, [nieuw]);
   return (
     <AccountKaart kop="Je codes">
       {codes.length === 0 ? (
@@ -86,13 +141,17 @@ export function CodesKaart({ codes }: { codes: Winkelcode[] }) {
       ) : (
         <ul className="mt-4 grid gap-4 md:mt-6 md:gap-6">
           {codes.map((c) => {
-            const { srd, usd } = bedragDelen(c.cents);
             const open = c.staat === "open";
             return (
-              <li key={c.code} className={`rounded-xl p-4 md:px-6 md:py-5 ${open ? "bg-sand" : "border border-line text-muted"}`}>
+              <li key={c.code} ref={c.code === nieuw ? net : undefined} tabIndex={c.code === nieuw ? -1 : undefined} className={`scroll-mt-24 rounded-xl p-4 focus-visible:rounded-xl md:px-6 md:py-5 ${open ? "bg-sand" : "border border-line text-muted"}`}>
                 <p className="text-2xl font-medium leading-8 md:text-[2rem] md:leading-10">{open ? c.code : <s>{c.code}</s>}</p>
-                <p className="letter-tekst mt-1">{`${srd} ${usd} korting. ${open ? "Eén keer te gebruiken." : c.staat === "verlopen" ? `Verlopen op ${c.geldigTot}.` : c.gebruiktOp ? `Gebruikt op ${c.gebruiktOp}.` : "Gebruikt."}`}</p>
-                {open && <p className="letter-klein mt-1.5 text-muted">{`Geldig tot ${c.geldigTot}. Laat deze code zien in de winkel.`}</p>}
+                <p className="letter-tekst mt-1">{`${c.korting} korting. ${staatTekst(c)}`}</p>
+                {open && (
+                  <p className="letter-klein mt-1.5 text-muted">
+                    {c.geldigTot && <span className="max-md:block">{`Geldig tot ${c.geldigTot}. `}</span>}
+                    Laat deze code zien in de winkel.
+                  </p>
+                )}
               </li>
             );
           })}

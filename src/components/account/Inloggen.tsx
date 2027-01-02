@@ -2,7 +2,7 @@
 // Inloggen met een code, als pop-up (bij afrekenen) of als pagina. Inloggen en een account maken is één route: nergens
 // blijkt of een nummer of mailadres al bekend is. Elke stap gaat via onStap naar de server (POST /api/account/login);
 // de vormen zijn die van src/lib/server/login.ts.
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { SITE } from "@/config/site";
 import { phoneProblem } from "@/lib/phone";
 import type { LoginInput, LoginResult } from "@/lib/server/login";
@@ -15,6 +15,8 @@ import { Paneel } from "../ui/Paneel";
 import { TelefoonVeld } from "../ui/TelefoonVeld";
 import { TekstVeld } from "../ui/Velden";
 import { WhatsAppKnop } from "../ui/WhatsAppKnop";
+import { onthoudIngelogd } from "./sessie";
+import { useFoutFocus } from "./useFoutFocus";
 import { useWacht } from "./useWacht";
 
 /**
@@ -29,6 +31,17 @@ const TE_VAAK = "Te veel pogingen. Probeer het over een paar minuten opnieuw.";
 /** Na zoveel verkeerde bestelnummers stuurt het scherm naar een andere manier; de server telt zelf ook. */
 const MAX_BESTELNUMMER = 3;
 
+/** "+597 8123456" wordt "+597 812 3456", zoals in het ontwerp. */
+const leesbaar = (nummer: string) => nummer.replace(/^(\+597) 0?(\d{3})(\d{4})$/, "$1 $2 $3");
+/** Wat iemand typte voordat het script er was, kent React nog niet: geef het door alsof het nu getypt wordt. */
+const neemOver = (formulier: HTMLFormElement | null) =>
+  formulier?.querySelectorAll("input").forEach((veld) => {
+    const { value } = veld;
+    if (!value || veld.type === "checkbox") return;
+    veld.value = ""; // zonder deze stap ziet React geen verschil
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(veld, value);
+    veld.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 const linkKnop = "text-tekst streep min-h-11 text-left font-medium";
 const Hulp = () => (
   <p className="letter-klein text-muted">
@@ -45,11 +58,15 @@ export interface InlogInhoud {
   regel: ReactNode;
   formulier: ReactNode;
   onder: ReactNode;
+  /** Na elke stap gaat de focus hierheen. */
+  kopRef: RefObject<HTMLDivElement | null>;
 }
 
 function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: InlogProps): InlogInhoud {
   const id = useId();
-  const [stap, setStap] = useState<Stap>(wa ? "nummer" : "mail");
+  const [gekozen, setStap] = useState<Stap>("nummer");
+  // wa kan pas na het openen bekend worden. Zonder WhatsApp is er geen stap met alleen een nummer.
+  const stap = !wa && gekozen === "nummer" ? "mail" : gekozen;
   const [kanaal, setKanaal] = useState<"wa" | "mail">(wa ? "wa" : "mail");
   const [nummer, setNummer] = useState("");
   const [mail, setMail] = useState("");
@@ -64,6 +81,16 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
   const [gestuurd, setGestuurd] = useState(0);
   const [misOrder, setMisOrder] = useState(0);
   const [wacht, setWacht] = useWacht();
+  const formulier = useFoutFocus(fout);
+  useEffect(() => neemOver(formulier.current), [formulier]);
+  const kopRef = useRef<HTMLDivElement>(null);
+  const vorige = useRef(stap);
+  useEffect(() => {
+    if (vorige.current === stap) return;
+    vorige.current = stap;
+    // Bij de code staat de focus al in het vakje: dan biedt de telefoon de code uit het bericht meteen aan.
+    if (stap !== "code") kopRef.current?.focus();
+  }, [stap]);
 
   /** Een nummer uit een land zonder WhatsApp berichten: dan vraagt hetzelfde scherm om een mailadres. */
   const landbekend = !nummer.startsWith("+") || landen.some((l) => nummer.startsWith(`+${l}`));
@@ -81,7 +108,10 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
     return r;
   };
   const verwerk = (r: LoginResult & { ok: true }) => {
-    if (r.step === "done") return onKlaar();
+    if (r.step === "done") {
+      onthoudIngelogd(true);
+      return onKlaar();
+    }
     if (r.step === "proof") {
       // Na een goed bestelnummer nog steeds "proof": dan is er alleen nog een code per mail nodig.
       const na = stap === "bewijsorder";
@@ -187,7 +217,7 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
     </label>
   );
 
-  const inhoud: Record<Stap, () => InlogInhoud> = {
+  const inhoud: Record<Stap, () => Omit<InlogInhoud, "kopRef">> = {
     nummer: () => ({
       kop: "Inloggen",
       regel: null,
@@ -228,7 +258,7 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
       kop: "Vul je code in",
       regel: (
         <>
-          {bewijs ? "Als dit adres bij ons bekend is, krijg je een code." : kanaal === "wa" ? `We stuurden een code via WhatsApp naar ${nummer}.` : "We stuurden een code naar dit adres."}{" "}
+          {bewijs ? "Als dit adres bij ons bekend is, krijg je een code." : kanaal === "wa" ? `We stuurden een code via WhatsApp naar ${leesbaar(nummer)}.` : "We stuurden een code naar dit adres."}{" "}
           <button type="button" onClick={() => naar(bewijs ? "bewijsmail" : kanaal === "wa" || !landbekend ? "nummer" : "mail")} className="streep relative text-ink after:absolute after:-inset-x-1 after:-inset-y-2.5">
             {kanaal === "wa" ? "Wijzig nummer" : "Wijzig e-mailadres"}
           </button>
@@ -385,8 +415,13 @@ function useInloggen({ onStap, onKlaar, landen = ["597", "31"], wa = true }: Inl
   const nu = inhoud[stap]();
   return {
     ...nu,
+    kopRef,
     formulier: (
-      <form noValidate onSubmit={verstuur} className="grid gap-4">
+      // action vangt wie al verstuurt terwijl de pagina nog laadt: React bewaart dat en speelt het daarna af.
+      <form ref={formulier} noValidate action={() => formulier.current?.requestSubmit()} onSubmit={verstuur} className="grid gap-4">
+        <p role="status" className="sr-only">
+          {stap === "code" && nu.kop}
+        </p>
         {nu.formulier}
       </form>
     ),
@@ -403,16 +438,51 @@ export interface InlogProps {
   wa?: boolean;
 }
 
-/** Pop-up, vanaf de balk bij afrekenen. */
-export function InlogVenster({ open, onSluit, ...rest }: InlogProps & { open: boolean; onSluit: () => void }) {
-  const { kop, regel, formulier, onder } = useInloggen(rest);
+const Kopvak = ({ plek, children }: { plek: RefObject<HTMLDivElement | null>; children: ReactNode }) => (
+  <div ref={plek} tabIndex={-1} className="outline-none!">
+    {children}
+  </div>
+);
+
+/**
+ * Pop-up, overal dezelfde: kop van de site, afrekenen, winkelmand en betaalscherm. klaar: wat er na het inloggen in de
+ * pop-up staat; zonder klaar sluit wie hem opende hem zelf in onKlaar.
+ */
+export function InlogVenster({ open, onSluit, klaar, ...rest }: InlogProps & { open: boolean; onSluit: () => void; klaar?: { kop: string; inhoud: ReactNode } }) {
+  const [af, setAf] = useState(false);
+  const stap = useInloggen({
+    ...rest,
+    onKlaar: () => {
+      setAf(true);
+      rest.onKlaar();
+    },
+  });
+  const { kopRef } = stap;
+  const inhoud = useRef<HTMLDivElement>(null);
+  const toonKlaar = af && klaar;
+  useEffect(() => {
+    if (open) inhoud.current?.querySelector("input")?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (toonKlaar) kopRef.current?.focus();
+  }, [toonKlaar, kopRef]);
+  const kop = toonKlaar ? klaar.kop : stap.kop;
   return (
     <Paneel smal open={open} onSluit={onSluit} label={kop}>
-      <Heading className="font-display text-2xl leading-8 -mt-12.5 mb-6 pr-12">{kop}</Heading>
-      <div className="grid gap-4">
-        {regel && <p className="letter-tekst text-muted">{regel}</p>}
-        {formulier}
-        {onder}
+      {/* Deze pop-up staat ook op winkelpagina's: een opname van Hotjar mag het nummer en mailadres nooit laten zien. */}
+      <div ref={inhoud} data-hj-suppress="">
+        <Kopvak plek={kopRef}>
+          <Heading className="font-display text-2xl leading-8 -mt-12.5 mb-6 pr-12">{kop}</Heading>
+        </Kopvak>
+        {toonKlaar ? (
+          klaar.inhoud
+        ) : (
+          <div className="grid gap-4">
+            {stap.regel && <p className="letter-tekst text-muted">{stap.regel}</p>}
+            {stap.formulier}
+            {stap.onder}
+          </div>
+        )}
       </div>
     </Paneel>
   );
@@ -420,13 +490,15 @@ export function InlogVenster({ open, onSluit, ...rest }: InlogProps & { open: bo
 
 /** De pagina Mijn account voor wie niet is ingelogd. */
 export function InlogPagina(props: InlogProps) {
-  const { kop, regel, formulier, onder } = useInloggen(props);
+  const { kop, regel, formulier, onder, kopRef } = useInloggen(props);
   const begin = kop === "Inloggen";
   return (
-    <div className="mx-auto max-w-140">
-      <Heading as="h1" className="letter-sectie">
-        {kop}
-      </Heading>
+    <div className="mx-auto mt-2 max-w-140 md:mt-4 md:[&_form]:gap-6 md:[&>p>button]:block">
+      <Kopvak plek={kopRef}>
+        <Heading as="h1" className="letter-sectie">
+          {kop}
+        </Heading>
+      </Kopvak>
       <p className="letter-tekst mt-2 text-muted">{regel ?? (begin ? "Bekijk je punten en bestellingen." : null)}</p>
       <div className="mt-6 rounded-xl border border-line px-4 py-6 md:mt-10 md:p-8">{formulier}</div>
       <div className="mt-6 grid gap-4 md:mt-10">{onder ?? (begin && <p className="letter-tekst text-muted">Bestellen kan ook zonder account.</p>)}</div>

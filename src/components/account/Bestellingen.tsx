@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { DownloadIcon, UploadIcon } from "../Icons";
+import type { ComponentProps, ReactNode } from "react";
+import { BestandIcon, DownloadIcon, UploadIcon } from "../Icons";
+import { dollars, formatSrd } from "@/lib/money";
 import { Muntprijs, MandFoto } from "../mand/Winkelmand";
 import { KnopLink } from "../ui/Knop";
 import { VarkenRondje } from "../ui/Spaarvarken";
@@ -11,13 +12,23 @@ export interface AccountBestelling {
   datum: string;
   bron: "online" | "winkel";
   /** open: nog geen betaling. bewijs: betaalbewijs gestuurd, wordt gecontroleerd. vervallen: geannuleerd. */
-  staat: "open" | "bewijs" | "betaald" | "vervallen";
-  producten: { naam: string; variant?: string; foto: string | null }[];
-  totaalCents: number;
+  staat: "open" | "bewijs" | "betaald" | "vervallen" | "terugbetaald";
+  /** aantal staat alleen in beeld als het er meer dan één zijn. */
+  producten: { naam: string; variant?: string; aantal?: number; foto: string | null }[];
+  /** null: geen dollarbedrag, dan staat er geen bedrag. */
+  totaalCents: number | null;
+  /** Het SRD bedrag dat bij deze bestelling hoort. null: niet vastgelegd, dan alleen dollars. Weggelaten: de gewone koers. */
+  srd?: number | null;
   /** Spaarpunten van deze bestelling; 0: geen regel. */
   punten: number;
-  /** Adres van het betaalscherm, met sleutel. */
+  /** De punten zijn nog niet te gebruiken. Weggelaten: alleen zolang de betaling niet binnen is. */
+  onderweg?: boolean;
+  /** "100 punten gebruikt, SRD 195 korting" */
+  gebruikt?: string;
+  /** /api/account/betalen/…: stuurt door naar het betaalscherm. */
   betaalHref?: string;
+  /** Het eigen betaalbewijs. */
+  bewijsHref?: string;
   /** Alleen als er een factuur is. */
   factuurHref?: string;
 }
@@ -27,6 +38,7 @@ const STAAT: Record<AccountBestelling["staat"], string> = {
   bewijs: "We controleren je betaling.",
   betaald: "Je betaling is binnen.",
   vervallen: "Deze bestelling is vervallen.",
+  terugbetaald: "Deze bestelling is terugbetaald.",
 };
 
 export const Puntenregel = ({ children }: { children: ReactNode }) => (
@@ -36,22 +48,21 @@ export const Puntenregel = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-const IcoonLink = ({ href, teken, download, children }: { href: string; teken: ReactNode; download?: boolean; children: ReactNode }) => (
+const IcoonLink = ({ href, teken, children, ...rest }: { href: string; teken: ReactNode; children: ReactNode } & Pick<ComponentProps<"a">, "download" | "target">) => (
   // Gewone link: het is een bestand of het betaalscherm met sleutel, en die laden we niet vooraf.
-  <a href={href} download={download} className="letter-klein inline-flex min-h-11 shrink-0 items-center gap-1">
+  <a href={href} {...rest} className="letter-klein inline-flex min-h-11 shrink-0 items-center gap-1">
     {teken}
     <span className="streep">{children}</span>
   </a>
 );
 
 export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }) {
-  const betalen = b.betaalHref && (b.staat === "open" || b.staat === "bewijs");
+  const open = b.staat === "open" && b.betaalHref;
   return (
     <AccountKaart
       kop={`Bestelling ${b.nummer}`}
       onder={`${b.datum} · ${b.bron === "winkel" ? "In de winkel" : "Online"}`}
       rechts={
-        b.staat === "betaald" &&
         b.factuurHref && (
           <span className="-my-2">
             <IcoonLink href={b.factuurHref} download teken={<DownloadIcon className="size-4" />}>
@@ -63,35 +74,52 @@ export function Bestelkaart({ bestelling: b }: { bestelling: AccountBestelling }
     >
       <div className="mt-4 md:mt-6 md:flex md:items-center md:justify-between md:gap-6">
         <p className="letter-tekst text-muted">{STAAT[b.staat]}</p>
-        {betalen && (
-          <div className="mt-4 grid justify-items-start md:mt-0 md:justify-items-end">
-            {b.staat === "open" && (
-              <KnopLink href={b.betaalHref!} prefetch={false} className="max-md:w-full">
-                Nu betalen
-              </KnopLink>
+        {(open || b.bewijsHref) && (
+          <div className="mt-4 grid shrink-0 justify-items-start md:mt-0 md:justify-items-end">
+            {open ? (
+              <>
+                <a href={b.betaalHref} className="knop bg-action text-ink muis:bg-action-hover active:bg-action-hover max-md:w-full">
+                  Nu betalen
+                </a>
+                <IcoonLink href={`${b.betaalHref}#betaalbewijs`} teken={<UploadIcon className="size-4" />}>
+                  Betaalbewijs uploaden
+                </IcoonLink>
+              </>
+            ) : (
+              <IcoonLink href={b.bewijsHref!} target="_blank" teken={<BestandIcon className="size-4" />}>
+                Betaalbewijs bekijken
+              </IcoonLink>
             )}
-            <IcoonLink href={`${b.betaalHref}#betaalbewijs`} teken={<UploadIcon className="size-4" />}>
-              {b.staat === "open" ? "Betaalbewijs uploaden" : "Betaalbewijs bekijken"}
-            </IcoonLink>
           </div>
         )}
       </div>
-      <ul className="mt-4 grid gap-4 border-b border-line pb-4 md:mt-4 md:gap-6 md:pb-6">
+      <ul className="mt-4 grid gap-4 border-b border-line pb-4 empty:hidden md:mt-4 md:gap-6 md:pb-6">
         {b.producten.map((p, i) => (
           <li key={i} className="flex items-center gap-4">
             <MandFoto src={p.foto} className="size-15 md:size-17" />
             <div className="min-w-0">
               <p className="letter-knop">{p.naam}</p>
-              {p.variant && <p className="letter-klein mt-1 text-muted">{p.variant}</p>}
+              {(p.variant || (p.aantal ?? 1) > 1) && <p className="letter-klein mt-1 text-muted">{[p.variant, (p.aantal ?? 1) > 1 && `${p.aantal} stuks`].filter(Boolean).join(", ")}</p>}
             </div>
           </li>
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 max-md:flex-col max-md:items-start">
-        <p className="[&>span]:font-bold [&>span>span]:font-medium">
-          <Muntprijs cents={b.totaalCents} className="text-knop" />
-        </p>
-        {b.punten > 0 && b.staat !== "vervallen" && <Puntenregel>{`${b.punten} punten ${b.staat === "betaald" ? "erbij" : "onderweg"}`}</Puntenregel>}
+        {b.totaalCents !== null && (
+          <p className="[&>span]:font-bold [&>span>span]:font-medium">
+            {b.srd === undefined ? (
+              <Muntprijs cents={b.totaalCents} className="text-knop" />
+            ) : (
+              <span className="whitespace-nowrap text-knop">
+                {b.srd === null ? dollars(b.totaalCents) : formatSrd(b.srd)} {b.srd !== null && <span className="letter-klein text-muted">({dollars(b.totaalCents)})</span>}
+              </span>
+            )}
+          </p>
+        )}
+        <div className="grid gap-1 empty:hidden lg:justify-items-end">
+          {b.gebruikt && <Puntenregel>{b.gebruikt}</Puntenregel>}
+          {b.punten > 0 && <Puntenregel>{`${b.punten} ${b.punten === 1 ? "punt" : "punten"} ${(b.onderweg ?? b.staat !== "betaald") ? "onderweg" : "erbij"}`}</Puntenregel>}
+        </div>
       </div>
     </AccountKaart>
   );

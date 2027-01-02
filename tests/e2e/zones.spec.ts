@@ -55,15 +55,18 @@ test("geen meetscript op account, bestelling en betalen bij een direct bezoek", 
 test("ook niet via een link vanuit de winkel: elke overgang laadt de pagina opnieuw", async ({ page }) => {
   const verzoeken = await luister(page);
   await beginInWinkel(page, "/contact", verzoeken);
+  // Zonder deze vlag opent het poppetje de pop-up om in te loggen; met de vlag is het een gewone link.
+  await page.evaluate(() => localStorage.setItem("ss_ingelogd", "1"));
   await page.locator("header").getByRole("link", { name: "Mijn account" }).click();
   await expect(page).toHaveURL("/account");
   expect(await nogMerk(page)).toBe(false);
   await niets(page, verzoeken);
 
   // Binnen de zone zelf blijft het gewoon snel, zonder herladen.
+  await page.goto("/account/bestaat-niet");
   await merk(page);
-  await page.getByRole("link", { name: /Maak er een aan/ }).click();
-  await expect(page).toHaveURL("/account/registreren");
+  await page.locator("header").getByRole("link", { name: "Mijn account" }).click();
+  await expect(page).toHaveURL("/account");
   expect(await nogMerk(page)).toBe(true);
 
   // Terug naar de winkel: weer een volle lading, en het adres van Mijn account gaat niet als vorige pagina mee.
